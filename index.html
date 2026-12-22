@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <title>ASHFALL EXPRESS — Built with the Moonskai Game Machine</title>
+  <link rel="stylesheet" href="./src/styles/hud.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+    }
+  }
+  </script>
+</head>
+<body>
+<div id="host">
+  <canvas id="game"></canvas>
+
+  <!-- Screen FX Overlays -->
+  <div id="damageFlash"></div>
+  <div id="heatVignette"></div>
+
+  <!-- Studio-Rendered Photorealistic FPS Weapon Viewmodel -->
+  <div id="weaponStage">
+    <div id="muzzleFlash"></div>
+    <img id="weaponImg" src="./assets/sprites/viewmodel_rifle.png" alt="Weapon" draggable="false" />
+  </div>
+
+  <!-- Tactical Crosshair & Hitmarker -->
+  <div id="crosshair">
+    <span class="ch-line ch-top"></span>
+    <span class="ch-line ch-bot"></span>
+    <span class="ch-line ch-left"></span>
+    <span class="ch-line ch-right"></span>
+    <span class="ch-dot"></span>
+    <div id="hitmarker"></div>
+  </div>
+
+  <!-- Top Mission & Pyroclastic Countdown Bar -->
+  <div id="topHud">
+    <div class="mission-pill">
+      <span id="stageLabel" class="stage-tag">STAGE 1 / 4 — ASH STREETS</span>
+      <span id="objectiveText" class="obj-text">FIGHT THROUGH TOWN TO CALDERA RAIL YARD</span>
+    </div>
+    <div class="timer-pill" id="timerPill">
+      <small>PYROCLASTIC BLAST</small>
+      <strong id="blastTimer">04:00</strong>
+    </div>
+    <div class="top-controls">
+      <button id="btnMute" class="hud-btn" type="button">AUDIO ON</button>
+      <button id="btnPause" class="hud-btn" type="button">PAUSE</button>
+    </div>
+  </div>
+
+  <!-- Boss Health Bar (Stage 4: Krag) -->
+  <div id="bossBarWrap" class="hidden">
+    <div class="boss-title">KRAG — IRONJAW SYNDICATE LEADER</div>
+    <div class="boss-track"><div id="bossFill"></div></div>
+  </div>
+
+  <!-- Movie-Style Radio / Voiceover Subtitles -->
+  <div id="commsBox" class="hidden">
+    <div class="comms-speaker" id="commsSpeaker">DISPATCH</div>
+    <div class="comms-text" id="commsText"></div>
+  </div>
+
+  <!-- Interact / Objective Prompt -->
+  <div id="promptBanner" class="hidden">PRESS [E] TO ENGAGE OVERDRIVE</div>
+
+  <!-- Bottom Tactical FPS Status -->
+  <div id="bottomHud">
+    <div class="vitals-card">
+      <div class="vital-row">
+        <span class="v-label">HEALTH</span>
+        <div class="v-track"><div id="hpFill" class="v-fill hp"></div></div>
+        <strong id="hpVal">100</strong>
+      </div>
+      <div class="vital-row">
+        <span class="v-label">ARMOR</span>
+        <div class="v-track"><div id="armFill" class="v-fill arm"></div></div>
+        <strong id="armVal">50</strong>
+      </div>
+    </div>
+
+    <div class="weapon-card">
+      <div class="weapon-slots">
+        <span class="w-slot" data-w="0">1 PISTOL</span>
+        <span class="w-slot" data-w="1">2 SHOTGUN</span>
+        <span class="w-slot active" data-w="2">3 M4 CARBINE</span>
+      </div>
+      <div class="ammo-readout">
+        <strong id="ammoMag">30</strong>
+        <span class="ammo-sep">/</span>
+        <span id="ammoRes">150</span>
+        <small id="reloadHint">[R] RELOAD</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile / Touch FPS Controls (Auto-shown on touchscreens) -->
+  <div id="touchControls" class="hidden">
+    <div id="movePad"><div id="moveKnob"></div></div>
+    <div class="touch-right">
+      <button id="tFire" class="t-btn fire" type="button">FIRE</button>
+      <button id="tReload" class="t-btn" type="button">RLD</button>
+      <button id="tSwitch" class="t-btn" type="button">GUN</button>
+    </div>
+  </div>
+
+  <!-- Cinematic Title / Pause / End Screen -->
+  <div id="overlay">
+    <div class="cine-card">
+      <div class="brand-kicker">BUILT WITH THE MOONSKAI GAME MACHINE</div>
+      <h1 id="ovTitle">ASHFALL EXPRESS</h1>
+      <p id="ovSub" class="ov-sub">
+        Mount Cinder has blown. The last armored evacuation train is at Caldera Rail Yard—hijacked by the Ironjaw Syndicate.
+        Fight through the ash streets, breach the yard, board the moving train, and take the locomotive before the blast hits.
+      </p>
+      <div class="ov-actions">
+        <button id="btnPlay" class="primary-btn" type="button">START CAMPAIGN</button>
+        <button id="btnResume" class="primary-btn hidden" type="button">RESUME</button>
+        <button id="btnRestart" class="sec-btn hidden" type="button">RESTART STAGE</button>
+      </div>
+      <div class="stage-jump">
+        <span>JUMP TO STAGE:</span>
+        <button class="st-btn" data-stage="0" type="button">1: ASH STREETS</button>
+        <button class="st-btn" data-stage="1" type="button">2: RAIL YARD</button>
+        <button class="st-btn" data-stage="2" type="button">3: ARMORED TRAIN</button>
+        <button class="st-btn" data-stage="3" type="button">4: LOCOMOTIVE</button>
+      </div>
+      <div class="controls-hint">
+        <b>WASD</b> Move &nbsp;•&nbsp; <b>MOUSE</b> Aim &nbsp;•&nbsp; <b>LEFT CLICK</b> Fire &nbsp;•&nbsp;
+        <b>1 / 2 / 3</b> Weapons &nbsp;•&nbsp; <b>R</b> Reload &nbsp;•&nbsp; <b>SHIFT</b> Sprint &nbsp;•&nbsp; <b>SPACE</b> Jump
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

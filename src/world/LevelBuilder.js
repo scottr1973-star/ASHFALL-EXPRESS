@@ -1,18 +1,17 @@
-// Ashfall Express — 4-Stage PBR 3D World & Level Builder
+// Ashfall Express — 4-Stage Photorealistic PBR 3D World & Cover Node Builder (v2.0)
 import * as THREE from 'three';
 
 export const STAGE_DEFS = [
   {
     id: 0,
-    tag: 'STAGE 1 / 4 — ASH STREETS',
-    objective: 'FIGHT THROUGH THE COLLAPSING TOWN TO CALDERA RAIL YARD',
+    tag: 'STAGE 1/4 • ASH STREETS',
+    objective: 'FIGHT TO CALDERA RAIL YARD',
     onTrain: false,
     length: 112,
     width: 18,
     spawn: [0, 1.75, 4],
     goalZ: -102,
     goalX: 0,
-    goalLabel: 'ENTER CALDERA RAIL YARD',
     vo: {
       file: 'vo_01_eruption_intro.mp3',
       speaker: 'DISPATCH / VANCE',
@@ -37,15 +36,14 @@ export const STAGE_DEFS = [
   },
   {
     id: 1,
-    tag: 'STAGE 2 / 4 — CALDERA RAIL YARD',
-    objective: 'CLEAR THE PLATFORM AND BOARD THE REAR CAR OF THE ASHFALL EXPRESS',
+    tag: 'STAGE 2/4 • CALDERA RAIL YARD',
+    objective: 'CLEAR THE PLATFORM & BOARD THE TRAIN',
     onTrain: false,
     length: 116,
     width: 24,
     spawn: [0, 1.75, 4],
     goalZ: -104,
     goalX: 3.5,
-    goalLabel: 'BOARD THE ARMORED TRAIN',
     vo: {
       file: 'vo_03_railyard_breach.mp3',
       speaker: 'VANCE',
@@ -64,15 +62,14 @@ export const STAGE_DEFS = [
   },
   {
     id: 2,
-    tag: 'STAGE 3 / 4 — THE ARMORED CARS',
-    objective: 'BATTLE CAR-BY-CAR THROUGH THE MOVING TRAIN TOWARD THE LOCOMOTIVE',
+    tag: 'STAGE 3/4 • THE ARMORED CARS',
+    objective: 'FIGHT CAR-BY-CAR TO THE LOCOMOTIVE',
     onTrain: true,
     length: 126,
     width: 6.4,
     spawn: [0, 1.75, 4],
     goalZ: -118,
     goalX: 0,
-    goalLabel: 'BREACH THE LOCOMOTIVE CAR',
     vo: {
       file: 'vo_04_boarded_train.mp3',
       speaker: 'KRAG — IRONJAW SYNDICATE (TRAIN PA)',
@@ -91,15 +88,14 @@ export const STAGE_DEFS = [
   },
   {
     id: 3,
-    tag: 'STAGE 4 / 4 — THE LOCOMOTIVE',
-    objective: 'DEFEAT KRAG AND ENGAGE THE EMERGENCY OVERDRIVE LEVER',
+    tag: 'STAGE 4/4 • THE LOCOMOTIVE',
+    objective: 'DEFEAT KRAG & ENGAGE OVERDRIVE',
     onTrain: true,
     length: 76,
     width: 7.2,
     spawn: [0, 1.75, 4],
     goalZ: -66,
     goalX: 0,
-    goalLabel: 'ENGAGE OVERDRIVE LEVER',
     vo: {
       file: 'vo_05_locomotive_boss.mp3',
       speaker: 'KRAG — IRONJAW LEADER',
@@ -121,10 +117,12 @@ export class LevelBuilder {
     this.loader = new THREE.TextureLoader();
     this.group = new THREE.Group();
     this.scene.add(this.group);
-    this.colliders = []; // { minX, maxX, minZ, maxZ, maxY }
+    this.colliders = [];
+    this.coverNodes = []; // { x, z } tactical cover positions behind obstacles
     this.pickups = [];
     this.movingScenery = [];
     this.flickerLights = [];
+    this.firePlumes = [];
     this.emberSystem = null;
     this.goalBeacon = null;
 
@@ -147,21 +145,30 @@ export class LevelBuilder {
     return new THREE.MeshStandardMaterial({
       map: this._loadTex(albedo, rx, ry, true),
       normalMap: this._loadTex(normal, rx, ry, false),
-      normalScale: new THREE.Vector2(1.2, 1.2),
+      normalScale: new THREE.Vector2(1.3, 1.3),
       roughness: rough,
       metalness: metal,
     });
   }
 
   _initMaterials() {
-    this.matAsphalt = this._makePBR('./assets/textures/tex_volcanic_asphalt.jpg', './assets/textures/tex_volcanic_asphalt_nrm.jpg', 6, 30, 0.78, 0.12);
+    this.matAsphalt = this._makePBR('./assets/textures/tex_volcanic_asphalt.jpg', './assets/textures/tex_volcanic_asphalt_nrm.jpg', 6, 30, 0.75, 0.14);
     this.matRuin = this._makePBR('./assets/textures/tex_concrete_ruin.jpg', './assets/textures/tex_concrete_ruin_nrm.jpg', 4, 2, 0.85, 0.08);
-    this.matSteel = this._makePBR('./assets/textures/tex_armored_steel.jpg', './assets/textures/tex_armored_steel_nrm.jpg', 2, 2, 0.48, 0.68);
-    this.matInterior = this._makePBR('./assets/textures/tex_train_interior.jpg', './assets/textures/tex_train_interior_nrm.jpg', 12, 1, 0.52, 0.62);
-    this.matFloor = this._makePBR('./assets/textures/tex_train_floor.jpg', './assets/textures/tex_train_floor_nrm.jpg', 2, 24, 0.55, 0.65);
-    this.matDarkSteel = new THREE.MeshStandardMaterial({ color: 0x1e2024, roughness: 0.45, metalness: 0.78 });
-    this.matEmberGlow = new THREE.MeshBasicMaterial({ color: 0xff5a18 });
-    this.matBeacon = new THREE.MeshBasicMaterial({ color: 0x38ff9c, transparent: true, opacity: 0.45, side: THREE.DoubleSide });
+    this.matSteel = this._makePBR('./assets/textures/tex_armored_steel.jpg', './assets/textures/tex_armored_steel_nrm.jpg', 2, 2, 0.44, 0.72);
+    this.matInterior = this._makePBR('./assets/textures/tex_train_interior.jpg', './assets/textures/tex_train_interior_nrm.jpg', 12, 1, 0.50, 0.65);
+    this.matFloor = this._makePBR('./assets/textures/tex_train_floor.jpg', './assets/textures/tex_train_floor_nrm.jpg', 2, 24, 0.52, 0.68);
+    this.matDarkSteel = new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.42, metalness: 0.82 });
+    this.matBeacon = new THREE.MeshBasicMaterial({ color: 0x38ff9c, transparent: true, opacity: 0.42, side: THREE.DoubleSide });
+
+    const carTex = this.loader.load('./assets/sprites/prop_wrecked_car.png');
+    carTex.colorSpace = THREE.SRGBColorSpace;
+    this.matWreckCar = new THREE.MeshStandardMaterial({ map: carTex, transparent: true, alphaTest: 0.25, roughness: 0.7, metalness: 0.25, side: THREE.DoubleSide });
+
+    const fireTex = this.loader.load('./assets/sprites/prop_fire_plume.jpg');
+    fireTex.colorSpace = THREE.SRGBColorSpace;
+    this.matFirePlume = new THREE.MeshBasicMaterial({
+      map: fireTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, opacity: 0.92,
+    });
   }
 
   _initSkybox() {
@@ -174,54 +181,67 @@ export class LevelBuilder {
   }
 
   _initEmbers() {
-    const count = 420;
+    const count = 520;
     const pos = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
-      pos[i * 3] = (Math.random() - 0.5) * 44;
+      pos[i * 3] = (Math.random() - 0.5) * 46;
       pos[i * 3 + 1] = Math.random() * 16;
-      pos[i * 3 + 2] = -Math.random() * 130 + 10;
+      pos[i * 3 + 2] = -Math.random() * 135 + 10;
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     const mat = new THREE.PointsMaterial({
-      color: 0xff8a3c,
-      size: 0.16,
-      transparent: true,
-      opacity: 0.85,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
+      color: 0xff8c3b, size: 0.17, transparent: true, opacity: 0.88,
+      blending: THREE.AdditiveBlending, depthWrite: false,
     });
     this.emberSystem = new THREE.Points(geo, mat);
     this.scene.add(this.emberSystem);
   }
 
-  _addBox(w, h, d, x, y, z, mat, collide = true) {
+  _addBox(w, h, d, x, y, z, mat, collide = true, isCover = false) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
     mesh.position.set(x, y, z);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     this.group.add(mesh);
     if (collide) {
-      this.colliders.push({
-        minX: x - w / 2,
-        maxX: x + w / 2,
-        minZ: z - d / 2,
-        maxZ: z + d / 2,
-        maxY: y + h / 2,
-      });
+      this.colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, maxY: y + h / 2 });
+    }
+    if (isCover) {
+      // Tactical cover node sits just behind the cover (facing player at +Z)
+      this.coverNodes.push({ x, z: z - d / 2 - 0.85, occupied: false });
     }
     return mesh;
   }
 
-  _addFireLight(x, y, z, color = 0xff5a1a, intensity = 6, dist = 22) {
-    const light = new THREE.PointLight(color, intensity, dist, 1.5);
-    light.position.set(x, y, z);
+  _addWreckedCar(x, z, rotY = 0.2) {
+    // Realistic ash-covered wrecked SUV using crossed angled planes + collision box + cover node
+    const grp = new THREE.Group();
+    const p1 = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 2.2), this.matWreckCar);
+    p1.position.y = 1.08;
+    grp.add(p1);
+    grp.position.set(x, 0, z);
+    grp.rotation.y = rotY;
+    this.group.add(grp);
+    this.colliders.push({ minX: x - 2.1, maxX: x + 2.1, minZ: z - 1.1, maxZ: z + 1.1, maxY: 1.65 });
+    this.coverNodes.push({ x, z: z - 1.85, occupied: false });
+  }
+
+  _addFirePlume(x, y, z, scale = 2.6, intensity = 9) {
+    const light = new THREE.PointLight(0xff5b1a, intensity, 26, 1.5);
+    light.position.set(x, y + 0.8, z);
     this.group.add(light);
     this.flickerLights.push({ light, base: intensity, phase: Math.random() * 10 });
 
-    const core = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 8), this.matEmberGlow);
-    core.position.set(x, y - 0.2, z);
-    this.group.add(core);
+    const grp = new THREE.Group();
+    const g = new THREE.PlaneGeometry(scale, scale * 1.15);
+    const m1 = new THREE.Mesh(g, this.matFirePlume);
+    const m2 = new THREE.Mesh(g, this.matFirePlume);
+    m2.rotation.y = Math.PI / 2;
+    grp.add(m1, m2);
+    grp.position.set(x, y + scale * 0.45, z);
+    this.group.add(grp);
+    this.firePlumes.push({ grp, baseScale: 1.0, phase: Math.random() * 10 });
   }
 
   _addPickup(type, x, z) {
@@ -229,7 +249,7 @@ export class LevelBuilder {
     const color = type === 'medkit' ? 0x26e87c : 0xffaa2b;
     const box = new THREE.Mesh(
       new THREE.BoxGeometry(0.65, 0.42, 0.52),
-      new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.45, roughness: 0.3, metalness: 0.5 })
+      new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.5, roughness: 0.3, metalness: 0.5 })
     );
     grp.add(box);
     grp.position.set(x, 0.45, z);
@@ -238,26 +258,23 @@ export class LevelBuilder {
   }
 
   buildStage(stageIdx) {
-    // Clear previous stage
-    while (this.group.children.length > 0) {
-      const c = this.group.children.pop();
-      this.group.remove(c);
-    }
+    while (this.group.children.length > 0) this.group.remove(this.group.children.pop());
     this.colliders = [];
+    this.coverNodes = [];
     this.pickups = [];
     this.movingScenery = [];
     this.flickerLights = [];
+    this.firePlumes = [];
 
     const def = STAGE_DEFS[stageIdx];
     this.currentDef = def;
 
-    // Atmosphere & lighting tuned per stage
-    this.scene.fog = new THREE.FogExp2(def.onTrain ? 0x160c09 : 0x24100b, def.onTrain ? 0.014 : 0.012);
+    this.scene.fog = new THREE.FogExp2(def.onTrain ? 0x160c09 : 0x220f0a, def.onTrain ? 0.013 : 0.011);
 
-    const hemi = new THREE.HemisphereLight(0xffa46b, 0x241410, def.onTrain ? 1.15 : 1.35);
+    const hemi = new THREE.HemisphereLight(0xffa46b, 0x241410, def.onTrain ? 1.2 : 1.4);
     this.group.add(hemi);
-    const dir = new THREE.DirectionalLight(0xff8c48, 2.2);
-    dir.position.set(22, 34, -40);
+    const dir = new THREE.DirectionalLight(0xff8f4a, 2.3);
+    dir.position.set(22, 36, -40);
     this.group.add(dir);
 
     if (stageIdx === 0) this._buildAshStreets(def);
@@ -265,25 +282,22 @@ export class LevelBuilder {
     else if (stageIdx === 2) this._buildArmoredCars(def);
     else this._buildLocomotive(def);
 
-    // Objective Goal Beacon
     const beaconGeo = new THREE.CylinderGeometry(1.15, 1.15, 3.4, 18, 1, true);
     this.goalBeacon = new THREE.Mesh(beaconGeo, this.matBeacon);
     this.goalBeacon.position.set(def.goalX, 1.7, def.goalZ);
     this.group.add(this.goalBeacon);
 
-    const beaconLight = new THREE.PointLight(0x38ff9c, 5, 16);
+    const beaconLight = new THREE.PointLight(0x38ff9c, 5.5, 18);
     beaconLight.position.set(def.goalX, 2.5, def.goalZ);
     this.group.add(beaconLight);
   }
 
   _buildAshStreets(def) {
-    // Volcanic cracked boulevard floor
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, def.length + 20), this.matAsphalt);
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(0, 0, -def.length / 2 + 8);
     this.group.add(floor);
 
-    // Side ruined buildings lining the boulevard
     for (let z = 6; z > -def.length; z -= 14) {
       const hL = 9 + ((Math.abs(z) * 7) % 8);
       const hR = 10 + ((Math.abs(z) * 13) % 7);
@@ -291,70 +305,69 @@ export class LevelBuilder {
       this._addBox(6, hR, 13.5,  12, hR / 2, z, this.matRuin, true);
     }
 
-    // Back boundary wall
     this._addBox(24, 8, 2, 0, 4, 10, this.matRuin, true);
-    // Rail Yard Gate archway at end
     this._addBox(8, 7, 2.4, -7.5, 3.5, -106, this.matSteel, true);
     this._addBox(8, 7, 2.4,  7.5, 3.5, -106, this.matSteel, true);
     this._addBox(24, 3, 2.4, 0, 7.5, -106, this.matSteel, false);
 
-    // Tactical Street Cover: barricades, concrete barriers, burning wreckage
-    const covers = [
-      [-3.5, -16, 4.0, 1.35, 1.2],
-      [ 3.8, -24, 4.2, 1.35, 1.2],
-      [-0.5, -36, 4.6, 1.5,  1.6],
-      [-5.2, -48, 3.6, 1.4,  1.2],
-      [ 4.4, -58, 4.2, 1.5,  1.5],
-      [-2.2, -72, 4.5, 1.45, 1.3],
-      [ 3.6, -84, 4.0, 1.4,  1.3],
+    // Photorealistic Wrecked Cars + Steel Roadblocks with Cover Nodes!
+    this._addWreckedCar(-3.8, -16, 0.25);
+    this._addWreckedCar( 4.0, -34, -0.3);
+    this._addWreckedCar(-4.2, -56, 0.18);
+    this._addWreckedCar( 3.6, -78, -0.22);
+
+    const barricades = [
+      [ 3.8, -24, 3.8, 1.35, 1.1],
+      [-0.6, -44, 4.2, 1.4,  1.2],
+      [ 4.2, -64, 3.8, 1.4,  1.2],
+      [-2.4, -86, 4.2, 1.4,  1.2],
     ];
-    covers.forEach(([x, z, w, h, d]) => this._addBox(w, h, d, x, h / 2, z, this.matSteel, true));
+    barricades.forEach(([x, z, w, h, d]) => this._addBox(w, h, d, x, h / 2, z, this.matSteel, true, true));
 
-    // Burning volcanic embers & street fires
-    [-18, -42, -68, -94].forEach((z, i) => {
-      this._addFireLight(i % 2 === 0 ? -7.2 : 7.2, 1.4, z, 0xff5a18, 9, 26);
-    });
+    // Roaring photorealistic fire plumes on burning wrecks & street sides
+    this._addFirePlume(-4.4, 0.7, -16, 2.5, 9);
+    this._addFirePlume( 4.6, 0.7, -34, 2.7, 10);
+    this._addFirePlume(-6.8, 0.2, -56, 3.0, 10);
+    this._addFirePlume( 6.6, 0.2, -88, 2.8, 9);
 
-    this._addPickup('ammo', -5.5, -34);
-    this._addPickup('medkit', 5.5, -62);
+    this._addPickup('ammo', -5.5, -32);
+    this._addPickup('medkit', 5.5, -60);
     this._addPickup('ammo', -4.5, -84);
   }
 
   _buildRailYard(def) {
-    // Open industrial rail depot concrete/ash yard
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(34, def.length + 20), this.matAsphalt);
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(0, 0, -def.length / 2 + 8);
     this.group.add(floor);
 
-    // Perimeter industrial yard walls
     this._addBox(3, 10, def.length + 20, -13.5, 5, -def.length / 2 + 8, this.matRuin, true);
     this._addBox(3, 10, def.length + 20,  13.5, 5, -def.length / 2 + 8, this.matRuin, true);
     this._addBox(28, 8, 2, 0, 4, 10, this.matRuin, true);
     this._addBox(28, 8, 2, 0, 4, -112, this.matRuin, true);
 
-    // THE MASSIVE ARMORED ASHFALL EXPRESS parked along the right rail track!
+    // Armored Ashfall Express Train parked along right platform
     for (let z = -30; z >= -100; z -= 16) {
       this._addBox(4.4, 4.4, 14.8, 9.2, 2.2, z, this.matSteel, true);
     }
-    // Glowing locomotive headlight
-    this._addFireLight(9.2, 3.0, -108, 0xfff0c8, 12, 36);
+    this._addFirePlume(8.5, 3.6, -98, 2.4, 10);
 
-    // Freight containers & overhead industrial gantry arches
     const containers = [
       [-6.5, -18, 4.0, 2.8, 7.0],
-      [ 1.8, -32, 3.6, 1.5, 2.2],
+      [ 1.8, -32, 3.6, 1.45, 2.0],
       [-5.8, -48, 3.8, 2.8, 7.0],
-      [ 1.5, -62, 3.8, 1.5, 2.4],
+      [ 1.5, -62, 3.8, 1.45, 2.2],
       [-5.2, -78, 4.0, 2.8, 6.5],
       [ 0.5, -90, 3.8, 1.45, 2.0],
     ];
-    containers.forEach(([x, z, w, h, d]) => this._addBox(w, h, d, x, h / 2, z, this.matSteel, true));
+    containers.forEach(([x, z, w, h, d]) => this._addBox(w, h, d, x, h / 2, z, this.matSteel, true, true));
 
-    // Steel overhead rail yard gantries
     [-24, -56, -88].forEach((z) => {
       this._addBox(26, 0.9, 1.2, 0, 8.2, z, this.matDarkSteel, false);
-      this._addFireLight(0, 7.4, z, 0xff7a2b, 8, 28);
+      const l = new THREE.PointLight(0xff8838, 9, 30, 1.4);
+      l.position.set(0, 7.4, z);
+      this.group.add(l);
+      this.flickerLights.push({ light: l, base: 9, phase: z });
     });
 
     this._addPickup('medkit', -8.0, -40);
@@ -363,38 +376,34 @@ export class LevelBuilder {
   }
 
   _buildArmoredCars(def) {
-    // Moving armored train interior corridor (4 connected cars)
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(def.width, def.length + 14), this.matFloor);
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(0, 0, -def.length / 2 + 6);
     this.group.add(floor);
 
-    // Side armored walls with window cutouts (lower wall + upper wall + vertical steel pillars)
     const wallX = def.width / 2 + 0.3;
     this._addBox(0.6, 1.35, def.length + 14, -wallX, 0.675, -def.length / 2 + 6, this.matInterior, true);
     this._addBox(0.6, 1.35, def.length + 14,  wallX, 0.675, -def.length / 2 + 6, this.matInterior, true);
     this._addBox(0.6, 1.15, def.length + 14, -wallX, 3.45, -def.length / 2 + 6, this.matInterior, false);
     this._addBox(0.6, 1.15, def.length + 14,  wallX, 3.45, -def.length / 2 + 6, this.matInterior, false);
-    // Armored roof (open skylight section in Car 3 for dramatic volcano view!)
     this._addBox(def.width + 1.2, 0.5, 58, 0, 4.15, -22, this.matSteel, false);
     this._addBox(def.width + 1.2, 0.5, 42, 0, 4.15, -104, this.matSteel, false);
-    // Rear & front bulkhead walls
     this._addBox(def.width + 1, 4.4, 0.8, 0, 2.2, 8, this.matSteel, true);
     this._addBox(def.width + 1, 4.4, 0.8, 0, 2.2, -122, this.matSteel, true);
 
-    // Steel window mullions & interior bulkhead doorways between cars
     for (let z = 2; z > -120; z -= 6) {
       this._addBox(0.55, 4.0, 0.55, -wallX, 2.0, z, this.matDarkSteel, false);
       this._addBox(0.55, 4.0, 0.55,  wallX, 2.0, z, this.matDarkSteel, false);
     }
     [-32, -64, -96].forEach((z) => {
-      // Armored bulkhead doorframe between cars
       this._addBox(1.8, 4.0, 0.7, -2.3, 2.0, z, this.matSteel, true);
       this._addBox(1.8, 4.0, 0.7,  2.3, 2.0, z, this.matSteel, true);
-      this._addFireLight(0, 3.4, z, 0xff5522, 5.5, 16);
+      const l = new THREE.PointLight(0xff5a22, 6, 18, 1.5);
+      l.position.set(0, 3.5, z);
+      this.group.add(l);
+      this.flickerLights.push({ light: l, base: 6, phase: z });
     });
 
-    // Tactical crates & armored supply lockers inside the cars
     const crates = [
       [-1.7, -14, 1.5, 1.25, 1.6],
       [ 1.7, -24, 1.5, 1.25, 1.6],
@@ -404,17 +413,15 @@ export class LevelBuilder {
       [ 1.7, -86, 1.5, 1.25, 1.6],
       [-1.6, -104, 1.5, 1.25, 1.6],
     ];
-    crates.forEach(([x, z, w, h, d]) => this._addBox(w, h, d, x, h / 2, z, this.matSteel, true));
+    crates.forEach(([x, z, w, h, d]) => this._addBox(w, h, d, x, h / 2, z, this.matSteel, true, true));
 
     this._addPickup('ammo', -1.8, -36);
     this._addPickup('medkit', 1.8, -68);
     this._addPickup('ammo', -1.8, -98);
-
     this._spawnSpeedingVolcanicScenery();
   }
 
   _buildLocomotive(def) {
-    // Fortified Engine Car Arena
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(def.width, def.length + 14), this.matFloor);
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(0, 0, -def.length / 2 + 6);
@@ -427,31 +434,26 @@ export class LevelBuilder {
     this._addBox(0.6, 1.2, def.length + 14,  wallX, 3.6, -def.length / 2 + 6, this.matInterior, false);
     this._addBox(def.width + 1.2, 0.5, def.length + 14, 0, 4.3, -def.length / 2 + 6, this.matSteel, false);
     this._addBox(def.width + 1, 4.5, 0.8, 0, 2.25, 8, this.matSteel, true);
-    // Front armored windshield bulkhead
     this._addBox(def.width + 1, 1.6, 0.8, 0, 0.8, -70, this.matSteel, true);
 
-    // Engine turbines & tactical cover pillars
     [[-2.1, -18], [2.1, -28], [-2.1, -40], [2.1, -48]].forEach(([x, z]) => {
-      this._addBox(1.5, 1.45, 2.2, x, 0.725, z, this.matSteel, true);
+      this._addBox(1.5, 1.45, 2.2, x, 0.725, z, this.matSteel, true, true);
     });
-    // Glowing locomotive furnace core lighting
-    [-16, -36, -56].forEach((z) => this._addFireLight(0, 3.4, z, 0xff4c18, 7.5, 20));
+    this._addFirePlume(-2.8, 0.4, -64, 2.2, 9);
+    this._addFirePlume( 2.8, 0.4, -64, 2.2, 9);
 
     this._addPickup('medkit', -2.3, -32);
     this._addPickup('ammo', 2.3, -34);
-
     this._spawnSpeedingVolcanicScenery();
   }
 
   _spawnSpeedingVolcanicScenery() {
-    // Rushing basalt cliffs, burning pylons, and lava boulders outside train windows (80 mph sense of speed!)
-    const rockMat = this.matRuin;
     for (let i = 0; i < 36; i++) {
       const side = i % 2 === 0 ? -1 : 1;
       const w = 3 + Math.random() * 5;
       const h = 5 + Math.random() * 14;
       const d = 4 + Math.random() * 6;
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), rockMat);
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), this.matRuin);
       mesh.position.set(side * (10 + Math.random() * 16), h / 2 - 2, -160 + i * 9);
       this.group.add(mesh);
       this.movingScenery.push(mesh);
@@ -459,15 +461,17 @@ export class LevelBuilder {
   }
 
   update(dt, time, playerPos) {
-    // Keep skybox centered on player
     if (this.skyMesh) this.skyMesh.position.copy(playerPos);
 
-    // Flicker volcanic fires & beacons
     for (const fl of this.flickerLights) {
-      fl.light.intensity = fl.base * (0.85 + 0.25 * Math.sin(time * 9.5 + fl.phase) * Math.cos(time * 4.3 + fl.phase));
+      fl.light.intensity = fl.base * (0.82 + 0.28 * Math.sin(time * 10.5 + fl.phase) * Math.cos(time * 4.7 + fl.phase));
+    }
+    for (const fp of this.firePlumes) {
+      const sy = 0.92 + 0.14 * Math.sin(time * 13.0 + fp.phase);
+      const sx = 0.96 + 0.08 * Math.cos(time * 9.0 + fp.phase);
+      fp.grp.scale.set(sx, sy, sx);
     }
 
-    // Rotate pickups & pulse beacon
     for (const p of this.pickups) {
       if (!p.collected) {
         p.mesh.rotation.y += dt * 2.2;
@@ -479,22 +483,20 @@ export class LevelBuilder {
       this.goalBeacon.material.opacity = 0.35 + 0.18 * Math.sin(time * 4.5);
     }
 
-    // Rush volcanic exterior scenery past the train at 42 m/s!
     if (this.movingScenery.length > 0) {
       for (const m of this.movingScenery) {
-        m.position.z += dt * 42.0;
+        m.position.z += dt * 44.0;
         if (m.position.z > 40) m.position.z -= 320;
       }
     }
 
-    // Falling glowing volcanic ash & embers
     if (this.emberSystem) {
       const pos = this.emberSystem.geometry.attributes.position.array;
-      const speedZ = this.currentDef && this.currentDef.onTrain ? 26.0 : 2.5;
+      const speedZ = this.currentDef && this.currentDef.onTrain ? 28.0 : 2.8;
       for (let i = 0; i < pos.length; i += 3) {
-        pos[i + 1] -= dt * 1.6;
+        pos[i + 1] -= dt * 1.7;
         pos[i + 2] += dt * speedZ;
-        pos[i] += Math.sin(time + i) * dt * 0.4;
+        pos[i] += Math.sin(time + i) * dt * 0.45;
         if (pos[i + 1] < 0) pos[i + 1] = 15;
         if (pos[i + 2] > 20) pos[i + 2] -= 150;
       }
@@ -519,7 +521,6 @@ export class LevelBuilder {
   }
 
   hasLineOfSight(ax, az, bx, bz) {
-    // Simple 2D ray-AABB check against cover taller than 1.6m
     const dx = bx - ax;
     const dz = bz - az;
     const steps = 10;
@@ -528,7 +529,7 @@ export class LevelBuilder {
       const px = ax + dx * t;
       const pz = az + dz * t;
       for (const c of this.colliders) {
-        if (c.maxY > 1.75 && px > c.minX && px < c.maxX && pz > c.minZ && pz < c.maxZ) {
+        if (c.maxY > 1.68 && px > c.minX && px < c.maxX && pz > c.minZ && pz < c.maxZ) {
           return false;
         }
       }

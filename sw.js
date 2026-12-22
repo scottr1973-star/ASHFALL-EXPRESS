@@ -1,0 +1,65 @@
+// Ashfall Express — PWA Offline Service Worker (v2.0)
+const CACHE_NAME = 'ashfall-express-v2-0';
+const CORE_ASSETS = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './src/styles/hud.css',
+  './src/main.js',
+  './src/audio/AudioDirector.js',
+  './src/world/LevelBuilder.js',
+  './src/engine/EnemySystem.js',
+  './assets/icons/icon-192.png',
+  './assets/icons/icon-512.png',
+  './assets/textures/sky_ashfall_volcano.jpg',
+  './assets/textures/tex_volcanic_asphalt.jpg',
+  './assets/textures/tex_volcanic_asphalt_nrm.jpg',
+  './assets/textures/tex_armored_steel.jpg',
+  './assets/textures/tex_armored_steel_nrm.jpg',
+  './assets/textures/tex_train_interior.jpg',
+  './assets/textures/tex_train_interior_nrm.jpg',
+  './assets/textures/tex_concrete_ruin.jpg',
+  './assets/textures/tex_concrete_ruin_nrm.jpg',
+  './assets/textures/tex_train_floor.jpg',
+  './assets/textures/tex_train_floor_nrm.jpg',
+  './assets/sprites/enemy_rifle.png',
+  './assets/sprites/enemy_smg.png',
+  './assets/sprites/enemy_heavy.png',
+  './assets/sprites/enemy_crouch.png',
+  './assets/sprites/enemy_sprint.png',
+  './assets/sprites/prop_wrecked_car.png',
+  './assets/sprites/prop_fire_plume.jpg',
+  './assets/sprites/viewmodel_pistol.png',
+  './assets/sprites/viewmodel_shotgun.png',
+  './assets/sprites/viewmodel_rifle.png',
+];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    ).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(
+    caches.match(e.request).then((cached) => {
+      if (cached) return cached;
+      return fetch(e.request).then((res) => {
+        if (res && res.status === 200 && res.type === 'basic') {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(e.request, clone));
+        }
+        return res;
+      }).catch(() => cached);
+    })
+  );
+});

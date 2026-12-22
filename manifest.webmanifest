@@ -1,0 +1,25 @@
+{
+  "name": "Ashfall Express — Moonskai FPS",
+  "short_name": "Ashfall Express",
+  "description": "Escape the volcanic blast and fight through the hijacked armored train in a cinematic First-Person Shooter built with the Moonskai Game Machine.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0a0605",
+  "theme_color": "#160a07",
+  "icons": [
+    {
+      "src": "./assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

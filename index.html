@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
-  <meta name="theme-color" content="#160a07" />
+  <meta name="theme-color" content="#140906" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Ashfall Express" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./assets/icons/icon-192.png" />
-  <title>ASHFALL EXPRESS — Built with the Moonskai Game Machine</title>
+  <title>ASHFALL EXPRESS v3.0 — Tactical Volcanic Siege</title>
   <link rel="stylesheet" href="./src/styles/hud.css" />
   <script type="importmap">
   {
@@ -28,7 +28,7 @@
   <div id="lightningFlash"></div>
   <div id="heatVignette"></div>
 
-  <!-- Studio-Rendered Photorealistic FPS Weapon Viewmodel -->
+  <!-- Studio-Rendered FPS Weapon Viewmodel -->
   <div id="weaponStage">
     <div id="muzzleFlash"></div>
     <img id="weaponImg" src="./assets/sprites/viewmodel_rifle.png" alt="Weapon" draggable="false" />
@@ -44,27 +44,37 @@
     <div id="hitmarker"></div>
   </div>
 
-  <!-- TOP-LEFT: Tactical Radar + Mission Objective -->
+  <!-- TOP BAR — PHOTON-RACER-STYLE CLEAN LOGICAL LAYOUT -->
+  <!-- TOP-LEFT: Title Badge + Stage Subtitle + Compact Radar -->
   <div id="topLeftCluster">
-    <div class="radar-frame">
-      <canvas id="radar" width="112" height="112"></canvas>
-      <span class="radar-n">N</span>
-    </div>
-    <div class="mission-block">
-      <div class="stage-row">
-        <span id="stageLabel" class="stage-tag">STAGE 1/4 • ASH STREETS</span>
-        <span id="enemyCountTag" class="hostiles-tag">8 HOSTILES</span>
+    <div class="title-stack">
+      <div class="game-badge">
+        <span class="badge-title">ASHFALL EXPRESS</span>
+        <span class="badge-stripe"></span>
       </div>
-      <div id="objectiveText" class="obj-text">FIGHT TO CALDERA RAIL YARD</div>
-      <div id="distTag" class="dist-tag">OBJECTIVE: 106m AHEAD</div>
+      <div id="stageLabel" class="stage-sub">01 • Ash Streets</div>
+    </div>
+    <div class="radar-frame">
+      <canvas id="radar" width="96" height="96"></canvas>
+      <span class="radar-n">N</span>
     </div>
   </div>
 
-  <!-- TOP-CENTER: Sleek Pyroclastic Countdown + Boss Bar -->
+  <!-- TOP-CENTER: Hex Vitals + Timer Pill + Objective Banner + Boss Bar -->
   <div id="topCenterCluster">
-    <div class="timer-pill" id="timerPill">
-      <span class="t-lbl">PYROCLASTIC SURGE</span>
-      <strong id="blastTimer">04:00</strong>
+    <div class="hex-status-pill" id="timerPill">
+      <span class="st-hp"><b id="hpVal">100</b> HP</span>
+      <span class="st-dot">•</span>
+      <span class="st-ar"><b id="armVal">50</b> AR</span>
+      <span class="st-dot">•</span>
+      <span class="st-time" id="blastTimer">04:00</span>
+    </div>
+    <div class="obj-callout">
+      <span id="objectiveText">FIGHT TO CALDERA RAIL YARD</span>
+      <span class="st-dot">•</span>
+      <span id="distTag" class="dist-val">146m</span>
+      <span class="st-dot">•</span>
+      <span id="enemyCountTag" class="hostile-val">13 HOSTILES</span>
     </div>
     <div id="bossBarWrap" class="hidden">
       <div class="boss-title">KRAG — IRONJAW LEADER</div>
@@ -72,15 +82,20 @@
     </div>
   </div>
 
-  <!-- TOP-RIGHT: Minimal Utility Controls -->
+  <!-- TOP-RIGHT: Ammo Pill + Hex Icon Controls (Sticks, Audio, Pause, Fullscreen) -->
   <div id="topRightCluster">
-    <button id="btnInstall" class="hud-btn accent hidden" type="button">INSTALL PWA</button>
-    <button id="btnSticks" class="hud-btn" type="button">STICKS</button>
-    <button id="btnMute" class="hud-btn" type="button">AUDIO</button>
-    <button id="btnPause" class="hud-btn" type="button">PAUSE</button>
+    <div class="ammo-pill">
+      <span id="ammoMag">30</span><span class="ammo-sep">/</span><span id="ammoRes">180</span>
+      <span class="ammo-gren">• <b id="grenCountTop">6</b> GRN</span>
+    </div>
+    <button id="btnInstall" class="hex-icon-btn accent hidden" type="button" title="Install App">APP</button>
+    <button id="btnSticks" class="hex-icon-btn" type="button" title="Toggle Touch Controls">PAD</button>
+    <button id="btnMute" class="hex-icon-btn" type="button" title="Toggle Audio">SFX</button>
+    <button id="btnPause" class="hex-icon-btn" type="button" title="Pause">❚❚</button>
+    <button id="btnFullscreen" class="hex-icon-btn" type="button" title="Fullscreen">⛶</button>
   </div>
 
-  <!-- LOWER-CENTER: Movie Subtitles & Radio Comms -->
+  <!-- RADIO COMMS / SUBTITLES -->
   <div id="commsBox" class="hidden">
     <div class="comms-header">
       <span class="comms-dot"></span>
@@ -89,62 +104,88 @@
     <div class="comms-text" id="commsText"></div>
   </div>
 
-  <!-- Interact Prompt -->
-  <div id="promptBanner" class="hidden">PRESS [E] OR TAP TO ENGAGE OVERDRIVE</div>
-
-  <!-- BOTTOM-LEFT: Clean Tactical Vitals -->
-  <div id="vitalsCard">
-    <div class="vital-line">
-      <span class="v-ico hp-c">HP</span>
-      <div class="v-bar"><div id="hpFill" class="v-fill hp"></div></div>
-      <strong id="hpVal">100</strong>
-    </div>
-    <div class="vital-line">
-      <span class="v-ico arm-c">AR</span>
-      <div class="v-bar"><div id="armFill" class="v-fill arm"></div></div>
-      <strong id="armVal">50</strong>
+  <!-- BOTTOM-CENTER: Contextual Interact Prompt + Slim Weapon Switcher Bar -->
+  <div id="bottomCenterCluster">
+    <button id="promptBanner" class="interact-pill hidden" type="button">E / ENGAGE OVERDRIVE</button>
+    <div class="weapon-bar">
+      <button id="btnPrevWeapon" class="wb-arrow" type="button" aria-label="Previous Weapon">◀</button>
+      <div class="wb-center">
+        <span id="weaponName" class="wb-name">M4 CARBINE</span>
+        <span id="reloadHint" class="wb-sub">READY</span>
+      </div>
+      <button id="btnNextWeapon" class="wb-arrow" type="button" aria-label="Next Weapon">▶</button>
     </div>
   </div>
 
-  <!-- BOTTOM-RIGHT: Clean Tactical Weapon & Ammo Readout -->
-  <div id="weaponCard">
-    <div class="w-top-row">
-      <span id="weaponName" class="w-name">M4 CARBINE</span>
-      <span id="reloadHint" class="w-hint">[R] RELOAD</span>
-    </div>
-    <div class="ammo-row">
-      <strong id="ammoMag">30</strong>
-      <span class="ammo-div">/</span>
-      <span id="ammoRes">180</span>
-    </div>
-    <div class="weapon-pills">
-      <button class="w-slot" data-w="0" type="button">1 PISTOL</button>
-      <button class="w-slot" data-w="1" type="button">2 SHOTGUN</button>
-      <button class="w-slot active" data-w="2" type="button">3 M4</button>
-    </div>
-  </div>
-
-  <!-- DUAL JOYSTICKS & TACTICAL TOUCH CONTROLS -->
+  <!-- SYMMETRIC DUAL-STICK HEX CLUSTERS (DUAL LEFT + RIGHT FIRE BUTTONS!) -->
   <div id="dualSticks" class="hidden">
-    <!-- Left Stick: Move & Auto-Sprint -->
-    <div id="stickMove" class="stick-zone left-stick">
-      <div class="stick-ring"><span class="stick-lbl">MOVE</span></div>
-      <div id="knobMove" class="stick-knob"></div>
+    <!-- LEFT CLUSTER: Move Stick + Strafe L/R + LEFT FIRE + GRENADE -->
+    <div class="stick-cluster left-cluster">
+      <div class="hex-col left-side">
+        <button id="tStrafeL" class="hex-btn" type="button">
+          <span class="hx-ico">«</span>
+          <span class="hx-lbl">STRAFE<br/>LEFT</span>
+        </button>
+        <button id="tFireLeft" class="hex-btn fire-btn" type="button">
+          <span class="hx-ico">⌖</span>
+          <span class="hx-lbl">FIRE</span>
+        </button>
+      </div>
+
+      <div id="stickMove" class="stick-zone">
+        <div class="stick-ring">
+          <span class="tri tri-u">▲</span>
+          <span class="tri tri-d">▼</span>
+          <span class="tri tri-l">◀</span>
+          <span class="tri tri-r">▶</span>
+        </div>
+        <div id="knobMove" class="stick-knob"></div>
+      </div>
+
+      <div class="hex-col right-side">
+        <button id="tStrafeR" class="hex-btn" type="button">
+          <span class="hx-ico">»</span>
+          <span class="hx-lbl">STRAFE<br/>RIGHT</span>
+        </button>
+        <button id="tGrenade" class="hex-btn gren-btn" type="button">
+          <span class="hx-ico">◉</span>
+          <span class="hx-lbl">GRENADE<br/><b id="grenCountBtn">6</b></span>
+        </button>
+      </div>
     </div>
 
-    <!-- Right Stick: Smooth 360 Look / Aim -->
-    <div id="stickLook" class="stick-zone right-stick">
-      <div class="stick-ring"><span class="stick-lbl">LOOK</span></div>
-      <div id="knobLook" class="stick-knob"></div>
-    </div>
+    <!-- RIGHT CLUSTER: Look/Aim Stick + CROUCH + RUN + RELOAD/USE + RIGHT FIRE -->
+    <div class="stick-cluster right-cluster">
+      <div class="hex-col left-side">
+        <button id="tCrouch" class="hex-btn" type="button">
+          <span class="hx-ico">⤓</span>
+          <span class="hx-lbl">CROUCH</span>
+        </button>
+        <button id="tReload" class="hex-btn" type="button">
+          <span class="hx-ico">↻</span>
+          <span class="hx-lbl">RELOAD<br/>/ USE</span>
+        </button>
+      </div>
 
-    <!-- Ergonomic Right-Thumb Combat Cluster -->
-    <div class="touch-actions">
-      <button id="tFire" class="t-btn fire" type="button">FIRE</button>
-      <div class="t-subrow">
-        <button id="tReload" class="t-btn sm" type="button">RLD</button>
-        <button id="tSwitch" class="t-btn sm" type="button">GUN</button>
-        <button id="tJump" class="t-btn sm" type="button">JMP</button>
+      <div id="stickLook" class="stick-zone">
+        <div class="stick-ring">
+          <span class="tri tri-u">▲</span>
+          <span class="tri tri-d">▼</span>
+          <span class="tri tri-l">◀</span>
+          <span class="tri tri-r">▶</span>
+        </div>
+        <div id="knobLook" class="stick-knob"></div>
+      </div>
+
+      <div class="hex-col right-side">
+        <button id="tRun" class="hex-btn" type="button">
+          <span class="hx-ico">»</span>
+          <span class="hx-lbl">RUN</span>
+        </button>
+        <button id="tFireRight" class="hex-btn fire-btn" type="button">
+          <span class="hx-ico">⌖</span>
+          <span class="hx-lbl">FIRE</span>
+        </button>
       </div>
     </div>
   </div>
@@ -152,11 +193,11 @@
   <!-- Cinematic Title / Pause / End Overlay -->
   <div id="overlay">
     <div class="cine-card">
-      <div class="brand-kicker">BUILT WITH THE MOONSKAI GAME MACHINE • PWA v2.0</div>
+      <div class="brand-kicker">ASHFALL EXPRESS • EDITION v3.0</div>
       <h1 id="ovTitle">ASHFALL EXPRESS</h1>
       <p id="ovSub" class="ov-sub">
-        Mount Cinder has blown. Fight through the collapsing ash streets to Caldera Rail Yard,
-        breach the hijacked armored train, and battle the Ironjaw Syndicate car-by-car to the locomotive.
+        Mount Cinder has erupted. Battle through the burning downtown streets to Caldera Rail Yard,
+        breach the hijacked armored train, and fight the Ironjaw Syndicate car-by-car to the locomotive.
       </p>
       <div class="ov-actions">
         <button id="btnPlay" class="primary-btn" type="button">START CAMPAIGN</button>
@@ -171,8 +212,8 @@
         <button class="st-btn" data-stage="3" type="button">4: LOCOMOTIVE</button>
       </div>
       <div class="controls-hint">
-        <b>DESKTOP:</b> WASD Move • Mouse Aim • Click Fire • 1/2/3 Guns • R Reload • Shift Sprint • Space Jump<br/>
-        <b>MOBILE / TOUCH:</b> Dual Joysticks (Left Move / Right Look) • Tap STICKS anytime to toggle
+        <b>DESKTOP:</b> WASD Move • Mouse Aim • Click Fire • G Grenade • C Crouch • Shift Run • R Reload • 1/2/3 Guns • F Fullscreen<br/>
+        <b>MOBILE / TOUCH:</b> Dual Joysticks + Left &amp; Right FIRE + Strafe, Grenade, Crouch, Run &amp; Reload • Tap PAD anytime to toggle
       </div>
     </div>
   </div>

@@ -1,24 +1,28 @@
-// Ashfall Express — Believable Tactical NPC Combat AI & Multi-Pose System (v2.0)
+// Ashfall Express v3.0 — Tactical NPC AI, Grenade Scatter, Blood/Gore Feedback & 95-Second Body Persistence
 import * as THREE from 'three';
 
 const ENEMY_CONFIGS = {
   rifle: {
     standTex: './assets/sprites/enemy_rifle.png',
-    height: 2.05, width: 0.94, hp: 90, speed: 3.4, burstCount: 3, fireRate: 0.16, burstCd: 1.55, dmg: 7, range: 44, isBoss: false, usesCover: true,
+    height: 2.05, width: 0.94, hp: 92, speed: 3.6, burstCount: 3, fireRate: 0.15, burstCd: 1.45, dmg: 7, range: 52, isBoss: false, usesCover: true,
   },
   smg: {
     standTex: './assets/sprites/enemy_smg.png',
-    height: 1.98, width: 0.90, hp: 72, speed: 4.3, burstCount: 4, fireRate: 0.11, burstCd: 1.35, dmg: 5, range: 36, isBoss: false, usesCover: false,
+    height: 1.98, width: 0.90, hp: 74, speed: 4.6, burstCount: 4, fireRate: 0.11, burstCd: 1.25, dmg: 5, range: 44, isBoss: false, usesCover: false,
   },
   heavy: {
     standTex: './assets/sprites/enemy_heavy.png',
-    height: 2.28, width: 1.08, hp: 185, speed: 2.2, burstCount: 2, fireRate: 0.45, burstCd: 1.85, dmg: 13, range: 34, isBoss: false, usesCover: false,
+    height: 2.28, width: 1.08, hp: 195, speed: 2.4, burstCount: 2, fireRate: 0.42, burstCd: 1.75, dmg: 13, range: 40, isBoss: false, usesCover: false,
   },
   boss: {
     standTex: './assets/sprites/enemy_heavy.png',
-    height: 2.55, width: 1.24, hp: 580, speed: 2.9, burstCount: 3, fireRate: 0.34, burstCd: 1.45, dmg: 15, range: 48, isBoss: true, usesCover: false,
+    height: 2.58, width: 1.26, hp: 620, speed: 3.1, burstCount: 3, fireRate: 0.32, burstCd: 1.35, dmg: 15, range: 54, isBoss: true, usesCover: false,
   },
 };
+
+// Downed enemies stay solid on the ground for at least 95 seconds (>= 1.5 minutes) before a gentle 5s fade!
+const BODY_PERSIST_SOLID_SEC = 95.0;
+const BODY_FADE_SEC = 5.0;
 
 export class EnemySystem {
   constructor(scene, audio) {
@@ -56,7 +60,7 @@ export class EnemySystem {
       const mat = new THREE.MeshStandardMaterial({
         map: this.textures[cfg.standTex],
         transparent: true,
-        alphaTest: 0.25,
+        alphaTest: 0.22,
         roughness: 0.62,
         metalness: 0.14,
         side: THREE.DoubleSide,
@@ -65,23 +69,20 @@ export class EnemySystem {
       mesh.position.y = cfg.height / 2;
       root.add(mesh);
 
-      // Grounded shadow disc
-      const sh = new THREE.Mesh(new THREE.CircleGeometry(cfg.width * 0.5, 16), this.shadowMat);
+      const sh = new THREE.Mesh(new THREE.CircleGeometry(cfg.width * 0.52, 20), this.shadowMat);
       sh.rotation.x = -Math.PI / 2;
       sh.position.y = 0.03;
       root.add(sh);
 
-      // Subtle floating health bar (shown only once damaged)
-      const hpBg = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.09), new THREE.MeshBasicMaterial({ color: 0x111111, side: THREE.DoubleSide }));
+      const hpBg = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.09), new THREE.MeshBasicMaterial({ color: 0x111111, side: THREE.DoubleSide }));
       hpBg.position.set(0, cfg.height + 0.22, 0);
       hpBg.visible = false;
-      const hpBar = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.06), new THREE.MeshBasicMaterial({ color: 0xff4422, side: THREE.DoubleSide }));
+      const hpBar = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 0.06), new THREE.MeshBasicMaterial({ color: 0xff3b22, side: THREE.DoubleSide }));
       hpBar.position.set(0, 0, 0.01);
       hpBg.add(hpBar);
       root.add(hpBg);
 
-      // Dynamic muzzle flash light
-      const flash = new THREE.PointLight(0xff9b38, 0, 11);
+      const flash = new THREE.PointLight(0xff9b38, 0, 12);
       flash.position.set(0.18, cfg.height * 0.65, 0.38);
       root.add(flash);
 
@@ -92,14 +93,15 @@ export class EnemySystem {
         root,
         mesh,
         mat,
+        sh,
         flash,
         hpBg,
         hpBar,
         hp: cfg.hp,
         maxHp: cfg.hp,
         alive: true,
-        aiState: 'PATROL', // PATROL | RUN_COVER | CROUCH | PEEK_FIRE | FLANK
-        stateTimer: 1.0 + Math.random() * 1.5,
+        aiState: 'PATROL', // PATROL | RUN_COVER | CROUCH | PEEK_FIRE | FLANK | SCATTER
+        stateTimer: 1.0 + Math.random() * 1.4,
         coverNode: null,
         targetX: s.x,
         targetZ: s.z,
@@ -110,6 +112,8 @@ export class EnemySystem {
         stridePhase: Math.random() * 6,
         firingNow: false,
         deathAnim: 0,
+        deadTimer: 0,
+        fallDir: Math.random() < 0.5 ? 1 : -1,
         alerted: false,
         homeX: s.x,
       });
@@ -146,7 +150,25 @@ export class EnemySystem {
     }
   }
 
-  raycastHit(raycaster, baseDamage) {
+  _killEnemy(enemy, vfx, isHeavyGore = false) {
+    enemy.alive = false;
+    enemy.hp = 0;
+    enemy.hpBg.visible = false;
+    enemy.deathAnim = 0.01;
+    enemy.deadTimer = 0;
+    enemy.flash.intensity = 0;
+    if (enemy.coverNode) enemy.coverNode.occupied = false;
+    if (vfx) {
+      vfx.spawnBloodBurst(
+        new THREE.Vector3(enemy.root.position.x, enemy.cfg.height * 0.55, enemy.root.position.z),
+        isHeavyGore ? 22 : 14,
+        isHeavyGore
+      );
+      vfx.spawnBloodPool(enemy.root.position.x, enemy.root.position.z, isHeavyGore ? 1.45 : 1.05);
+    }
+  }
+
+  raycastHit(raycaster, baseDamage, vfx = null) {
     let best = null;
     let bestDist = Infinity;
     for (const e of this.enemies) {
@@ -162,29 +184,74 @@ export class EnemySystem {
     const { enemy, point } = best;
     const effH = enemy.aiState === 'CROUCH' ? enemy.cfg.height * 0.72 : enemy.cfg.height;
     const localY = point.y / effH;
-    const isHeadshot = localY > 0.74;
-    const dmg = Math.round(baseDamage * (isHeadshot ? 2.2 : 1.0));
+    const isHeadshot = localY > 0.72;
+    const dmg = Math.round(baseDamage * (isHeadshot ? 2.25 : 1.0));
     enemy.hp -= dmg;
-    enemy.hitFlash = 0.14;
-    enemy.staggerTilt = (Math.random() < 0.5 ? -1 : 1) * 0.22;
-    enemy.mat.emissive.setHex(isHeadshot ? 0xffaa22 : 0xcc2211);
-    enemy.mat.emissiveIntensity = 0.85;
+    enemy.alerted = true;
+    enemy.hitFlash = 0.16;
+    enemy.staggerTilt = (Math.random() < 0.5 ? -1 : 1) * (isHeadshot ? 0.34 : 0.22);
+    enemy.mat.emissive.setHex(isHeadshot ? 0xff4411 : 0xaa1008);
+    enemy.mat.emissiveIntensity = 0.9;
+
+    // Immediate visible crimson blood spray on every bullet hit
+    if (vfx) {
+      vfx.spawnBloodBurst(point, isHeadshot ? 16 : 9, isHeadshot);
+    }
 
     if (!enemy.cfg.isBoss) {
       enemy.hpBg.visible = true;
       const pct = Math.max(0.01, enemy.hp / enemy.maxHp);
       enemy.hpBar.scale.x = pct;
-      enemy.hpBar.position.x = -(1 - pct) * 0.43;
+      enemy.hpBar.position.x = -(1 - pct) * 0.44;
     }
 
     if (enemy.hp <= 0) {
-      enemy.alive = false;
-      enemy.hp = 0;
-      enemy.hpBg.visible = false;
-      enemy.deathAnim = 0.01;
-      if (enemy.coverNode) enemy.coverNode.occupied = false;
+      this._killEnemy(enemy, vfx, isHeadshot);
     }
     return { enemy, point, isHeadshot, killed: !enemy.alive };
+  }
+
+  applyExplosionDamage(center, radius, maxDmg, vfx = null) {
+    let kills = 0;
+    let hits = 0;
+    for (const e of this.enemies) {
+      if (!e.alive) continue;
+      const dx = e.root.position.x - center.x;
+      const dz = e.root.position.z - center.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist <= radius) {
+        hits++;
+        const falloff = 1 - (dist / radius) * 0.65;
+        const dmg = Math.round(maxDmg * falloff);
+        e.hp -= dmg;
+        e.alerted = true;
+        e.hitFlash = 0.22;
+        e.mat.emissive.setHex(0xff4411);
+        e.mat.emissiveIntensity = 1.0;
+
+        // Knockback away from explosion
+        if (dist > 0.1) {
+          const push = Math.min(2.2, (1 - dist / radius) * 2.4);
+          e.root.position.x += (dx / dist) * push;
+          e.root.position.z += (dz / dist) * push;
+        }
+
+        if (!e.cfg.isBoss) {
+          e.hpBg.visible = true;
+          const pct = Math.max(0.01, e.hp / e.maxHp);
+          e.hpBar.scale.x = pct;
+          e.hpBar.position.x = -(1 - pct) * 0.44;
+        }
+
+        if (e.hp <= 0) {
+          kills++;
+          this._killEnemy(e, vfx, true);
+        } else if (vfx) {
+          vfx.spawnBloodBurst(new THREE.Vector3(e.root.position.x, e.cfg.height * 0.55, e.root.position.z), 12, true);
+        }
+      }
+    }
+    return { hits, kills };
   }
 
   _spawnTracer(start, end) {
@@ -197,7 +264,7 @@ export class EnemySystem {
 
   _pickCover(e, level) {
     let best = null;
-    let bestD = 14;
+    let bestD = 16;
     for (const cn of level.coverNodes) {
       if (cn.occupied) continue;
       const d = Math.hypot(cn.x - e.root.position.x, cn.z - e.root.position.z);
@@ -213,7 +280,7 @@ export class EnemySystem {
     return best;
   }
 
-  update(dt, time, playerPos, level, onPlayerDamage) {
+  update(dt, time, playerPos, level, onPlayerDamage, activeGrenades = []) {
     for (let i = this.tracers.length - 1; i >= 0; i--) {
       const tr = this.tracers[i];
       tr.life -= dt;
@@ -224,17 +291,27 @@ export class EnemySystem {
       }
     }
 
-    const halfW = (level.currentDef.width / 2) - 0.95;
+    const halfW = (level.currentDef.width / 2) - 1.05;
 
     for (const e of this.enemies) {
       e.firingNow = false;
+
       if (!e.alive) {
-        if (e.deathAnim > 0 && e.deathAnim < 1.0) {
-          e.deathAnim = Math.min(1.0, e.deathAnim + dt * 2.9);
-          e.mesh.rotation.x = -e.deathAnim * (Math.PI * 0.48);
-          e.mesh.position.y = e.cfg.height * 0.48 * (1 - e.deathAnim * 0.85);
-          e.mat.opacity = 1.0 - e.deathAnim * 0.65;
-          e.flash.intensity = 0;
+        e.deadTimer += dt;
+        // Dramatic 0.42s collapse flat onto the ground
+        if (e.deathAnim < 1.0) {
+          e.deathAnim = Math.min(1.0, e.deathAnim + dt * 2.5);
+          e.mesh.rotation.x = -e.deathAnim * (Math.PI * 0.485);
+          e.mesh.rotation.z = e.fallDir * e.deathAnim * 0.25;
+          e.mesh.position.y = Math.max(0.09, e.cfg.height * 0.48 * (1 - e.deathAnim * 0.92));
+          e.mat.emissiveIntensity = Math.max(0, 0.9 * (1 - e.deathAnim));
+          e.mat.opacity = 0.96;
+        } else if (e.deadTimer > BODY_PERSIST_SOLID_SEC) {
+          // Gentle fade only AFTER >= 95 seconds (1.5+ minutes) solid on ground!
+          const fadeT = Math.min(1.0, (e.deadTimer - BODY_PERSIST_SOLID_SEC) / BODY_FADE_SEC);
+          e.mat.opacity = Math.max(0, 0.96 * (1 - fadeT));
+          e.sh.visible = fadeT < 0.8;
+          if (fadeT >= 1.0) e.root.visible = false;
         }
         continue;
       }
@@ -256,7 +333,25 @@ export class EnemySystem {
         e.mesh.rotation.z = 0;
       }
 
-      // Alert trigger when player enters engagement range
+      // Tactical Grenade Awareness: scatter away from live grenades!
+      if (activeGrenades.length > 0 && e.aiState !== 'SCATTER') {
+        for (const gp of activeGrenades) {
+          const gdx = e.root.position.x - gp.x;
+          const gdz = e.root.position.z - gp.z;
+          const gd = Math.hypot(gdx, gdz);
+          if (gd < 6.5) {
+            e.alerted = true;
+            e.aiState = 'SCATTER';
+            const nx = gd > 0.1 ? gdx / gd : 1;
+            const nz = gd > 0.1 ? gdz / gd : -1;
+            e.targetX = Math.max(-halfW, Math.min(halfW, e.root.position.x + nx * 6.0));
+            e.targetZ = e.root.position.z + nz * 5.0;
+            e.stateTimer = 1.4;
+            break;
+          }
+        }
+      }
+
       if (!e.alerted && dist < e.cfg.range) {
         e.alerted = true;
         this.audio.playBark('vo_bark_contact.mp3');
@@ -265,14 +360,13 @@ export class EnemySystem {
           e.stateTimer = 3.2;
         } else {
           e.aiState = 'FLANK';
-          e.targetX = Math.max(-halfW, Math.min(halfW, e.homeX + (Math.random() < 0.5 ? -2.6 : 2.6)));
+          e.targetX = Math.max(-halfW, Math.min(halfW, e.homeX + (Math.random() < 0.5 ? -3.0 : 3.0)));
           e.targetZ = e.root.position.z + (dist > 14 ? 3.5 : 0);
           e.stateTimer = 1.8;
         }
       }
 
       if (!e.alerted) {
-        // Calm patrol sway
         this._setPose(e, 'stand');
         e.mesh.position.y = e.cfg.height * 0.5 + Math.sin(time * 2.6 + e.homeX) * 0.02;
         continue;
@@ -280,7 +374,23 @@ export class EnemySystem {
 
       e.stateTimer -= dt;
 
-      if (e.aiState === 'RUN_COVER' && e.coverNode) {
+      if (e.aiState === 'SCATTER') {
+        this._setPose(e, 'sprint');
+        const tx = e.targetX - e.root.position.x;
+        const tz = e.targetZ - e.root.position.z;
+        const td = Math.hypot(tx, tz);
+        if (td > 0.4 && e.stateTimer > 0) {
+          e.root.position.x = Math.max(-halfW, Math.min(halfW, e.root.position.x + (tx / td) * e.cfg.speed * 1.35 * dt));
+          e.root.position.z += (tz / td) * e.cfg.speed * 1.1 * dt;
+          e.stridePhase += dt * 16.0;
+          e.mesh.position.y = e.cfg.height * 0.48 + Math.abs(Math.sin(e.stridePhase)) * 0.12;
+        } else {
+          e.aiState = 'PEEK_FIRE';
+          e.burstLeft = e.cfg.burstCount;
+          e.shotTimer = 0.2;
+          e.stateTimer = 1.4;
+        }
+      } else if (e.aiState === 'RUN_COVER' && e.coverNode) {
         this._setPose(e, 'sprint');
         const tx = e.coverNode.x - e.root.position.x;
         const tz = e.coverNode.z - e.root.position.z;
@@ -293,7 +403,7 @@ export class EnemySystem {
           e.mesh.rotation.z = Math.sin(e.stridePhase) * 0.06;
         } else {
           e.aiState = 'CROUCH';
-          e.stateTimer = 1.1 + Math.random() * 1.1;
+          e.stateTimer = 1.0 + Math.random() * 1.0;
         }
       } else if (e.aiState === 'CROUCH') {
         this._setPose(e, 'crouch');
@@ -301,8 +411,8 @@ export class EnemySystem {
         if (e.stateTimer <= 0) {
           e.aiState = 'PEEK_FIRE';
           e.burstLeft = e.cfg.burstCount;
-          e.shotTimer = 0.18;
-          e.stateTimer = 1.5;
+          e.shotTimer = 0.16;
+          e.stateTimer = 1.45;
         }
       } else if (e.aiState === 'FLANK') {
         this._setPose(e, 'sprint');
@@ -317,7 +427,7 @@ export class EnemySystem {
         } else {
           e.aiState = 'PEEK_FIRE';
           e.burstLeft = e.cfg.burstCount;
-          e.shotTimer = 0.15;
+          e.shotTimer = 0.14;
           e.stateTimer = 1.4;
         }
       } else if (e.aiState === 'PEEK_FIRE') {
@@ -330,9 +440,9 @@ export class EnemySystem {
           e.burstLeft--;
           e.shotTimer = e.cfg.fireRate;
           e.firingNow = true;
-          e.flash.intensity = 8.0;
-          e.staggerTilt = 0.05; // visible weapon recoil jolt
-          this.audio.playSfx(e.cfg.isBoss || e.type === 'heavy' ? 'shotgun' : 'pistol', 0.34, 0.14);
+          e.flash.intensity = 8.5;
+          e.staggerTilt = 0.05;
+          this.audio.playSfx(e.cfg.isBoss || e.type === 'heavy' ? 'shotgun' : 'pistol', 0.30, 0.14, 0.28);
 
           const start = new THREE.Vector3(e.root.position.x, e.cfg.height * 0.65, e.root.position.z);
           const end = new THREE.Vector3(
@@ -342,21 +452,21 @@ export class EnemySystem {
           );
           this._spawnTracer(start, end);
 
-          const hitChance = Math.max(0.18, 0.66 - dist * 0.013);
+          const hitChance = Math.max(0.16, 0.64 - dist * 0.012);
           if (Math.random() < hitChance && onPlayerDamage) {
             onPlayerDamage(e.cfg.dmg);
           }
         }
 
         if (e.burstLeft <= 0 && e.stateTimer <= 0) {
-          if (e.coverNode && Math.random() < 0.72) {
+          if (e.coverNode && Math.random() < 0.70) {
             e.aiState = 'CROUCH';
-            e.stateTimer = 1.2 + Math.random() * 1.0;
+            e.stateTimer = 1.1 + Math.random() * 0.9;
           } else {
             this.audio.playBark('vo_bark_flank.mp3');
             e.aiState = 'FLANK';
-            e.targetX = Math.max(-halfW, Math.min(halfW, e.homeX + (Math.random() * 2 - 1) * 3.2));
-            e.targetZ = e.root.position.z + (dist > 15 ? 3.0 : -1.5);
+            e.targetX = Math.max(-halfW, Math.min(halfW, e.homeX + (Math.random() * 2 - 1) * 3.8));
+            e.targetZ = e.root.position.z + (dist > 15 ? 3.2 : -1.5);
             e.stateTimer = 1.6;
           }
         }

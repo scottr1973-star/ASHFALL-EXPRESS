@@ -1,13 +1,14 @@
-// ASHFALL EXPRESS v2.0 — Built with the Moonskai Game Machine (GTA-Style Realism & Dual-Stick PWA FPS)
+// ASHFALL EXPRESS v3.0 — Dual-Fire Hex HUD, Volumetric Fireballs, Grenades, Blood/Gore & 95s Body Persistence
 import * as THREE from 'three';
 import { AudioDirector } from './audio/AudioDirector.js';
 import { LevelBuilder, STAGE_DEFS } from './world/LevelBuilder.js';
 import { EnemySystem } from './engine/EnemySystem.js';
+import { VfxSystem } from './engine/VfxSystem.js';
 
 const WEAPONS = [
-  { name: '9MM TACTICAL',  img: './assets/sprites/viewmodel_pistol.png',  sfx: 'pistol',  dmg: 28, rpm: 360, pellets: 1, spread: 0.012, magSize: 15, mag: 15, reserve: 90,  auto: false, recoil: 0.045, reloadSec: 1.15 },
-  { name: '12-GA SHOTGUN', img: './assets/sprites/viewmodel_shotgun.png', sfx: 'shotgun', dmg: 20, rpm: 78,  pellets: 6, spread: 0.056, magSize: 8,  mag: 8,  reserve: 40,  auto: false, recoil: 0.12,  reloadSec: 1.65 },
-  { name: 'M4 CARBINE',    img: './assets/sprites/viewmodel_rifle.png',   sfx: 'rifle',   dmg: 24, rpm: 620, pellets: 1, spread: 0.017, magSize: 30, mag: 30, reserve: 180, auto: true,  recoil: 0.036, reloadSec: 1.45 },
+  { name: '9MM TACTICAL',  img: './assets/sprites/viewmodel_pistol.png',  sfx: 'pistol',  dmg: 30, rpm: 370, pellets: 1, spread: 0.012, magSize: 15, mag: 15, reserve: 105, auto: false, recoil: 0.045, reloadSec: 1.10, sfxDur: 0.35 },
+  { name: '12-GA SHOTGUN', img: './assets/sprites/viewmodel_shotgun.png', sfx: 'shotgun', dmg: 22, rpm: 82,  pellets: 6, spread: 0.055, magSize: 8,  mag: 8,  reserve: 48,  auto: false, recoil: 0.125, reloadSec: 1.60, sfxDur: 0.95 },
+  { name: 'M4 CARBINE',    img: './assets/sprites/viewmodel_rifle.png',   sfx: 'rifle',   dmg: 25, rpm: 640, pellets: 1, spread: 0.016, magSize: 30, mag: 30, reserve: 210, auto: true,  recoil: 0.036, reloadSec: 1.40, sfxDur: 0.24 },
 ];
 
 // DOM Refs
@@ -23,6 +24,7 @@ const btnRestart = document.getElementById('btnRestart');
 const btnMute = document.getElementById('btnMute');
 const btnPause = document.getElementById('btnPause');
 const btnSticks = document.getElementById('btnSticks');
+const btnFullscreen = document.getElementById('btnFullscreen');
 const btnInstall = document.getElementById('btnInstall');
 const dualSticksEl = document.getElementById('dualSticks');
 const weaponImg = document.getElementById('weaponImg');
@@ -37,12 +39,12 @@ const objectiveText = document.getElementById('objectiveText');
 const distTag = document.getElementById('distTag');
 const blastTimerEl = document.getElementById('blastTimer');
 const timerPill = document.getElementById('timerPill');
-const hpFill = document.getElementById('hpFill');
 const hpVal = document.getElementById('hpVal');
-const armFill = document.getElementById('armFill');
 const armVal = document.getElementById('armVal');
 const ammoMag = document.getElementById('ammoMag');
 const ammoRes = document.getElementById('ammoRes');
+const grenCountTop = document.getElementById('grenCountTop');
+const grenCountBtn = document.getElementById('grenCountBtn');
 const reloadHint = document.getElementById('reloadHint');
 const commsBox = document.getElementById('commsBox');
 const commsSpeaker = document.getElementById('commsSpeaker');
@@ -56,18 +58,19 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
+renderer.toneMappingExposure = 1.16;
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 360);
+const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 380);
 camera.rotation.order = 'YXZ';
 
-const playerMuzzleLight = new THREE.PointLight(0xffaa44, 0, 15);
+const playerMuzzleLight = new THREE.PointLight(0xffaa44, 0, 16);
 scene.add(playerMuzzleLight);
 
 const audio = new AudioDirector();
 const level = new LevelBuilder(scene);
 const enemies = new EnemySystem(scene, audio);
+const vfx = new VfxSystem(scene, audio);
 
 const state = {
   running: false,
@@ -75,30 +78,42 @@ const state = {
   stageIdx: 0,
   hp: 100,
   armor: 50,
-  blastTimer: 240,
+  grenades: 6,
+  grenadeCd: 0,
+  blastTimer: 260,
   yaw: 0,
   pitch: 0,
   velY: 0,
   grounded: true,
+  crouched: false,
+  eyeHeight: 1.75,
+  runToggled: false,
+  strafeLeftHeld: false,
+  strafeRightHeld: false,
   weaponIdx: 2,
   fireCooldown: 0,
   reloading: false,
   reloadTimer: 0,
   recoilKick: 0,
   bobPhase: 0,
+  stepTimer: 0,
   camShake: 0,
   midVoPlayed: false,
-  firing: false,
+  firingLeft: false,
+  firingRight: false,
+  firingMouse: false,
   victory: false,
   sticksVisible: false,
   nextLightning: 5.5,
-  sparks: [],
   keys: Object.create(null),
   stickMove: { x: 0, y: 0 },
   stickLook: { x: 0, y: 0 },
 };
 
 const raycaster = new THREE.Raycaster();
+const tmpDir = new THREE.Vector3();
+const tmpRight = new THREE.Vector3();
+const tmpUp = new THREE.Vector3();
 
 // PWA Install Prompt
 let deferredInstall = null;
@@ -128,6 +143,15 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
 }
 btnSticks.addEventListener('click', () => setSticksVisible(!state.sticksVisible));
 
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen?.().catch(() => {});
+  } else {
+    document.exitFullscreen?.().catch(() => {});
+  }
+}
+btnFullscreen.addEventListener('click', toggleFullscreen);
+
 function setSubtitle(speaker, text, show) {
   if (!show) { commsBox.classList.add('hidden'); return; }
   commsSpeaker.textContent = speaker;
@@ -137,12 +161,52 @@ function setSubtitle(speaker, text, show) {
 
 function selectWeapon(idx) {
   if (state.reloading) return;
-  state.weaponIdx = idx;
-  const w = WEAPONS[idx];
+  const wrapped = ((idx % WEAPONS.length) + WEAPONS.length) % WEAPONS.length;
+  state.weaponIdx = wrapped;
+  const w = WEAPONS[wrapped];
   weaponImg.src = w.img;
   weaponName.textContent = w.name;
-  document.querySelectorAll('.w-slot').forEach((el) => {
-    el.classList.toggle('active', Number(el.dataset.w) === idx);
+  updateHud();
+}
+
+function addCameraShake(amt) {
+  state.camShake = Math.max(state.camShake, amt);
+}
+
+function triggerDetonation(center, radius, maxDmg, intensity = 1.15) {
+  vfx.spawnExplosion(center, radius, intensity, addCameraShake);
+  const res = enemies.applyExplosionDamage(center, radius, maxDmg, vfx);
+  if (res.hits > 0) {
+    audio.playSfx('hit', 0.85, 0.05);
+    hitmarker.classList.toggle('crit', res.kills > 0);
+    hitmarker.style.opacity = '1';
+    setTimeout(() => { hitmarker.style.opacity = '0'; }, 140);
+  }
+  // Chain-detonate nearby barrels & vehicles!
+  const chained = level.damageExplodablesInRadius(center, radius * 0.9);
+  for (const ex of chained) {
+    setTimeout(() => {
+      triggerDetonation(new THREE.Vector3(ex.x, ex.y, ex.z), ex.radius, ex.maxDmg, ex.intensity);
+    }, 140);
+  }
+  // Slight splash damage if player is standing right on top of blast
+  const playerDist = Math.hypot(camera.position.x - center.x, camera.position.z - center.z);
+  if (playerDist < radius * 0.65) {
+    const selfDmg = Math.round(32 * (1 - playerDist / (radius * 0.65)));
+    if (selfDmg > 3) damagePlayer(selfDmg);
+  }
+  updateHud();
+}
+
+function throwFragGrenade() {
+  if (state.paused || !state.running || state.grenades <= 0 || state.grenadeCd > 0) return;
+  state.grenades--;
+  state.grenadeCd = 0.65;
+  camera.getWorldDirection(tmpDir);
+  const origin = camera.position.clone().addScaledVector(tmpDir, 0.65);
+  origin.y -= 0.15;
+  vfx.throwGrenade(origin, tmpDir, (detPos) => {
+    triggerDetonation(detPos, 8.5, 195, 1.3);
   });
   updateHud();
 }
@@ -152,20 +216,18 @@ function drawRadar() {
   const W = radarCanvas.width;
   const H = radarCanvas.height;
   const cx = W / 2, cy = H / 2;
-  const scale = 2.0; // pixels per meter
+  const scale = 1.6;
 
   ctx.clearRect(0, 0, W, H);
-  // Subtle radar rings
-  ctx.strokeStyle = 'rgba(255,150,90,0.18)';
+  ctx.strokeStyle = 'rgba(255,150,90,0.20)';
   ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.arc(cx, cy, 22, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.arc(cx, cy, 42, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, 19, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, 37, 0, Math.PI * 2); ctx.stroke();
 
-  // Player vision cone pointing UP
   ctx.fillStyle = 'rgba(255, 165, 95, 0.16)';
   ctx.beginPath();
   ctx.moveTo(cx, cy);
-  ctx.arc(cx, cy, 44, -Math.PI * 0.72, -Math.PI * 0.28);
+  ctx.arc(cx, cy, 40, -Math.PI * 0.72, -Math.PI * 0.28);
   ctx.closePath();
   ctx.fill();
 
@@ -174,51 +236,47 @@ function drawRadar() {
   const toRadar = (wx, wz) => {
     const dx = wx - camera.position.x;
     const dz = wz - camera.position.z;
-    // Rotate world offset into player-facing frame (-Z forward -> -Y up on radar)
     const rx = (dx * cosY - dz * sinY) * scale;
     const ry = (dx * sinY + dz * cosY) * scale;
     const r = Math.hypot(rx, ry);
-    const maxR = 46;
+    const maxR = 40;
     const cl = r > maxR ? maxR / r : 1;
     return [cx + rx * cl, cy + ry * cl];
   };
 
-  // Objective green beacon
   const def = STAGE_DEFS[state.stageIdx];
   const [gx, gy] = toRadar(def.goalX, def.goalZ);
   ctx.fillStyle = '#38ff9c';
-  ctx.beginPath(); ctx.arc(gx, gy, 4.5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(gx, gy, 4.0, 0, Math.PI * 2); ctx.fill();
 
-  // Enemy red blips (bright orange pulse when firing)
   for (const e of enemies.enemies) {
     if (!e.alive) continue;
     const [ex, ey] = toRadar(e.root.position.x, e.root.position.z);
     ctx.fillStyle = e.cfg.isBoss ? '#ffd24a' : (e.firingNow ? '#ffffff' : '#ff3c26');
     ctx.beginPath();
-    ctx.arc(ex, ey, e.cfg.isBoss ? 4.5 : 3.2, 0, Math.PI * 2);
+    ctx.arc(ex, ey, e.cfg.isBoss ? 4.2 : 2.9, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Player center chevron
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
-  ctx.moveTo(cx, cy - 5);
-  ctx.lineTo(cx - 4, cy + 4);
-  ctx.lineTo(cx + 4, cy + 4);
+  ctx.moveTo(cx, cy - 4.5);
+  ctx.lineTo(cx - 3.5, cy + 3.5);
+  ctx.lineTo(cx + 3.5, cy + 3.5);
   ctx.closePath();
   ctx.fill();
 }
 
 function updateHud() {
   hpVal.textContent = Math.max(0, Math.round(state.hp));
-  hpFill.style.width = `${Math.max(0, state.hp)}%`;
   armVal.textContent = Math.max(0, Math.round(state.armor));
-  armFill.style.width = `${Math.max(0, state.armor)}%`;
 
   const w = WEAPONS[state.weaponIdx];
   ammoMag.textContent = state.reloading ? '--' : w.mag;
   ammoRes.textContent = w.reserve;
-  reloadHint.textContent = state.reloading ? 'RELOADING...' : (w.mag === 0 ? 'RELOAD!' : '[R] RELOAD');
+  grenCountTop.textContent = state.grenades;
+  grenCountBtn.textContent = state.grenades;
+  reloadHint.textContent = state.reloading ? 'RELOADING...' : (w.mag === 0 ? 'RELOAD!' : `${w.mag}/${w.reserve}`);
 
   const mins = Math.floor(Math.max(0, state.blastTimer) / 60);
   const secs = Math.floor(Math.max(0, state.blastTimer) % 60);
@@ -230,7 +288,7 @@ function updateHud() {
 
   const def = STAGE_DEFS[state.stageIdx];
   const distM = Math.max(0, Math.round(Math.hypot(camera.position.x - def.goalX, camera.position.z - def.goalZ)));
-  distTag.textContent = `OBJECTIVE: ${distM}m`;
+  distTag.textContent = `${distM}m`;
 
   const boss = enemies.getBoss();
   if (boss && state.stageIdx === 3) {
@@ -247,9 +305,11 @@ function loadStage(idx, resetTimer = false, silent = false) {
   state.midVoPlayed = false;
   state.hp = Math.max(state.hp, 85);
   state.armor = Math.max(state.armor, 40);
-  if (resetTimer) state.blastTimer = 240;
+  state.grenades = Math.max(state.grenades, 6);
+  if (resetTimer) state.blastTimer = 260;
 
   const def = STAGE_DEFS[idx];
+  vfx.clearStageFX();
   level.buildStage(idx);
   enemies.spawnStageEnemies(def.enemies);
 
@@ -258,8 +318,11 @@ function loadStage(idx, resetTimer = false, silent = false) {
   state.pitch = 0;
   state.velY = 0;
   state.grounded = true;
+  state.crouched = false;
+  state.eyeHeight = 1.75;
+  document.getElementById('tCrouch')?.classList.remove('active');
 
-  stageLabel.textContent = def.tag;
+  stageLabel.textContent = def.shortTag;
   objectiveText.textContent = def.objective;
   promptBanner.classList.add('hidden');
 
@@ -275,15 +338,8 @@ function triggerReload() {
   if (state.reloading || w.mag === w.magSize || w.reserve <= 0) return;
   state.reloading = true;
   state.reloadTimer = w.reloadSec;
-  audio.playSfx('reload', 0.75, 0.04);
+  audio.playSfx('reload', 0.78, 0.04);
   updateHud();
-}
-
-function spawnImpactSpark(point, color = 0xffaa33) {
-  const m = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), new THREE.MeshBasicMaterial({ color }));
-  m.position.copy(point);
-  scene.add(m);
-  state.sparks.push({ mesh: m, life: 0.14 });
 }
 
 function fireWeapon() {
@@ -294,33 +350,60 @@ function fireWeapon() {
   w.mag--;
   state.fireCooldown = 60 / w.rpm;
   state.recoilKick = Math.min(0.22, state.recoilKick + w.recoil);
-  state.pitch = Math.min(Math.PI / 2.2, state.pitch + w.recoil * 0.20);
-  state.camShake = Math.max(state.camShake, w.recoil * 0.55);
+  state.pitch = Math.min(Math.PI / 2.2, state.pitch + w.recoil * 0.18);
+  addCameraShake(w.recoil * 0.55);
 
-  audio.playSfx(w.sfx, 0.8, 0.07);
+  audio.playSfx(w.sfx, 0.82, 0.07, w.sfxDur);
   muzzleFlash.style.opacity = '1';
-  muzzleFlash.style.transform = `scale(${0.85 + Math.random() * 0.4}) rotate(${Math.random() * 90}deg)`;
-  setTimeout(() => { muzzleFlash.style.opacity = '0'; }, 46);
-  playerMuzzleLight.intensity = 9.5;
+  muzzleFlash.style.transform = `scale(${0.85 + Math.random() * 0.45}) rotate(${Math.random() * 90}deg)`;
+  setTimeout(() => { muzzleFlash.style.opacity = '0'; }, 48);
+  playerMuzzleLight.intensity = 10.5;
+
+  // Calculate world-space muzzle origin & eject brass shell casing
+  camera.getWorldDirection(tmpDir);
+  tmpRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
+  tmpUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
+  const muzzleOrigin = camera.position.clone()
+    .addScaledVector(tmpDir, 0.8)
+    .addScaledVector(tmpRight, 0.24)
+    .addScaledVector(tmpUp, -0.18);
+  vfx.spawnShellCasing(muzzleOrigin, tmpRight, tmpUp);
 
   let hitAny = false, critAny = false;
   for (let p = 0; p < w.pellets; p++) {
     const sx = (Math.random() - 0.5) * w.spread;
     const sy = (Math.random() - 0.5) * w.spread;
     raycaster.setFromCamera(new THREE.Vector2(sx, sy), camera);
-    const res = enemies.raycastHit(raycaster, w.dmg);
-    if (res) {
+
+    const enemyRes = enemies.raycastHit(raycaster, w.dmg, vfx);
+    const expRes = !enemyRes ? level.raycastExplodable(raycaster, w.dmg) : null;
+
+    let endPt = camera.position.clone().addScaledVector(raycaster.ray.direction, 72);
+    if (enemyRes) {
       hitAny = true;
-      if (res.isHeadshot) critAny = true;
-      spawnImpactSpark(res.point, res.isHeadshot ? 0xffe066 : 0xff4422);
+      if (enemyRes.isHeadshot) critAny = true;
+      endPt = enemyRes.point;
+      vfx.spawnImpactSparks(enemyRes.point, enemyRes.isHeadshot ? 0xffe066 : 0xff3318, 4);
+    } else if (expRes) {
+      hitAny = true;
+      endPt = expRes.point;
+      audio.playSfx('metal_hit', 0.45, 0.12, 0.22);
+      vfx.spawnImpactSparks(expRes.point, 0xffaa33, 8);
+      if (expRes.exploded) {
+        triggerDetonation(new THREE.Vector3(expRes.ex.x, expRes.ex.y, expRes.ex.z), expRes.ex.radius, expRes.ex.maxDmg, expRes.ex.intensity);
+      }
+    }
+
+    if (p < 3) {
+      vfx.spawnPlayerTracer(muzzleOrigin, endPt, w.pellets > 1);
     }
   }
 
   if (hitAny) {
-    audio.playSfx('hit', critAny ? 0.85 : 0.55, 0.05);
+    audio.playSfx('hit', critAny ? 0.88 : 0.58, 0.05);
     hitmarker.classList.toggle('crit', critAny);
     hitmarker.style.opacity = '1';
-    setTimeout(() => { hitmarker.style.opacity = '0'; }, 120);
+    setTimeout(() => { hitmarker.style.opacity = '0'; }, 125);
   }
   if (w.mag === 0 && w.reserve > 0) triggerReload();
   updateHud();
@@ -335,7 +418,7 @@ function damagePlayer(amount) {
     rem -= absorb;
   }
   state.hp -= rem;
-  state.camShake = Math.max(state.camShake, 0.14);
+  addCameraShake(0.15);
   damageFlash.style.opacity = '1';
   setTimeout(() => { damageFlash.style.opacity = '0'; }, 155);
 
@@ -348,6 +431,9 @@ function damagePlayer(amount) {
 
 function showOverlay(title, sub, isGameOver = false) {
   state.paused = true;
+  state.firingLeft = false;
+  state.firingRight = false;
+  state.firingMouse = false;
   if (document.pointerLockElement) document.exitPointerLock();
   ovTitle.textContent = title;
   ovSub.textContent = sub;
@@ -363,10 +449,10 @@ function startOrResume(stageOverride = null) {
   state.paused = false;
   if (!state.running || stageOverride !== null) {
     state.running = true;
-    WEAPONS[0].mag = 15; WEAPONS[0].reserve = 90;
-    WEAPONS[1].mag = 8;  WEAPONS[1].reserve = 40;
-    WEAPONS[2].mag = 30; WEAPONS[2].reserve = 180;
-    state.hp = 100; state.armor = 50;
+    WEAPONS[0].mag = 15; WEAPONS[0].reserve = 105;
+    WEAPONS[1].mag = 8;  WEAPONS[1].reserve = 48;
+    WEAPONS[2].mag = 30; WEAPONS[2].reserve = 210;
+    state.hp = 100; state.armor = 50; state.grenades = 6;
     loadStage(stageOverride !== null ? stageOverride : 0, true, false);
   }
   if (!state.sticksVisible) {
@@ -374,11 +460,11 @@ function startOrResume(stageOverride = null) {
   }
 }
 
-// Dual Virtual Joystick Binder (works with Multi-Touch AND Mouse Drag!)
+// Dual Virtual Joystick Binder (Multi-Touch Pointer IDs + Mouse Drag)
 function bindJoystick(zoneEl, knobEl, outObj) {
   let activeId = null;
   let cx = 0, cy = 0;
-  const maxR = 44;
+  const maxR = 40;
 
   const updateStick = (clientX, clientY) => {
     const dx = clientX - cx;
@@ -419,17 +505,77 @@ function bindJoystick(zoneEl, knobEl, outObj) {
 bindJoystick(document.getElementById('stickMove'), document.getElementById('knobMove'), state.stickMove);
 bindJoystick(document.getElementById('stickLook'), document.getElementById('knobLook'), state.stickLook);
 
-// Ergonomic Touch Action Buttons (Pointer Events — Zero Long-Press Copy Popups)
-const tFire = document.getElementById('tFire');
-tFire.addEventListener('pointerdown', (e) => { e.preventDefault(); state.firing = true; fireWeapon(); });
-tFire.addEventListener('pointerup', () => { state.firing = false; });
-tFire.addEventListener('pointercancel', () => { state.firing = false; });
-document.getElementById('tReload').addEventListener('pointerdown', (e) => { e.preventDefault(); triggerReload(); });
-document.getElementById('tSwitch').addEventListener('pointerdown', (e) => { e.preventDefault(); selectWeapon((state.weaponIdx + 1) % 3); });
-document.getElementById('tJump').addEventListener('pointerdown', (e) => {
+// Helper for multi-touch hold buttons
+function bindHoldBtn(id, onDown, onUp) {
+  const el = document.getElementById(id);
+  let activeId = null;
+  el.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    el.setPointerCapture(e.pointerId);
+    activeId = e.pointerId;
+    el.classList.add('active');
+    onDown();
+  });
+  const end = (e) => {
+    if (e.pointerId !== activeId) return;
+    activeId = null;
+    el.classList.remove('active');
+    onUp();
+  };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+}
+
+// DUAL FIRE BUTTONS (BOTH LEFT AND RIGHT SIDES!)
+bindHoldBtn('tFireLeft',  () => { state.firingLeft = true; fireWeapon(); },  () => { state.firingLeft = false; });
+bindHoldBtn('tFireRight', () => { state.firingRight = true; fireWeapon(); }, () => { state.firingRight = false; });
+
+// STRAFE LEFT & STRAFE RIGHT
+bindHoldBtn('tStrafeL', () => { state.strafeLeftHeld = true; },  () => { state.strafeLeftHeld = false; });
+bindHoldBtn('tStrafeR', () => { state.strafeRightHeld = true; }, () => { state.strafeRightHeld = false; });
+
+// GRENADE BUTTON
+document.getElementById('tGrenade').addEventListener('pointerdown', (e) => {
   e.preventDefault();
-  if (state.grounded) { state.velY = 6.2; state.grounded = false; }
+  throwFragGrenade();
 });
+
+// CROUCH TOGGLE BUTTON
+const tCrouch = document.getElementById('tCrouch');
+tCrouch.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  state.crouched = !state.crouched;
+  tCrouch.classList.toggle('active', state.crouched);
+});
+
+// RUN TOGGLE BUTTON
+const tRun = document.getElementById('tRun');
+tRun.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  state.runToggled = !state.runToggled;
+  tRun.classList.toggle('active', state.runToggled);
+});
+
+// RELOAD / USE BUTTON
+document.getElementById('tReload').addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  if (!promptBanner.classList.contains('hidden')) {
+    checkOverdriveInteract();
+  } else {
+    triggerReload();
+  }
+});
+
+// SLIM BOTTOM WEAPON SWITCHER ARROWS
+document.getElementById('btnPrevWeapon').addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  selectWeapon(state.weaponIdx - 1);
+});
+document.getElementById('btnNextWeapon').addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  selectWeapon(state.weaponIdx + 1);
+});
+
 promptBanner.addEventListener('click', () => checkOverdriveInteract());
 
 // Keyboard & Mouse Listeners
@@ -439,9 +585,15 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Digit2') selectWeapon(1);
   if (e.code === 'Digit3') selectWeapon(2);
   if (e.code === 'KeyR') triggerReload();
+  if (e.code === 'KeyG') throwFragGrenade();
+  if (e.code === 'KeyC' || e.code === 'ControlLeft') {
+    state.crouched = !state.crouched;
+    tCrouch.classList.toggle('active', state.crouched);
+  }
+  if (e.code === 'KeyF') toggleFullscreen();
   if (e.code === 'KeyM') {
     const m = audio.toggleMute();
-    btnMute.textContent = m ? 'MUTED' : 'AUDIO';
+    btnMute.textContent = m ? 'OFF' : 'SFX';
   }
   if (e.code === 'Escape' && !state.paused) {
     showOverlay('PAUSED', 'The pyroclastic surge is closing in. Resume or jump to any stage.');
@@ -462,9 +614,10 @@ canvas.addEventListener('mousedown', (e) => {
     canvas.requestPointerLock?.();
     return;
   }
-  if (e.button === 0) { state.firing = true; fireWeapon(); }
+  if (e.button === 0) { state.firingMouse = true; fireWeapon(); }
+  if (e.button === 2) { throwFragGrenade(); }
 });
-window.addEventListener('mouseup', () => { state.firing = false; });
+window.addEventListener('mouseup', () => { state.firingMouse = false; });
 
 // UI Buttons
 btnPlay.addEventListener('click', () => startOrResume(0));
@@ -473,13 +626,10 @@ btnRestart.addEventListener('click', () => startOrResume(state.stageIdx));
 btnPause.addEventListener('click', () => showOverlay('PAUSED', 'Resume your escape or jump to any campaign stage.'));
 btnMute.addEventListener('click', () => {
   const m = audio.toggleMute();
-  btnMute.textContent = m ? 'MUTED' : 'AUDIO';
+  btnMute.textContent = m ? 'OFF' : 'SFX';
 });
 document.querySelectorAll('.st-btn').forEach((b) => {
   b.addEventListener('click', () => startOrResume(Number(b.dataset.stage)));
-});
-document.querySelectorAll('.w-slot').forEach((b) => {
-  b.addEventListener('click', () => selectWeapon(Number(b.dataset.w)));
 });
 
 function checkOverdriveInteract() {
@@ -487,7 +637,7 @@ function checkOverdriveInteract() {
   const boss = enemies.getBoss();
   if (boss && boss.alive) return;
   const d = Math.hypot(camera.position.x - def.goalX, camera.position.z - def.goalZ);
-  if (d < 4.8) {
+  if (d < 5.0) {
     state.victory = true;
     promptBanner.classList.add('hidden');
     audio.playVO(
@@ -498,7 +648,7 @@ function checkOverdriveInteract() {
     );
     showOverlay(
       'ESCAPED THE CALDERA',
-      'You fought through the Ash Streets, breached Caldera Rail Yard, cleared the hijacked Ashfall Express, and defeated Krag. The armored train outran the pyroclastic blast!',
+      'You fought through the burning Ash Streets, breached Caldera Rail Yard, cleared the hijacked Ashfall Express, and defeated Krag. The armored train outran the pyroclastic blast!',
       true
     );
   }
@@ -525,6 +675,8 @@ function animate(now) {
       showOverlay('PYROCLASTIC SURGE HIT', 'Mount Cinder\'s blast wave overtook the valley before you could escape.', true);
     }
 
+    if (state.grenadeCd > 0) state.grenadeCd -= dt;
+
     // Volcanic lightning flash in ash sky
     state.nextLightning -= dt;
     if (state.nextLightning <= 0) {
@@ -533,16 +685,17 @@ function animate(now) {
       setTimeout(() => { lightningFlash.style.opacity = '0'; }, 110);
     }
 
-    // Right Joystick Look/Aim (exponential precision curve for smooth GTA-style aiming!)
+    // Right Joystick Look/Aim (exponential precision curve)
     if (state.stickLook.x !== 0 || state.stickLook.y !== 0) {
       const lx = Math.sign(state.stickLook.x) * Math.pow(Math.abs(state.stickLook.x), 1.45);
       const ly = Math.sign(state.stickLook.y) * Math.pow(Math.abs(state.stickLook.y), 1.45);
-      state.yaw -= lx * 2.55 * dt;
-      state.pitch = Math.max(-1.15, Math.min(1.15, state.pitch - ly * 1.85 * dt));
+      state.yaw -= lx * 2.6 * dt;
+      state.pitch = Math.max(-1.18, Math.min(1.18, state.pitch - ly * 1.9 * dt));
     }
 
+    const firingAny = state.firingLeft || state.firingRight || state.firingMouse;
     if (state.fireCooldown > 0) state.fireCooldown -= dt;
-    if (state.firing && WEAPONS[state.weaponIdx].auto) fireWeapon();
+    if (firingAny && WEAPONS[state.weaponIdx].auto) fireWeapon();
 
     if (state.reloading) {
       state.reloadTimer -= dt;
@@ -555,84 +708,108 @@ function animate(now) {
       }
     }
 
-    // Movement (WASD + Left Joystick; outer 82% of left stick auto-sprints!)
-    let moveF = (state.keys['KeyW'] || state.keys['ArrowUp'] ? 1 : 0) - (state.keys['KeyS'] || state.keys['ArrowDown'] ? 1 : 0) - state.stickMove.y;
-    let moveR = (state.keys['KeyD'] || state.keys['ArrowRight'] ? 1 : 0) - (state.keys['KeyA'] || state.keys['ArrowLeft'] ? 1 : 0) + state.stickMove.x;
+    // Movement (WASD + Left Joystick + Strafe Left/Right Hex Buttons)
+    let moveF = (state.keys['KeyW'] || state.keys['ArrowUp'] ? 1 : 0)
+      - (state.keys['KeyS'] || state.keys['ArrowDown'] ? 1 : 0)
+      - state.stickMove.y;
+    let moveR = (state.keys['KeyD'] || state.keys['ArrowRight'] || state.strafeRightHeld ? 1 : 0)
+      - (state.keys['KeyA'] || state.keys['ArrowLeft'] || state.strafeLeftHeld ? 1 : 0)
+      + state.stickMove.x;
     const len = Math.hypot(moveF, moveR);
     if (len > 1) { moveF /= len; moveR /= len; }
 
-    const stickSprint = Math.hypot(state.stickMove.x, state.stickMove.y) > 0.82;
-    const sprinting = Boolean(state.keys['ShiftLeft'] || state.keys['ShiftRight'] || stickSprint);
-    const speed = sprinting ? 9.6 : 6.4;
+    const stickSprint = Math.hypot(state.stickMove.x, state.stickMove.y) > 0.85;
+    const sprinting = !state.crouched && Boolean(state.keys['ShiftLeft'] || state.keys['ShiftRight'] || state.runToggled || stickSprint);
+    const speed = state.crouched ? 3.8 : (sprinting ? 9.8 : 6.5);
     const sinY = Math.sin(state.yaw);
     const cosY = Math.cos(state.yaw);
 
     camera.position.x += (-sinY * moveF + cosY * moveR) * speed * dt;
     camera.position.z += (-cosY * moveF - sinY * moveR) * speed * dt;
 
-    if (state.keys['Space'] && state.grounded) { state.velY = 6.2; state.grounded = false; }
+    // Smooth crouch height & jump physics
+    const targetEye = state.crouched ? 1.08 : 1.75;
+    state.eyeHeight += (targetEye - state.eyeHeight) * Math.min(1, dt * 12);
+
+    if (state.keys['Space'] && state.grounded) {
+      state.crouched = false;
+      tCrouch.classList.remove('active');
+      state.velY = 6.3;
+      state.grounded = false;
+    }
     state.velY -= 16.5 * dt;
     camera.position.y += state.velY * dt;
-    if (camera.position.y <= 1.75) { camera.position.y = 1.75; state.velY = 0; state.grounded = true; }
+    if (camera.position.y <= state.eyeHeight) {
+      camera.position.y = state.eyeHeight;
+      state.velY = 0;
+      state.grounded = true;
+    }
 
     level.resolvePlayerCollision(camera.position, 0.55);
 
-    const baseShake = STAGE_DEFS[state.stageIdx].onTrain ? 0.008 : 0.003;
-    state.camShake = Math.max(0, state.camShake - dt * 0.9);
+    const def = STAGE_DEFS[state.stageIdx];
+    const baseShake = def.onTrain ? 0.008 : 0.003;
+    state.camShake = Math.max(0, state.camShake - dt * 0.95);
     const shake = state.camShake + baseShake;
-    camera.rotation.y = state.yaw + (Math.random() - 0.5) * shake * 0.4;
-    camera.rotation.x = state.pitch + (Math.random() - 0.5) * shake * 0.4;
+    camera.rotation.y = state.yaw + (Math.random() - 0.5) * shake * 0.42;
+    camera.rotation.x = state.pitch + (Math.random() - 0.5) * shake * 0.42;
 
-    if (len > 0.05 && state.grounded) state.bobPhase += dt * (sprinting ? 13 : 9);
+    // Weapon bob & studio footsteps
+    if (len > 0.12 && state.grounded) {
+      state.bobPhase += dt * (sprinting ? 13.5 : (state.crouched ? 6.5 : 9.2));
+      state.stepTimer -= dt;
+      if (state.stepTimer <= 0) {
+        state.stepTimer = sprinting ? 0.30 : (state.crouched ? 0.56 : 0.44);
+        audio.playFootstep(sprinting, def.onTrain);
+      }
+    }
     state.recoilKick = Math.max(0, state.recoilKick - dt * 0.55);
-    const bobX = Math.cos(state.bobPhase) * 9 * Math.min(1, len);
-    const bobY = Math.abs(Math.sin(state.bobPhase)) * 11 * Math.min(1, len);
+    const bobX = Math.cos(state.bobPhase) * 8 * Math.min(1, len);
+    const bobY = Math.abs(Math.sin(state.bobPhase)) * 10 * Math.min(1, len);
     const relDip = state.reloading ? 115 : 0;
     weaponImg.style.transform = `translate3d(${bobX}px, ${bobY + state.recoilKick * 120 + relDip}px, 0) rotate(${state.recoilKick * 24}deg)`;
 
     playerMuzzleLight.position.copy(camera.position);
-    if (playerMuzzleLight.intensity > 0) playerMuzzleLight.intensity = Math.max(0, playerMuzzleLight.intensity - dt * 75);
+    if (playerMuzzleLight.intensity > 0) playerMuzzleLight.intensity = Math.max(0, playerMuzzleLight.intensity - dt * 78);
 
-    const def = STAGE_DEFS[state.stageIdx];
     if (def.midVo && !state.midVoPlayed && camera.position.z < def.midVo.zTrigger) {
       state.midVoPlayed = true;
       audio.playVO(def.midVo.file, def.midVo.speaker, def.midVo.text, setSubtitle);
     }
 
     for (const p of level.pickups) {
-      if (!p.collected && Math.hypot(camera.position.x - p.x, camera.position.z - p.z) < 1.65) {
+      if (!p.collected && Math.hypot(camera.position.x - p.x, camera.position.z - p.z) < 1.75) {
         p.collected = true; p.mesh.visible = false;
-        if (p.type === 'medkit') { state.hp = Math.min(100, state.hp + 45); state.armor = Math.min(100, state.armor + 25); }
-        else { WEAPONS[0].reserve += 30; WEAPONS[1].reserve += 16; WEAPONS[2].reserve += 60; }
-        audio.playSfx('reload', 0.5, 0.1);
+        if (p.type === 'medkit') {
+          state.hp = Math.min(100, state.hp + 45);
+          state.armor = Math.min(100, state.armor + 25);
+        } else if (p.type === 'grenade') {
+          state.grenades = Math.min(12, state.grenades + 3);
+        } else {
+          WEAPONS[0].reserve += 30; WEAPONS[1].reserve += 16; WEAPONS[2].reserve += 60;
+        }
+        audio.playSfx('reload', 0.52, 0.1);
         updateHud();
       }
     }
 
     const distToGoal = Math.hypot(camera.position.x - def.goalX, camera.position.z - def.goalZ);
     if (state.stageIdx < 3) {
-      if (distToGoal < 3.0) loadStage(state.stageIdx + 1, false, false);
+      if (distToGoal < 3.2) loadStage(state.stageIdx + 1, false, false);
     } else {
       const boss = enemies.getBoss();
-      promptBanner.classList.toggle('hidden', !(boss && !boss.alive && distToGoal < 4.8));
+      promptBanner.classList.toggle('hidden', !(boss && !boss.alive && distToGoal < 5.0));
     }
 
     level.update(dt, time, camera.position);
-    enemies.update(dt, time, camera.position, level, damagePlayer);
-
-    for (let i = state.sparks.length - 1; i >= 0; i--) {
-      const sp = state.sparks[i];
-      sp.life -= dt;
-      sp.mesh.scale.multiplyScalar(0.88);
-      if (sp.life <= 0) {
-        scene.remove(sp.mesh); sp.mesh.geometry.dispose(); state.sparks.splice(i, 1);
-      }
-    }
+    vfx.update(dt, time, camera.position, level);
+    enemies.update(dt, time, camera.position, level, damagePlayer, vfx.getActiveGrenadePositions());
 
     drawRadar();
     updateHud();
   } else {
     level.update(dt, time, camera.position);
+    vfx.update(dt, time, camera.position, level);
     drawRadar();
   }
 

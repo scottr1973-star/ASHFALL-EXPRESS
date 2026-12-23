@@ -1,5 +1,5 @@
-// Ashfall Express — PWA Offline Service Worker (v2.0)
-const CACHE_NAME = 'ashfall-express-v2-0';
+// Ashfall Express — PWA Offline Service Worker (v3.0)
+const CACHE_NAME = 'ashfall-express-v3-0';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const CORE_ASSETS = [
   './src/audio/AudioDirector.js',
   './src/world/LevelBuilder.js',
   './src/engine/EnemySystem.js',
+  './src/engine/VfxSystem.js',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
   './assets/textures/sky_ashfall_volcano.jpg',
@@ -32,6 +33,13 @@ const CORE_ASSETS = [
   './assets/sprites/viewmodel_pistol.png',
   './assets/sprites/viewmodel_shotgun.png',
   './assets/sprites/viewmodel_rifle.png',
+  './assets/audio/sfx/sfx_explosion.wav',
+  './assets/audio/sfx/sfx_pistol_hd.wav',
+  './assets/audio/sfx/sfx_shotgun_hd.wav',
+  './assets/audio/sfx/sfx_rifle_hd.wav',
+  './assets/audio/sfx/sfx_metal_hit.wav',
+  './assets/audio/sfx/sfx_step_walk.wav',
+  './assets/audio/sfx/sfx_step_run.wav',
 ];
 
 self.addEventListener('install', (e) => {

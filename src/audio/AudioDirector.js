@@ -1,4 +1,4 @@
-// Ashfall Express — Cinema Audio Director v2.0 (Voiceovers, NPC Combat Barks, Score & Combat SFX)
+// Ashfall Express — Cinema Audio Director v3.0 (Studio Gunfire, Explosions, Footsteps, VO & Combat Barks)
 
 export class AudioDirector {
   constructor() {
@@ -19,6 +19,7 @@ export class AudioDirector {
   async unlock() {
     if (this.unlocked) {
       if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      if (this.musicEl && this.musicEl.paused && !this.muted) this.musicEl.play().catch(() => {});
       return;
     }
     this.unlocked = true;
@@ -30,13 +31,17 @@ export class AudioDirector {
 
     this.musicEl = new Audio('./assets/audio/music/ashfall_score.mp3');
     this.musicEl.loop = true;
-    this.musicEl.volume = this.muted ? 0 : 0.30;
+    this.musicEl.volume = this.muted ? 0 : 0.28;
     this.musicEl.play().catch(() => {});
 
     const sfxList = [
-      ['rifle', './assets/audio/sfx/sfx_rifle.wav'],
-      ['shotgun', './assets/audio/sfx/sfx_shotgun.wav'],
-      ['pistol', './assets/audio/sfx/sfx_pistol.wav'],
+      ['rifle', './assets/audio/sfx/sfx_rifle_hd.wav'],
+      ['shotgun', './assets/audio/sfx/sfx_shotgun_hd.wav'],
+      ['pistol', './assets/audio/sfx/sfx_pistol_hd.wav'],
+      ['explosion', './assets/audio/sfx/sfx_explosion.wav'],
+      ['metal_hit', './assets/audio/sfx/sfx_metal_hit.wav'],
+      ['step_walk', './assets/audio/sfx/sfx_step_walk.wav'],
+      ['step_run', './assets/audio/sfx/sfx_step_run.wav'],
       ['reload', './assets/audio/sfx/sfx_reload.wav'],
       ['hit', './assets/audio/sfx/sfx_hit.wav'],
       ['volcano', './assets/audio/sfx/sfx_volcano_loop.wav'],
@@ -45,6 +50,7 @@ export class AudioDirector {
     await Promise.all(sfxList.map(async ([key, url]) => {
       try {
         const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const arr = await res.arrayBuffer();
         if (this.ctx) {
           const buf = await this.ctx.decodeAudioData(arr);
@@ -66,7 +72,7 @@ export class AudioDirector {
       this.volcanoSource.buffer = vBuf;
       this.volcanoSource.loop = true;
       this.volcanoGain = this.ctx.createGain();
-      this.volcanoGain.gain.value = this.muted ? 0 : 0.25;
+      this.volcanoGain.gain.value = this.muted ? 0 : 0.24;
       this.volcanoSource.connect(this.volcanoGain).connect(this.ctx.destination);
       this.volcanoSource.start();
     }
@@ -87,10 +93,10 @@ export class AudioDirector {
     const now = this.ctx.currentTime;
     const m = this.muted ? 0 : 1;
     this.trainGain.gain.setTargetAtTime((onTrain ? 0.34 : 0.0) * m, now, 0.4);
-    this.volcanoGain.gain.setTargetAtTime((onTrain ? 0.16 : 0.26) * m, now, 0.4);
+    this.volcanoGain.gain.setTargetAtTime((onTrain ? 0.16 : 0.25) * m, now, 0.4);
   }
 
-  playSfx(key, volume = 0.7, rateJitter = 0.06) {
+  playSfx(key, volume = 0.72, rateJitter = 0.06, maxDuration = null) {
     if (this.muted || !this.ctx) return;
     const buf = this.sfxBuffers.get(key);
     if (!buf) return;
@@ -100,15 +106,39 @@ export class AudioDirector {
     const g = this.ctx.createGain();
     g.gain.value = volume;
     src.connect(g).connect(this.ctx.destination);
-    src.start();
+    if (maxDuration && maxDuration < buf.duration) {
+      const now = this.ctx.currentTime;
+      g.gain.setValueAtTime(volume, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + maxDuration);
+      src.start(now, 0, maxDuration);
+    } else {
+      src.start();
+    }
+  }
+
+  playFootstep(sprinting, onTrain) {
+    if (this.muted || !this.ctx) return;
+    const key = (sprinting || onTrain) ? 'step_run' : 'step_walk';
+    const buf = this.sfxBuffers.get(key);
+    if (!buf) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = (sprinting ? 1.15 : 0.96) + (Math.random() - 0.5) * 0.1;
+    const g = this.ctx.createGain();
+    const vol = sprinting ? 0.24 : 0.16;
+    const now = this.ctx.currentTime;
+    g.gain.setValueAtTime(vol, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+    src.connect(g).connect(this.ctx.destination);
+    const offset = Math.random() * Math.max(0.01, buf.duration - 0.35);
+    src.start(now, offset, 0.24);
   }
 
   playBark(file) {
     if (this.muted) return;
     const now = performance.now();
-    // Don't interrupt main story VO or spam barks
     if (this.voEl && !this.voEl.paused) return;
-    if (now - this.lastBarkTime < 7500) return;
+    if (now - this.lastBarkTime < 6800) return;
     this.lastBarkTime = now;
     const b = new Audio(`./assets/audio/vo/${file}`);
     b.volume = 0.72;
@@ -123,14 +153,14 @@ export class AudioDirector {
     if (this.voTimeout) clearTimeout(this.voTimeout);
 
     if (onSubtitle) onSubtitle(speaker, subtitleText, true);
-    if (this.musicEl && !this.muted) this.musicEl.volume = 0.13;
+    if (this.musicEl && !this.muted) this.musicEl.volume = 0.12;
 
     const el = new Audio(`./assets/audio/vo/${voFile}`);
     el.volume = this.muted ? 0 : 0.96;
     this.voEl = el;
 
     const finish = () => {
-      if (this.musicEl && !this.muted) this.musicEl.volume = 0.30;
+      if (this.musicEl && !this.muted) this.musicEl.volume = 0.28;
       if (onSubtitle) onSubtitle('', '', false);
     };
     el.addEventListener('ended', finish, { once: true });
@@ -141,10 +171,10 @@ export class AudioDirector {
 
   toggleMute() {
     this.muted = !this.muted;
-    if (this.musicEl) this.musicEl.volume = this.muted ? 0 : 0.30;
+    if (this.musicEl) this.musicEl.volume = this.muted ? 0 : 0.28;
     if (this.voEl) this.voEl.volume = this.muted ? 0 : 0.96;
     if (this.volcanoGain && this.ctx) {
-      this.volcanoGain.gain.setTargetAtTime(this.muted ? 0 : 0.25, this.ctx.currentTime, 0.1);
+      this.volcanoGain.gain.setTargetAtTime(this.muted ? 0 : 0.24, this.ctx.currentTime, 0.1);
     }
     if (this.trainGain && this.ctx && this.muted) {
       this.trainGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.1);

@@ -554,7 +554,7 @@ function startOrResume(stageOverride = null) {
     loadStage(stageOverride !== null ? stageOverride : 0, true, false);
   }
   if (!state.sticksVisible) {
-    canvas.requestPointerLock?.();
+    try { const p = canvas.requestPointerLock?.(); if (p && p.catch) p.catch(() => {}); } catch {}
   }
 }
 
@@ -710,7 +710,7 @@ window.addEventListener('mousemove', (e) => {
 canvas.addEventListener('mousedown', (e) => {
   if (state.paused || state.sticksVisible) return;
   if (document.pointerLockElement !== canvas) {
-    canvas.requestPointerLock?.();
+    try { const p = canvas.requestPointerLock?.(); if (p && p.catch) p.catch(() => {}); } catch {}
     return;
   }
   if (e.button === 0) { state.firingMouse = true; fireWeapon(); }

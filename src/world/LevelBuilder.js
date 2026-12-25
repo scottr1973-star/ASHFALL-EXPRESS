@@ -219,7 +219,7 @@ export class LevelBuilder {
 
   _buildRealClouds() {
     this.clouds = [];
-    const cloudTex = this.texLoader.load('./assets/textures/cloud_cumulus_real.png');
+    const cloudTex = this.loader.load('./assets/textures/cloud_cumulus_real.png');
     cloudTex.colorSpace = THREE.SRGBColorSpace;
     for (let i = 0; i < 26; i++) {
       const mat = new THREE.SpriteMaterial({
@@ -243,7 +243,7 @@ export class LevelBuilder {
   _addFoliageTree(texName, x, z, h = 9.5) {
     if (!this._treeMats) this._treeMats = {};
     if (!this._treeMats[texName]) {
-      const tx = this.texLoader.load(`./assets/textures/${texName}`);
+      const tx = this.loader.load(`./assets/textures/${texName}`);
       tx.colorSpace = THREE.SRGBColorSpace;
       this._treeMats[texName] = new THREE.MeshStandardMaterial({
         map: tx,
@@ -265,7 +265,7 @@ export class LevelBuilder {
     grp.add(p1, p2);
     grp.position.set(x, 0, z);
     grp.rotation.y = (x * 0.3 + z * 0.2) % 6.28;
-    this.stageGroup.add(grp);
+    this.group.add(grp);
     return grp;
   }
 

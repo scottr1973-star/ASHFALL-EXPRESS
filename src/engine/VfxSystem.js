@@ -52,6 +52,73 @@ function makeMuzzleConeTex() {
   return t;
 }
 
+
+function makeGlossySplatterTex() {
+  const S = 256;
+  const c = document.createElement('canvas');
+  c.width = S; c.height = S;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, S, S);
+  g.save(); g.translate(S * 0.5, S * 0.5); g.beginPath();
+  for (let i = 0; i <= 44; i++) {
+    const a = (i / 44) * Math.PI * 2;
+    const spike = Math.pow(0.5 + 0.5 * Math.sin(a * 7.0 + 0.6), 2.4) * 32
+                + Math.pow(0.5 + 0.5 * Math.cos(a * 13.0 - 1.1), 3.0) * 24;
+    const r = 34 + spike + Math.sin(a * 3.0) * 10;
+    if (i === 0) g.moveTo(Math.cos(a)*r, Math.sin(a)*r); else g.lineTo(Math.cos(a)*r, Math.sin(a)*r);
+  }
+  g.closePath();
+  const grd = g.createRadialGradient(-8, -8, 6, 0, 0, 88);
+  grd.addColorStop(0.0, 'rgba(46, 2, 4, 0.98)');
+  grd.addColorStop(0.45, 'rgba(104, 4, 9, 0.95)');
+  grd.addColorStop(0.82, 'rgba(138, 9, 14, 0.86)');
+  grd.addColorStop(1.0, 'rgba(78, 2, 5, 0.0)');
+  g.fillStyle = grd; g.fill();
+  for (let i = 0; i < 22; i++) {
+    const a = (i / 22) * Math.PI * 2 + Math.sin(i * 4.7) * 0.28;
+    const sR = 30 + (i % 5) * 6, len = 32 + ((i * 19) % 58), w0 = 3.5 + (i % 4) * 1.4;
+    g.save(); g.rotate(a); g.beginPath();
+    g.moveTo(sR, -w0);
+    g.quadraticCurveTo(sR + len * 0.55, -w0 * 0.35, sR + len, 0);
+    g.quadraticCurveTo(sR + len * 0.55,  w0 * 0.35, sR,  w0);
+    g.closePath();
+    g.fillStyle = i % 3 === 0 ? 'rgba(72, 3, 6, 0.94)' : 'rgba(126, 7, 11, 0.88)';
+    g.fill(); g.restore();
+  }
+  const sheen = g.createRadialGradient(-12, -14, 2, -10, -12, 26);
+  sheen.addColorStop(0.0, 'rgba(255, 215, 215, 0.45)');
+  sheen.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+  g.fillStyle = sheen;
+  g.beginPath(); g.ellipse(-10, -12, 24, 14, -0.45, 0, Math.PI * 2); g.fill();
+  g.restore();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+function makeCharredHoleTex() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  const soot = g.createRadialGradient(128, 128, 30, 128, 128, 120);
+  soot.addColorStop(0.0, 'rgba(8, 5, 4, 0.96)');
+  soot.addColorStop(0.55, 'rgba(24, 12, 6, 0.78)');
+  soot.addColorStop(1.0, 'rgba(15, 8, 4, 0.0)');
+  g.fillStyle = soot; g.beginPath(); g.arc(128, 128, 120, 0, Math.PI * 2); g.fill();
+  g.save(); g.translate(128, 128); g.beginPath();
+  for (let i = 0; i <= 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    const r = 48 + Math.sin(a * 5) * 9 + Math.cos(a * 9) * 6;
+    if (i === 0) g.moveTo(Math.cos(a)*r, Math.sin(a)*r); else g.lineTo(Math.cos(a)*r, Math.sin(a)*r);
+  }
+  g.closePath();
+  g.lineWidth = 8; g.strokeStyle = 'rgba(255, 108, 22, 0.85)'; g.stroke();
+  g.fillStyle = '#060403'; g.fill();
+  g.restore();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export class VfxSystem {
   constructor(scene, audio) {
     this.scene = scene;
@@ -82,13 +149,29 @@ export class VfxSystem {
     this.geoGrenadeBody = new THREE.SphereGeometry(0.11, 14, 10);
     this.geoGrenadeCap = new THREE.CylinderGeometry(0.04, 0.045, 0.07, 10);
 
-    this.matBloodDark = new THREE.MeshStandardMaterial({
-      color: 0x5c0505, roughness: 0.22, metalness: 0.15, transparent: true, opacity: 0.92, depthWrite: false,
+    this.bloodSplatterTex = makeGlossySplatterTex();
+    this.charredHoleTex = makeCharredHoleTex();
+    this.matBloodDark = new THREE.MeshPhysicalMaterial({
+      map: this.bloodSplatterTex,
+      transparent: true,
+      opacity: 0.96,
+      roughness: 0.06,
+      metalness: 0.14,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
     });
-    this.matBloodBright = new THREE.MeshBasicMaterial({ color: 0xb80f0f });
-    this.matBloodArterial = new THREE.MeshBasicMaterial({ color: 0x7a0808 });
+    this.matBloodBright = new THREE.MeshPhysicalMaterial({ color: 0xa6080d, roughness: 0.06, metalness: 0.14, clearcoat: 1.0, clearcoatRoughness: 0.04 });
+    this.matBloodArterial = new THREE.MeshPhysicalMaterial({ color: 0x5c0206, roughness: 0.06, metalness: 0.16, clearcoat: 1.0, clearcoatRoughness: 0.04 });
     this.matScorch = new THREE.MeshBasicMaterial({
-      color: 0x0b0807, transparent: true, opacity: 0.78, depthWrite: false,
+      map: this.charredHoleTex,
+      transparent: true,
+      opacity: 0.92,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
     });
     this.matShell = new THREE.MeshStandardMaterial({ color: 0xd9a84e, roughness: 0.25, metalness: 0.9 });
     this.matGrenade = new THREE.MeshStandardMaterial({ color: 0x2f3b2c, roughness: 0.48, metalness: 0.55 });

@@ -214,6 +214,59 @@ export class LevelBuilder {
     const skyMat = new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false });
     this.skyMesh = new THREE.Mesh(skyGeo, skyMat);
     this.scene.add(this.skyMesh);
+    this._buildRealClouds();
+  }
+
+  _buildRealClouds() {
+    this.clouds = [];
+    const cloudTex = this.texLoader.load('./assets/textures/cloud_cumulus_real.png');
+    cloudTex.colorSpace = THREE.SRGBColorSpace;
+    for (let i = 0; i < 26; i++) {
+      const mat = new THREE.SpriteMaterial({
+        map: cloudTex,
+        color: i % 3 === 0 ? 0xf2c8a8 : 0xd8c6b8,
+        transparent: true,
+        opacity: 0.58 + (i % 4) * 0.08,
+        depthWrite: false,
+      });
+      const sp = new THREE.Sprite(mat);
+      const ang = (i / 26) * Math.PI * 2;
+      const rad = 55 + (i % 5) * 32;
+      sp.position.set(Math.cos(ang) * rad, 34 + (i % 4) * 11, -55 + Math.sin(ang) * rad);
+      const sc = 42 + (i % 4) * 18;
+      sp.scale.set(sc * 1.45, sc * 0.78, 1);
+      this.scene.add(sp);
+      this.clouds.push({ sp, speed: 0.7 + (i % 3) * 0.45 });
+    }
+  }
+
+  _addFoliageTree(texName, x, z, h = 9.5) {
+    if (!this._treeMats) this._treeMats = {};
+    if (!this._treeMats[texName]) {
+      const tx = this.texLoader.load(`./assets/textures/${texName}`);
+      tx.colorSpace = THREE.SRGBColorSpace;
+      this._treeMats[texName] = new THREE.MeshStandardMaterial({
+        map: tx,
+        color: 0xc2b2a4,
+        transparent: true,
+        alphaTest: 0.35,
+        side: THREE.DoubleSide,
+        roughness: 0.88,
+      });
+    }
+    const mat = this._treeMats[texName];
+    const grp = new THREE.Group();
+    const w = h * 0.92;
+    const p1 = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    p1.position.y = h * 0.48;
+    const p2 = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    p2.position.y = h * 0.48;
+    p2.rotation.y = Math.PI * 0.5;
+    grp.add(p1, p2);
+    grp.position.set(x, 0, z);
+    grp.rotation.y = (x * 0.3 + z * 0.2) % 6.28;
+    this.stageGroup.add(grp);
+    return grp;
   }
 
   _initEmbers() {
@@ -607,6 +660,12 @@ export class LevelBuilder {
       this._addStreetLamp(-9.6, z,  1);
       this._addStreetLamp( 9.6, z - 12, -1);
     }
+    // Inter-swapped photorealistic trees lining Ash Streets courtyards
+    const treeSpecies = ['tree_oak_real.png', 'tree_birch_real.png', 'tree_willow_real.png'];
+    for (let tz = -14; tz >= -112; tz -= 22) {
+      this._addFoliageTree(treeSpecies[Math.abs(tz) % 3], -11.6, tz, 9.2);
+      this._addFoliageTree(treeSpecies[(Math.abs(tz) + 1) % 3], 11.6, tz - 10, 8.8);
+    }
 
     // Rear wall & Arched Armored Rail Yard Entrance Gate at Z = -150
     this._addBox(30, 9, 2, 0, 4.5, 11, this.matRuin, true);
@@ -893,6 +952,12 @@ export class LevelBuilder {
 
   update(dt, time, playerPos) {
     if (this.skyMesh) this.skyMesh.position.copy(playerPos);
+    if (this.clouds) {
+      for (const c of this.clouds) {
+        c.sp.position.x += c.speed * dt;
+        if (c.sp.position.x > 190) c.sp.position.x = -190;
+      }
+    }
 
     for (const fl of this.flickerLights) {
       fl.light.intensity = fl.base * (0.82 + 0.28 * Math.sin(time * 10.5 + fl.phase) * Math.cos(time * 4.7 + fl.phase));

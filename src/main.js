@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { createPhotoGradePass } from './graphics/photoGradePass.js';
 import { AudioDirector } from './audio/AudioDirector.js';
 import { LevelBuilder, STAGE_DEFS } from './world/LevelBuilder.js';
@@ -10,7 +11,7 @@ import { EnemySystem } from './engine/EnemySystem.js';
 import { VfxSystem } from './engine/VfxSystem.js';
 
 const WEAPONS = [
-  { name: '9MM TACTICAL',  img: './assets/sprites/viewmodel_pistol.png',  offsetY: 56,  sfx: 'pistol',  dmg: 30, rpm: 370, pellets: 1, spread: 0.012, magSize: 15, mag: 15, reserve: 105, auto: false, recoil: 0.045, reloadSec: 1.10, sfxDur: 0.35 },
+  { name: '9MM TACTICAL',  img: './assets/sprites/viewmodel_pistol.png',  offsetY: 16,  sfx: 'pistol',  dmg: 30, rpm: 370, pellets: 1, spread: 0.012, magSize: 15, mag: 15, reserve: 105, auto: false, recoil: 0.045, reloadSec: 1.10, sfxDur: 0.35 },
   { name: '12-GA SHOTGUN', img: './assets/sprites/viewmodel_shotgun.png', offsetY: 0, sfx: 'shotgun', dmg: 22, rpm: 82,  pellets: 6, spread: 0.055, magSize: 8,  mag: 8,  reserve: 48,  auto: false, recoil: 0.125, reloadSec: 1.60, sfxDur: 0.95 },
   { name: 'M4 CARBINE',    img: './assets/sprites/viewmodel_rifle.png',   offsetY: 0,   sfx: 'rifle',   dmg: 25, rpm: 640, pellets: 1, spread: 0.016, magSize: 30, mag: 30, reserve: 210, auto: true,  recoil: 0.036, reloadSec: 1.40, sfxDur: 0.24 },
 ];
@@ -64,7 +65,8 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMappingExposure = 1.28;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 420);
@@ -73,12 +75,14 @@ camera.rotation.order = 'YXZ';
 // v4.0 Photorealistic Cinema Post-Processing (HDR Bloom + Film Color Grading)
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.34, 0.56, 0.78);
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.24, 0.45, 0.85);
 composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
 const photoGradePass = createPhotoGradePass(window.innerWidth, window.innerHeight);
-photoGradePass.uniforms.uVignette.value = 0.12;
-photoGradePass.uniforms.uContrast.value = 1.09;
-photoGradePass.uniforms.uSaturation.value = 1.14;
+photoGradePass.uniforms.uVignette.value = 0.08;
+photoGradePass.uniforms.uContrast.value = 1.04;
+photoGradePass.uniforms.uSaturation.value = 1.10;
+photoGradePass.uniforms.uSharpness.value = 0.36;
 composer.addPass(photoGradePass);
 
 const playerMuzzleLight = new THREE.PointLight(0xffaa44, 0, 16);
@@ -866,7 +870,7 @@ function animate(now) {
     const bobY = Math.abs(Math.sin(state.bobPhase)) * 10 * Math.min(1, len);
     const relDip = state.reloading ? 115 : 0;
     const wOffY = WEAPONS[state.weaponIdx].offsetY || 0;
-    weaponImg.style.transform = `translate3d(${bobX}px, ${bobY + wOffY + state.recoilKick * 110 + relDip}px, 0) rotate(${-1.2 + state.recoilKick * 12}deg)`;
+    weaponImg.style.transform = `translate3d(${bobX}px, ${bobY + wOffY + state.recoilKick * 110 + relDip}px, 0) rotate(${state.recoilKick * 9}deg)`;
 
     playerMuzzleLight.position.copy(camera.position);
     if (playerMuzzleLight.intensity > 0) playerMuzzleLight.intensity = Math.max(0, playerMuzzleLight.intensity - dt * 78);

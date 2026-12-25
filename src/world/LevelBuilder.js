@@ -321,32 +321,64 @@ export class LevelBuilder {
     });
   }
 
-  // Detailed Rounded 3D Abandoned Vehicle (Smooth wheels, cabin, hood, bumper, lights — Shootable & Explodable!)
+  // Sculpted PBR 3D Abandoned Sedan/SUV (Extruded curved fastback profile, sloped windshield, grille, headlights — Shootable & Explodable!)
   _addRoundedVehicle(x, z, rotY = 0.2, colorIdx = 0, burning = false) {
     const grp = new THREE.Group();
     const bodyMat = this.carBodyMats[colorIdx % this.carBodyMats.length].clone();
+    bodyMat.metalness = 0.58;
+    bodyMat.roughness = 0.28;
 
-    // Lower chassis + smooth curved hood/trunk fenders
-    const chassis = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.68, 1.88), bodyMat);
-    chassis.position.y = 0.66;
-    const frontBumper = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 1.86, 14), this.matDarkSteel);
-    frontBumper.rotation.x = Math.PI / 2;
-    frontBumper.position.set(2.08, 0.48, 0);
-    const rearBumper = frontBumper.clone();
-    rearBumper.position.set(-2.08, 0.48, 0);
+    // Sculpted side-profile silhouette via ExtrudeGeometry (curved hood, sloped windshield, fastback roof, trunk)
+    const shape = new THREE.Shape();
+    shape.moveTo(-2.12, 0.34);
+    shape.lineTo(2.12, 0.34);
+    shape.quadraticCurveTo(2.26, 0.52, 2.18, 0.78);   // front bumper & nose
+    shape.lineTo(1.18, 0.94);                         // sloped hood
+    shape.lineTo(0.48, 1.52);                         // angled windshield
+    shape.quadraticCurveTo(-0.22, 1.62, -0.92, 1.50); // curved roofline
+    shape.lineTo(-1.58, 0.98);                        // sloped rear window
+    shape.lineTo(-2.10, 0.92);                        // trunk deck
+    shape.quadraticCurveTo(-2.24, 0.64, -2.12, 0.34); // rear bumper
 
-    // Rounded roof & cabin greenhouse
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.64, 1.66), this.matGlass);
-    cabin.position.set(-0.18, 1.28, 0);
-    const roof = new THREE.Mesh(new THREE.CylinderGeometry(0.84, 0.84, 2.08, 16, 1, false, 0, Math.PI), bodyMat);
-    roof.rotation.z = Math.PI / 2;
-    roof.scale.set(0.32, 1.0, 1.0);
-    roof.position.set(-0.18, 1.56, 0);
+    const bodyGeo = new THREE.ExtrudeGeometry(shape, {
+      depth: 1.72,
+      bevelEnabled: true,
+      bevelThickness: 0.12,
+      bevelSize: 0.08,
+      bevelSegments: 4,
+    });
+    bodyGeo.translate(0, 0, -0.86);
+    const chassis = new THREE.Mesh(bodyGeo, bodyMat);
+    grp.add(chassis);
 
-    // 4 Smooth 18-segment wheels with metallic rims
-    const wheelGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.28, 18);
-    const rimGeo = new THREE.CylinderGeometry(0.21, 0.21, 0.30, 14);
-    const wheelOffsets = [[-1.32, 0.38, 0.92], [1.32, 0.38, 0.92], [-1.32, 0.38, -0.92], [1.32, 0.38, -0.92]];
+    // Tinted glass windshield, side windows & rear glass
+    const winFront = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 1.50), this.matGlass);
+    winFront.position.set(0.86, 1.24, 0);
+    winFront.rotation.y = Math.PI / 2;
+    winFront.rotation.x = -0.68;
+    const winRear = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 1.44), this.matGlass);
+    winRear.position.set(-1.26, 1.25, 0);
+    winRear.rotation.y = -Math.PI / 2;
+    winRear.rotation.x = -0.64;
+    const sideGlassGeo = new THREE.BoxGeometry(1.78, 0.42, 1.90);
+    const sideGlass = new THREE.Mesh(sideGlassGeo, this.matGlass);
+    sideGlass.position.set(-0.24, 1.22, 0);
+    grp.add(winFront, winRear, sideGlass);
+
+    // Front radiator grille & side mirrors
+    const grille = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.28, 1.15), this.matDarkSteel);
+    grille.position.set(2.22, 0.62, 0);
+    grp.add(grille);
+    for (const sz of [-0.98, 0.98]) {
+      const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.11, 0.20), bodyMat);
+      mirror.position.set(0.68, 1.08, sz);
+      grp.add(mirror);
+    }
+
+    // 4 Smooth wheels with wide tires & bright alloy rims
+    const wheelGeo = new THREE.CylinderGeometry(0.39, 0.39, 0.30, 20);
+    const rimGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.32, 16);
+    const wheelOffsets = [[-1.32, 0.39, 0.92], [1.32, 0.39, 0.92], [-1.32, 0.39, -0.92], [1.32, 0.39, -0.92]];
     for (const [wx, wy, wz] of wheelOffsets) {
       const tire = new THREE.Mesh(wheelGeo, this.matTire);
       tire.rotation.x = Math.PI / 2;
@@ -357,18 +389,17 @@ export class LevelBuilder {
       grp.add(tire, rim);
     }
 
-    // Headlights & red taillights
-    const hlMat = new THREE.MeshBasicMaterial({ color: 0xffe6b0 });
-    const tlMat = new THREE.MeshBasicMaterial({ color: 0xff2814 });
+    // Glowing LED headlights & crimson taillight bars
+    const hlMat = new THREE.MeshBasicMaterial({ color: 0xfff0cc });
+    const tlMat = new THREE.MeshBasicMaterial({ color: 0xff2c18 });
     for (const sz of [-0.62, 0.62]) {
-      const hl = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), hlMat);
-      hl.position.set(2.12, 0.72, sz);
-      const tl = new THREE.Mesh(new THREE.SphereGeometry(0.10, 10, 8), tlMat);
-      tl.position.set(-2.12, 0.74, sz);
+      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.32), hlMat);
+      hl.position.set(2.21, 0.72, sz);
+      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.13, 0.36), tlMat);
+      tl.position.set(-2.19, 0.76, sz);
       grp.add(hl, tl);
     }
 
-    grp.add(chassis, frontBumper, rearBumper, cabin, roof);
     grp.position.set(x, 0, z);
     grp.rotation.y = rotY;
     this.group.add(grp);
@@ -529,11 +560,14 @@ export class LevelBuilder {
 
     this.scene.fog = new THREE.FogExp2(def.onTrain ? 0x160c09 : 0x24100a, def.onTrain ? 0.012 : 0.0095);
 
-    const hemi = new THREE.HemisphereLight(0xffa870, 0x261510, def.onTrain ? 1.25 : 1.45);
+    const hemi = new THREE.HemisphereLight(0xffd2b0, 0x4b3b34, def.onTrain ? 1.55 : 1.85);
     this.group.add(hemi);
-    const dir = new THREE.DirectionalLight(0xff944e, 2.35);
-    dir.position.set(24, 38, -45);
+    const dir = new THREE.DirectionalLight(0xffb478, 2.55);
+    dir.position.set(26, 42, -35);
     this.group.add(dir);
+    const fillDir = new THREE.DirectionalLight(0x88a8d4, 1.05);
+    fillDir.position.set(-28, 24, 30);
+    this.group.add(fillDir);
 
     if (stageIdx === 0) this._buildAshStreets(def);
     else if (stageIdx === 1) this._buildRailYard(def);

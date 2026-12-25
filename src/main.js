@@ -1,5 +1,9 @@
 // ASHFALL EXPRESS v3.0 — Dual-Fire Hex HUD, Volumetric Fireballs, Grenades, Blood/Gore & 95s Body Persistence
 import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { createPhotoGradePass } from './graphics/photoGradePass.js';
 import { AudioDirector } from './audio/AudioDirector.js';
 import { LevelBuilder, STAGE_DEFS } from './world/LevelBuilder.js';
 import { EnemySystem } from './engine/EnemySystem.js';
@@ -21,6 +25,8 @@ const ovSub = document.getElementById('ovSub');
 const btnPlay = document.getElementById('btnPlay');
 const btnResume = document.getElementById('btnResume');
 const btnRestart = document.getElementById('btnRestart');
+const btnAutoAim = document.getElementById('btnAutoAim');
+const lockRing = document.getElementById('lockRing');
 const btnMute = document.getElementById('btnMute');
 const btnPause = document.getElementById('btnPause');
 const btnSticks = document.getElementById('btnSticks');
@@ -58,11 +64,22 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.16;
+renderer.toneMappingExposure = 1.15;
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 380);
+const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 420);
 camera.rotation.order = 'YXZ';
+
+// v4.0 Photorealistic Cinema Post-Processing (HDR Bloom + Film Color Grading)
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.34, 0.56, 0.78);
+composer.addPass(bloomPass);
+const photoGradePass = createPhotoGradePass(window.innerWidth, window.innerHeight);
+photoGradePass.uniforms.uVignette.value = 0.12;
+photoGradePass.uniforms.uContrast.value = 1.09;
+photoGradePass.uniforms.uSaturation.value = 1.14;
+composer.addPass(photoGradePass);
 
 const playerMuzzleLight = new THREE.PointLight(0xffaa44, 0, 16);
 scene.add(playerMuzzleLight);
@@ -103,6 +120,8 @@ const state = {
   firingRight: false,
   firingMouse: false,
   victory: false,
+  autoAim: true,
+  lockedEnemy: null,
   sticksVisible: false,
   nextLightning: 5.5,
   keys: Object.create(null),
@@ -142,6 +161,68 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
   setSticksVisible(true);
 }
 btnSticks.addEventListener('click', () => setSticksVisible(!state.sticksVisible));
+function toggleAutoAim() {
+  state.autoAim = !state.autoAim;
+  if (btnAutoAim) {
+    btnAutoAim.textContent = state.autoAim ? 'AIM:ON' : 'AIM:OFF';
+    btnAutoAim.classList.toggle('on', state.autoAim);
+  }
+  if (!state.autoAim && lockRing) lockRing.classList.add('hidden');
+}
+if (btnAutoAim) btnAutoAim.addEventListener('click', toggleAutoAim);
+
+// Smooth Auto-Aim Target Acquisition (locks smoothly onto visible hostiles in a forgiving 22° cone!)
+function updateAutoAim(dt) {
+  if (!state.autoAim) {
+    state.lockedEnemy = null;
+    if (lockRing) lockRing.classList.add('hidden');
+    return;
+  }
+  camera.getWorldDirection(tmpDir);
+  let best = null;
+  let bestScore = Infinity;
+  const maxAngle = 0.38; // ~22 degrees forgiving lock cone
+
+  for (const e of enemies.enemies) {
+    if (!e.alive) continue;
+    const aimY = e.curPosY ? e.curPosY + e.cfg.height * 0.14 : e.cfg.height * 0.62;
+    const tx = e.root.position.x - camera.position.x;
+    const ty = aimY - camera.position.y;
+    const tz = e.root.position.z - camera.position.z;
+    const dist = Math.hypot(tx, ty, tz);
+    if (dist < 1.0 || dist > 62) continue;
+    if (!level.hasLineOfSight(camera.position.x, camera.position.z, e.root.position.x, e.root.position.z)) continue;
+
+    const toTarget = new THREE.Vector3(tx / dist, ty / dist, tz / dist);
+    const dot = THREE.MathUtils.clamp(tmpDir.dot(toTarget), -1, 1);
+    const ang = Math.acos(dot);
+    if (ang < maxAngle) {
+      const score = ang + dist * 0.0025;
+      if (score < bestScore) {
+        bestScore = score;
+        best = { e, aimY, tx, ty, tz, dist };
+      }
+    }
+  }
+
+  if (best) {
+    state.lockedEnemy = best;
+    const desiredYaw = Math.atan2(-best.tx, -best.tz);
+    const horizDist = Math.hypot(best.tx, best.tz);
+    const desiredPitch = Math.atan2(best.ty, Math.max(0.1, horizDist));
+
+    const yawErr = Math.atan2(Math.sin(desiredYaw - state.yaw), Math.cos(desiredYaw - state.yaw));
+    const pitchErr = desiredPitch - state.pitch;
+    // Strong, effortless magnetic lock-on pull (no fidgeting!)
+    const pull = Math.min(1, dt * 11.5);
+    state.yaw += yawErr * pull;
+    state.pitch = Math.max(-1.18, Math.min(1.18, state.pitch + pitchErr * pull));
+    if (lockRing) lockRing.classList.remove('hidden');
+  } else {
+    state.lockedEnemy = null;
+    if (lockRing) lockRing.classList.add('hidden');
+  }
+}
 
 function toggleFullscreen() {
   if (!document.fullscreenElement) {
@@ -359,21 +440,34 @@ function fireWeapon() {
   setTimeout(() => { muzzleFlash.style.opacity = '0'; }, 48);
   playerMuzzleLight.intensity = 10.5;
 
-  // Calculate world-space muzzle origin & eject brass shell casing
+  // Calculate CENTERED world-space muzzle origin, spawn real 3D muzzle fire/gunsmoke & eject brass casing
   camera.getWorldDirection(tmpDir);
   tmpRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
   tmpUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
   const muzzleOrigin = camera.position.clone()
-    .addScaledVector(tmpDir, 0.8)
-    .addScaledVector(tmpRight, 0.24)
-    .addScaledVector(tmpUp, -0.18);
-  vfx.spawnShellCasing(muzzleOrigin, tmpRight, tmpUp);
+    .addScaledVector(tmpDir, 0.85)
+    .addScaledVector(tmpRight, 0.04)
+    .addScaledVector(tmpUp, -0.14);
+  vfx.spawnMuzzleFire(muzzleOrigin, tmpDir, tmpRight, tmpUp, w.pellets > 1);
+  vfx.spawnShellCasing(muzzleOrigin.clone().addScaledVector(tmpRight, 0.14), tmpRight, tmpUp);
 
   let hitAny = false, critAny = false;
   for (let p = 0; p < w.pellets; p++) {
-    const sx = (Math.random() - 0.5) * w.spread;
-    const sy = (Math.random() - 0.5) * w.spread;
-    raycaster.setFromCamera(new THREE.Vector2(sx, sy), camera);
+    const spreadScale = (state.autoAim && state.lockedEnemy) ? 0.35 : 1.0;
+    const sx = (Math.random() - 0.5) * w.spread * spreadScale;
+    const sy = (Math.random() - 0.5) * w.spread * spreadScale;
+    if (state.autoAim && state.lockedEnemy && p === 0) {
+      // Exact lock-on center shot onto locked hostile!
+      const tgt = new THREE.Vector3(
+        state.lockedEnemy.e.root.position.x,
+        state.lockedEnemy.aimY,
+        state.lockedEnemy.e.root.position.z
+      );
+      const aimDir = tgt.sub(camera.position).normalize();
+      raycaster.set(camera.position, aimDir);
+    } else {
+      raycaster.setFromCamera(new THREE.Vector2(sx, sy), camera);
+    }
 
     const enemyRes = enemies.raycastHit(raycaster, w.dmg, vfx);
     const expRes = !enemyRes ? level.raycastExplodable(raycaster, w.dmg) : null;
@@ -590,6 +684,7 @@ window.addEventListener('keydown', (e) => {
     state.crouched = !state.crouched;
     tCrouch.classList.toggle('active', state.crouched);
   }
+  if (e.code === 'KeyT') toggleAutoAim();
   if (e.code === 'KeyF') toggleFullscreen();
   if (e.code === 'KeyM') {
     const m = audio.toggleMute();
@@ -658,6 +753,8 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
+  photoGradePass.uniforms.uResolution?.value?.set(window.innerWidth, window.innerHeight);
 });
 
 // Main 60fps Loop
@@ -692,6 +789,7 @@ function animate(now) {
       state.yaw -= lx * 2.6 * dt;
       state.pitch = Math.max(-1.18, Math.min(1.18, state.pitch - ly * 1.9 * dt));
     }
+    updateAutoAim(dt);
 
     const firingAny = state.firingLeft || state.firingRight || state.firingMouse;
     if (state.fireCooldown > 0) state.fireCooldown -= dt;
@@ -813,7 +911,7 @@ function animate(now) {
     drawRadar();
   }
 
-  renderer.render(scene, camera);
+  composer.render();
 }
 
 loadStage(0, true, true);

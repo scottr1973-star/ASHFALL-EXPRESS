@@ -9,12 +9,13 @@
   <meta name="apple-mobile-web-app-title" content="Ashfall Express" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./assets/icons/icon-192.png" />
-  <title>ASHFALL EXPRESS v3.0 — Tactical Volcanic Siege</title>
-  <link rel="stylesheet" href="./src/styles/hud.css" />
+  <title>ASHFALL EXPRESS v4.0 — Photorealistic Next-Gen Siege</title>
+  <link rel="stylesheet" href="./src/styles/hud.css?v=4.0" />
   <script type="importmap">
   {
     "imports": {
-      "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/examples/jsm/": "https://unpkg.com/three@0.160.0/examples/jsm/"
     }
   }
   </script>
@@ -34,13 +35,14 @@
     <img id="weaponImg" src="./assets/sprites/viewmodel_rifle.png" alt="Weapon" draggable="false" />
   </div>
 
-  <!-- Tactical Crosshair & Hitmarker -->
+  <!-- Tactical Crosshair, Auto-Aim Lock Diamond & Hitmarker -->
   <div id="crosshair">
     <span class="ch-line ch-top"></span>
     <span class="ch-line ch-bot"></span>
     <span class="ch-line ch-left"></span>
     <span class="ch-line ch-right"></span>
     <span class="ch-dot"></span>
+    <div id="lockRing" class="hidden"><span>LOCK</span></div>
     <div id="hitmarker"></div>
   </div>
 
@@ -88,6 +90,7 @@
       <span id="ammoMag">30</span><span class="ammo-sep">/</span><span id="ammoRes">180</span>
       <span class="ammo-gren">• <b id="grenCountTop">6</b> GRN</span>
     </div>
+    <button id="btnAutoAim" class="hex-icon-btn on" type="button" title="Toggle Auto-Aim Lock-On [T]">AIM:ON</button>
     <button id="btnInstall" class="hex-icon-btn accent hidden" type="button" title="Install App">APP</button>
     <button id="btnSticks" class="hex-icon-btn" type="button" title="Toggle Touch Controls">PAD</button>
     <button id="btnMute" class="hex-icon-btn" type="button" title="Toggle Audio">SFX</button>
@@ -193,7 +196,7 @@
   <!-- Cinematic Title / Pause / End Overlay -->
   <div id="overlay">
     <div class="cine-card">
-      <div class="brand-kicker">ASHFALL EXPRESS • EDITION v3.0</div>
+      <div class="brand-kicker">ASHFALL EXPRESS • v4.0 PHOTOREALISTIC NEXT-GEN</div>
       <h1 id="ovTitle">ASHFALL EXPRESS</h1>
       <p id="ovSub" class="ov-sub">
         Mount Cinder has erupted. Battle through the burning downtown streets to Caldera Rail Yard,
@@ -212,14 +215,14 @@
         <button class="st-btn" data-stage="3" type="button">4: LOCOMOTIVE</button>
       </div>
       <div class="controls-hint">
-        <b>DESKTOP:</b> WASD Move • Mouse Aim • Click Fire • G Grenade • C Crouch • Shift Run • R Reload • 1/2/3 Guns • F Fullscreen<br/>
+        <b>DESKTOP:</b> WASD Move • Mouse Aim • Click Fire • <b>T Auto-Aim Lock</b> • G Grenade • C Crouch • Shift Run • R Reload • 1/2/3 Guns • F Fullscreen<br/>
         <b>MOBILE / TOUCH:</b> Dual Joysticks + Left &amp; Right FIRE + Strafe, Grenade, Crouch, Run &amp; Reload • Tap PAD anytime to toggle
       </div>
     </div>
   </div>
 </div>
 
-<script type="module" src="./src/main.js"></script>
+<script type="module" src="./src/main.js?v=4.0"></script>
 <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {

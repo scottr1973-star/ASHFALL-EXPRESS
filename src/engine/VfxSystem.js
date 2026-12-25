@@ -1,5 +1,56 @@
-// Ashfall Express v3.0 — Volumetric Fireball Explosions, Grenades, Blood/Gore, Tracers & Volcanic Sky Meteors
+// Ashfall Express v4.0 — Dragon Fighter GLSL Volumetric Fireballs, Real 3D Muzzle Fire & Smoke, Blood/Gore & Meteors
 import * as THREE from 'three';
+import { FireballVfxManager } from '../graphics/fireballFx.js';
+
+function makeRealisticSmokeTex() {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 58);
+  g.addColorStop(0.0, 'rgba(180,170,162,0.58)');
+  g.addColorStop(0.5, 'rgba(95,88,82,0.34)');
+  g.addColorStop(1.0, 'rgba(20,18,16,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function makeMuzzleConeTex() {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.translate(64, 64);
+  for (let i = 0; i < 6; i++) {
+    ctx.save();
+    ctx.rotate((i / 6) * Math.PI * 2);
+    const g = ctx.createLinearGradient(0, 0, 0, -58);
+    g.addColorStop(0.0, 'rgba(255,255,245,1.0)');
+    g.addColorStop(0.32, 'rgba(255,200,72,0.88)');
+    g.addColorStop(0.70, 'rgba(255,85,12,0.45)');
+    g.addColorStop(1.0, 'rgba(255,30,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(-7, 0);
+    ctx.lineTo(0, -58 + (i % 2) * 14);
+    ctx.lineTo(7, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+  const core = ctx.createRadialGradient(0, 0, 2, 0, 0, 26);
+  core.addColorStop(0, 'rgba(255,255,255,1)');
+  core.addColorStop(0.5, 'rgba(255,220,120,0.9)');
+  core.addColorStop(1, 'rgba(255,90,10,0)');
+  ctx.fillStyle = core;
+  ctx.beginPath();
+  ctx.arc(0, 0, 26, 0, Math.PI * 2);
+  ctx.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
 
 export class VfxSystem {
   constructor(scene, audio) {
@@ -7,6 +58,10 @@ export class VfxSystem {
     this.audio = audio;
     this.group = new THREE.Group();
     this.scene.add(this.group);
+    this.fireballMgr = new FireballVfxManager(this.group);
+    this.smokeTex = makeRealisticSmokeTex();
+    this.muzzleTex = makeMuzzleConeTex();
+    this.muzzleBlasts = [];
 
     this.explosions = [];
     this.grenades = [];
@@ -48,6 +103,72 @@ export class VfxSystem {
     this.tracers = [];
     this.bloodPools = [];
     this.skyFireballs = [];
+    this.muzzleBlasts = [];
+  }
+
+  // --- REALISTIC 3D GUN MUZZLE FIRE + RISING GUNSMOKE + HOT SPARKS ---
+  spawnMuzzleFire(origin, dir, rightVec, upVec, isShotgun = false) {
+    const sc = isShotgun ? 0.56 : 0.36;
+    const mat = new THREE.SpriteMaterial({
+      map: this.muzzleTex,
+      color: 0xfff2cc,
+      transparent: true,
+      opacity: 0.98,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      rotation: Math.random() * Math.PI * 2,
+    });
+    const sp = new THREE.Sprite(mat);
+    sp.position.copy(origin);
+    sp.scale.set(sc, sc, 1);
+    this.group.add(sp);
+    this.muzzleBlasts.push({ sprite: sp, life: 0.055, maxLife: 0.055 });
+
+    // Translucent wispy gunsmoke drifting upward from hot barrel
+    const smokeMat = new THREE.SpriteMaterial({
+      map: this.smokeTex,
+      color: 0xd4ccc4,
+      transparent: true,
+      opacity: isShotgun ? 0.46 : 0.28,
+      depthWrite: false,
+    });
+    const sm = new THREE.Sprite(smokeMat);
+    sm.position.copy(origin).addScaledVector(dir, 0.14);
+    sm.scale.setScalar(isShotgun ? 0.32 : 0.22);
+    this.group.add(sm);
+    this.particles.push({
+      mesh: sm,
+      vx: (Math.random() - 0.5) * 0.45 + rightVec.x * 0.15,
+      vy: 0.75 + Math.random() * 0.45,
+      vz: (Math.random() - 0.5) * 0.45 + dir.z * 0.3,
+      gravity: -0.4,
+      drag: 0.94,
+      life: 0.48,
+      maxLife: 0.48,
+      spin: false,
+      growRate: 1.35,
+    });
+
+    // Hot supersonic muzzle sparks shooting out the barrel
+    const sparkN = isShotgun ? 8 : 4;
+    for (let i = 0; i < sparkN; i++) {
+      const m = new THREE.Mesh(this.geoEmber, new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xfff2b0 : 0xff8224 }));
+      m.position.copy(origin);
+      m.scale.setScalar(0.32);
+      this.group.add(m);
+      const spd = 8 + Math.random() * 9;
+      this.particles.push({
+        mesh: m,
+        vx: dir.x * spd + (Math.random() - 0.5) * 2.8,
+        vy: dir.y * spd + (Math.random() - 0.5) * 2.4,
+        vz: dir.z * spd + (Math.random() - 0.5) * 2.8,
+        gravity: 11.0,
+        drag: 0.92,
+        life: 0.12 + Math.random() * 0.10,
+        maxLife: 0.22,
+        spin: false,
+      });
+    }
   }
 
   // --- VOLUMETRIC FIREBALL EXPLOSION ---
@@ -56,13 +177,10 @@ export class VfxSystem {
     if (this.audio) this.audio.playSfx('explosion', Math.min(1.0, 0.85 * intensity), 0.08);
     if (onCameraShake) onCameraShake(Math.min(0.45, 0.24 * intensity));
 
-    // 1. Incandescent white-hot plasma core
-    const coreMat = new THREE.MeshBasicMaterial({
-      color: 0xfff6cc, transparent: true, opacity: 0.98, blending: THREE.AdditiveBlending, depthWrite: false,
-    });
-    const core = new THREE.Mesh(this.geoSphereMed, coreMat);
+    // 1. Dragon Fighter GLSL Volumetric Turbulent Fireball Core!
+    const core = this.fireballMgr.createFireball('breath', 'european', 0xff5a12);
     core.position.copy(center);
-    core.scale.setScalar(0.35 * intensity);
+    core.scale.setScalar(0.85 * intensity);
     this.group.add(core);
 
     // 2. Layered rolling volumetric flame lobes
@@ -301,38 +419,28 @@ export class VfxSystem {
     }
   }
 
-  // --- ANIMATED VOLCANIC SKY FIREBALLS / METEORS ---
+  // --- DRAGON FIGHTER GLSL VOLUMETRIC VOLCANIC SKY FIREBALLS / METEORS ---
   _spawnSkyFireball(playerPos) {
-    const grp = new THREE.Group();
-    const core = new THREE.Mesh(
-      this.geoSphereLow,
-      new THREE.MeshBasicMaterial({ color: 0xfff0a8 })
-    );
-    const size = 0.65 + Math.random() * 0.95;
-    core.scale.setScalar(size);
+    const isComet = Math.random() < 0.45;
+    const grp = this.fireballMgr.createFireball(isComet ? 'nova' : 'breath', 'european', 0xff5512);
+    const size = (isComet ? 1.35 : 1.05) + Math.random() * 0.85;
+    grp.scale.setScalar(size);
 
-    const halo = new THREE.Mesh(
-      this.geoSphereLow,
-      new THREE.MeshBasicMaterial({
-        color: 0xff5a12, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false,
-      })
-    );
-    halo.scale.setScalar(size * 1.9);
-    grp.add(core, halo);
-
-    // Launch high above the volcano ahead/sides and arc dramatically across the sky
-    const startX = playerPos.x + (Math.random() - 0.5) * 110;
-    const startY = 46 + Math.random() * 34;
-    const startZ = playerPos.z - (55 + Math.random() * 110);
+    // Launch high above Mount Cinder ahead/sides and arc dramatically across the volcanic sky
+    const startX = playerPos.x + (Math.random() - 0.5) * 115;
+    const startY = 44 + Math.random() * 34;
+    const startZ = playerPos.z - (52 + Math.random() * 110);
     grp.position.set(startX, startY, startZ);
     this.group.add(grp);
 
     const dirX = (Math.random() - 0.5) * 28;
+    const dirY = -(7 + Math.random() * 9);
     const dirZ = 14 + Math.random() * 24;
+    grp.lookAt(startX + dirX, startY + dirY, startZ + dirZ);
     this.skyFireballs.push({
       mesh: grp,
       vx: dirX,
-      vy: -(7 + Math.random() * 9),
+      vy: dirY,
       vz: dirZ,
       size,
       trailTimer: 0,
@@ -341,17 +449,29 @@ export class VfxSystem {
   }
 
   update(dt, time, playerPos, level) {
+    this.fireballMgr.update(dt, time, true);
+
+    for (let i = this.muzzleBlasts.length - 1; i >= 0; i--) {
+      const mb = this.muzzleBlasts[i];
+      mb.life -= dt;
+      mb.sprite.material.opacity = Math.max(0, mb.life / mb.maxLife);
+      if (mb.life <= 0) {
+        this.group.remove(mb.sprite);
+        mb.sprite.material.dispose();
+        this.muzzleBlasts.splice(i, 1);
+      }
+    }
+
     // 1. Update Volumetric Fireball Explosions
     for (let i = this.explosions.length - 1; i >= 0; i--) {
       const ex = this.explosions[i];
       ex.age += dt;
       const t = ex.age / ex.duration;
 
-      // Plasma core flashes fast & expands
+      // Dragon Fighter GLSL fireball core expands furiously & fades
       if (ex.core.visible) {
-        const ct = Math.min(1, ex.age / 0.32);
-        ex.core.scale.setScalar((0.4 + ct * 3.4) * ex.intensity);
-        ex.core.material.opacity = Math.max(0, 1.0 - ct * 1.15);
+        const ct = Math.min(1, ex.age / 0.65);
+        ex.core.scale.setScalar((0.9 + Math.sin(ct * Math.PI) * 2.4) * ex.intensity);
         if (ct >= 1) ex.core.visible = false;
       }
 
@@ -383,8 +503,8 @@ export class VfxSystem {
       ex.light.intensity = Math.max(0, 26 * ex.intensity * Math.pow(1 - Math.min(1, ex.age / 0.85), 2.2));
 
       if (ex.age >= ex.duration) {
+        this.fireballMgr.release(ex.core);
         this.group.remove(ex.core, ex.ring, ex.light);
-        ex.core.material.dispose();
         ex.ring.material.dispose();
         for (const l of ex.lobes) { this.group.remove(l.mesh); l.mesh.material.dispose(); }
         for (const s of ex.smokes) { this.group.remove(s.mesh); s.mesh.material.dispose(); }
@@ -464,6 +584,10 @@ export class VfxSystem {
         p.vx *= 0.5;
         p.vz *= 0.5;
       }
+      if (p.growRate) {
+        p.mesh.scale.addScalar(p.growRate * dt);
+        if (p.mesh.material) p.mesh.material.opacity = Math.max(0, (p.life / p.maxLife) * 0.42);
+      }
       if (p.spin) {
         p.mesh.rotation.x += dt * 16;
         p.mesh.rotation.z += dt * 12;
@@ -520,8 +644,7 @@ export class VfxSystem {
       fb.mesh.position.x += fb.vx * dt;
       fb.mesh.position.y += fb.vy * dt;
       fb.mesh.position.z += fb.vz * dt;
-      fb.mesh.rotation.x += dt * 3;
-      fb.mesh.rotation.y += dt * 2.5;
+      fb.mesh.lookAt(fb.mesh.position.x + fb.vx, fb.mesh.position.y + fb.vy, fb.mesh.position.z + fb.vz);
 
       // Fiery smoke & ember streak behind the sky meteor
       fb.trailTimer -= dt;
@@ -555,6 +678,7 @@ export class VfxSystem {
       // Ground/distant impact burst when fireball drops low
       if (fb.mesh.position.y <= 1.2 || fb.life <= 0) {
         const hitPos = fb.mesh.position.clone();
+        this.fireballMgr.release(fb.mesh);
         this.group.remove(fb.mesh);
         this.skyFireballs.splice(i, 1);
         if (hitPos.y <= 3.0) {

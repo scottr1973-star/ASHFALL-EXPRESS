@@ -56,6 +56,12 @@ export const STAGE_DEFS = [
       speaker: 'VANCE',
       text: '"There it is—the Ashfall Express! They\'re spooling up the engine. Clear the rail yard platform and leap onto that rear car before it pulls out!"',
     },
+    midVo: {
+      zTrigger: -68,
+      file: 'vo_bark_04_raider_f1_breach.mp3',
+      speaker: 'IRONJAW PLATFORM COMMAND',
+      text: '"He\'s pushing past the fuel tanks! Lock down the boarding ramp and keep him off the train!"',
+    },
     enemies: [
       { type: 'smg',   x: -6.4, z: -20 },
       { type: 'rifle', x:  5.8, z: -26 },
@@ -626,17 +632,78 @@ export class LevelBuilder {
     this._addBox(30, 8, 2, 0, 4, 11, this.matRuin, true);
     this._addBox(30, 8, 2, 0, 4, -138, this.matRuin, true);
 
-    // Armored Ashfall Express Train parked along right platform with rounded roof cowls!
-    for (let z = -34; z >= -126; z -= 16) {
-      this._addBox(4.4, 3.8, 14.8, 9.6, 1.9, z, this.matSteel, true);
+    // v4.0 PHOTOREALISTIC ARMORED ASHFALL EXPRESS TRAIN (Steel rails, wooden ties, bogie wheels,
+    // riveted armored carriages, glowing amber portholes, coupler bellows, cowcatcher plow & twin headlights!)
+    for (let rz = -134; rz <= 8; rz += 1.8) {
+      const tie = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.14, 0.36), this.matCharred);
+      tie.position.set(9.6, 0.07, rz);
+      this.group.add(tie);
+    }
+    for (const rx of [8.2, 11.0]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, 144), this.matRim);
+      rail.position.set(rx, 0.20, -63);
+      this.group.add(rail);
+    }
+
+    const wheelGeo = new THREE.CylinderGeometry(0.56, 0.56, 0.26, 20);
+    for (let idx = 0, z = -34; z >= -126; z -= 16, idx++) {
+      const isLoco = z <= -114;
+      // Heavy chassis underframe & bogie wheelsets
+      this._addBox(4.2, 0.55, 14.4, 9.6, 0.85, z, this.matDarkSteel, false);
+      for (const wz of [-5.2, -3.4, 3.4, 5.2]) {
+        for (const wx of [8.2, 11.0]) {
+          const w = new THREE.Mesh(wheelGeo, this.matRim);
+          w.rotation.z = Math.PI / 2;
+          w.position.set(wx, 0.56, z + wz);
+          this.group.add(w);
+        }
+      }
+      // Riveted armored car body
+      this._addBox(4.4, 3.25, 14.8, 9.6, 2.65, z, this.matSteel, true);
+      // Horizontal armor belt & hazard stripe trim
+      this._addBox(4.56, 0.28, 14.85, 9.6, 1.55, z, this.matDarkSteel, false);
+      this._addBox(4.52, 0.16, 14.82, 9.6, 3.85, z, this.matHazardStripe, false);
+      // Curved aerodynamic roof cowl + rooftop HVAC turbine vents
       const roofCowl = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 14.8, 18, 1, false, 0, Math.PI), this.matDarkSteel);
       roofCowl.rotation.z = Math.PI / 2;
       roofCowl.rotation.y = Math.PI / 2;
-      roofCowl.scale.set(1.0, 0.32, 1.0);
-      roofCowl.position.set(9.6, 3.8, z);
+      roofCowl.scale.set(1.0, 0.34, 1.0);
+      roofCowl.position.set(9.6, 4.25, z);
       this.group.add(roofCowl);
+      this._addCylinder(0.62, 0.68, 0.55, 9.6, 4.95, z - 3.2, this.matSteel, false, false, 14);
+      this._addCylinder(0.62, 0.68, 0.55, 9.6, 4.95, z + 3.2, this.matSteel, false, false, 14);
+
+      // Glowing armored carriage windows facing the platform
+      for (let wz = -5.0; wz <= 5.0; wz += 2.5) {
+        const winFrame = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.15, 1.45), this.matDarkSteel);
+        winFrame.position.set(7.36, 2.95, z + wz);
+        const winGlass = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.88, 1.18), this.matWinWarm);
+        winGlass.position.set(7.35, 2.95, z + wz);
+        this.group.add(winFrame, winGlass);
+      }
+
+      // Steel accordion coupler bellows between train cars
+      if (!isLoco) {
+        this._addBox(2.9, 2.6, 1.4, 9.6, 2.45, z - 8.0, this.matCharred, false);
+      } else {
+        // Lead Locomotive: Sloped Armored Cowcatcher Plow + Twin Blazing Headlights + Smokestack!
+        const plow = new THREE.Mesh(new THREE.ConeGeometry(2.4, 3.2, 4), this.matDarkSteel);
+        plow.rotation.x = -Math.PI / 2;
+        plow.rotation.z = Math.PI / 4;
+        plow.position.set(9.6, 1.45, z - 8.6);
+        this.group.add(plow);
+        for (const hx of [8.5, 10.7]) {
+          const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), new THREE.MeshBasicMaterial({ color: 0xfff4c8 }));
+          lamp.position.set(hx, 2.85, z - 7.5);
+          this.group.add(lamp);
+        }
+        const locoLight = new THREE.PointLight(0xffefc0, 14, 36, 1.4);
+        locoLight.position.set(9.6, 3.0, z - 9.2);
+        this.group.add(locoLight);
+        this._addCylinder(0.42, 0.52, 1.8, 9.6, 5.4, z - 4.2, this.matCharred, false, false, 14);
+      }
     }
-    this._addFirePlume(9.2, 3.8, -124, 2.6, 10);
+    this._addFirePlume(9.6, 5.8, -118, 2.8, 11);
 
     // Rounded horizontal industrial fuel tanks & Jersey barriers
     this._addCylinder(1.6, 1.6, 4.8, -7.2, 2.4, -22, this.matSteel, true, true, 22);
@@ -739,6 +806,35 @@ export class LevelBuilder {
     });
     this._addFuelBarrel(-1.8, -32);
     this._addFuelBarrel( 1.8, -56);
+
+    // v4.0 PHOTOREALISTIC LOCOMOTIVE CONTROL CAB & OVERDRIVE THROTTLE CONSOLE
+    this._addBox(5.6, 1.15, 1.8, 0, 0.58, -75.4, this.matDarkSteel, true);
+    const dashGlow = new THREE.Mesh(
+      new THREE.BoxGeometry(4.8, 0.45, 0.35),
+      new THREE.MeshBasicMaterial({ color: 0x38ff9c })
+    );
+    dashGlow.position.set(0, 1.28, -75.2);
+    dashGlow.rotation.x = -0.45;
+    this.group.add(dashGlow);
+    // Brass & crimson Overdrive Throttle Lever
+    const leverBase = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.25, 14), this.matRim);
+    leverBase.position.set(0, 1.25, -74.9);
+    const leverRod = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.72, 10), this.matRim);
+    leverRod.position.set(0, 1.56, -74.9);
+    leverRod.rotation.x = -0.35;
+    const leverKnob = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), this.matBarrelRed);
+    leverKnob.position.set(0, 1.88, -75.04);
+    this.group.add(leverBase, leverRod, leverKnob);
+    // Overhead arched cab ribs & warm industrial caged lamps
+    for (let cz = -6; cz >= -72; cz -= 11) {
+      const rib = new THREE.Mesh(new THREE.TorusGeometry(def.width * 0.5, 0.18, 8, 20, Math.PI), this.matDarkSteel);
+      rib.position.set(0, 3.1, cz);
+      this.group.add(rib);
+      const cabLight = new THREE.PointLight(0xff8c3a, 5.5, 18, 1.5);
+      cabLight.position.set(0, 3.8, cz);
+      this.group.add(cabLight);
+      this.flickerLights.push({ light: cabLight, base: 5.5, phase: cz });
+    }
 
     this._addFirePlume(-2.9, 0.4, -72, 2.3, 9);
     this._addFirePlume( 2.9, 0.4, -72, 2.3, 9);

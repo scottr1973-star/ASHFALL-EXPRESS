@@ -28,21 +28,47 @@ html, body, #host {
   background: radial-gradient(circle, rgba(0,0,0,0) 58%, rgba(16,6,3,0.62) 100%);
 }
 
-/* Studio-Rendered FPS Weapon Viewmodel */
+/* Studio-Rendered FPS Weapon Viewmodel — v4.0 CENTERED ALIGNMENT */
 #weaponStage { position: fixed; inset: 0; pointer-events: none; z-index: 8; overflow: hidden; }
 #weaponImg {
-  position: absolute; right: -2vw; bottom: -2vh;
-  width: min(54vw, 760px); height: auto;
-  transform-origin: 74% 86%;
-  filter: drop-shadow(0 18px 28px rgba(0,0,0,0.84)) contrast(1.06);
+  position: absolute; left: 50%; bottom: -4vh;
+  width: min(46vw, 620px); height: auto;
+  margin-left: calc(min(46vw, 620px) * -0.46);
+  transform-origin: 50% 88%;
+  filter: drop-shadow(0 18px 28px rgba(0,0,0,0.88)) contrast(1.08) saturate(1.06);
   will-change: transform;
 }
+/* Realistic jagged multi-spike incandescent muzzle flare positioned right at centered barrel tip */
 #muzzleFlash {
-  position: absolute; right: min(25vw, 355px); bottom: min(26vh, 240px);
-  width: 175px; height: 175px; border-radius: 50%;
-  background: radial-gradient(circle, #ffffff 0%, #fff2b2 22%, #ff7a18 52%, rgba(255,55,0,0) 74%);
-  mix-blend-mode: screen; opacity: 0; transform: scale(0.6);
-  transition: opacity 0.04s linear;
+  position: absolute; left: 50%; top: 53%;
+  width: 220px; height: 220px;
+  margin-left: -110px; margin-top: -110px;
+  background:
+    radial-gradient(ellipse 18% 54% at 50% 50%, rgba(255,255,245,0.98) 0%, rgba(255,195,70,0.75) 38%, rgba(255,70,0,0) 75%),
+    radial-gradient(ellipse 56% 16% at 50% 50%, rgba(255,255,230,0.95) 0%, rgba(255,155,35,0.72) 40%, rgba(255,55,0,0) 76%),
+    radial-gradient(circle at 50% 50%, rgba(255,255,255,1) 0%, rgba(255,220,120,0.9) 18%, rgba(255,115,24,0.55) 42%, rgba(255,40,0,0) 70%);
+  mix-blend-mode: screen; opacity: 0; transform: scale(0.5);
+  filter: blur(0.6px) brightness(1.25);
+  transition: opacity 0.03s linear;
+}
+/* Auto-Aim Lock-On Diamond */
+#lockRing {
+  position: absolute; left: 50%; top: 50%;
+  width: 54px; height: 54px; margin-left: -27px; margin-top: -27px;
+  border: 2px solid #ff9c2a; border-radius: 6px;
+  transform: rotate(45deg);
+  box-shadow: 0 0 14px rgba(255, 130, 36, 0.85), inset 0 0 8px rgba(255, 160, 50, 0.35);
+  animation: lockPulse 0.45s ease-in-out infinite alternate;
+}
+#lockRing span {
+  position: absolute; left: 50%; top: -18px;
+  transform: translateX(-50%) rotate(-45deg);
+  font-size: 8px; font-weight: 900; letter-spacing: 0.14em; color: #ffcf66;
+  text-shadow: 0 1px 4px #000;
+}
+@keyframes lockPulse {
+  from { transform: rotate(45deg) scale(0.92); opacity: 0.82; }
+  to   { transform: rotate(45deg) scale(1.06); opacity: 1.0; }
 }
 
 /* Crosshair */

@@ -82,9 +82,15 @@ export class EnemySystem {
       hpBg.add(hpBar);
       root.add(hpBg);
 
-      const flash = new THREE.PointLight(0xff9b38, 0, 12);
+      const flash = new THREE.PointLight(0xff9b38, 0, 14);
       flash.position.set(0.18, cfg.height * 0.65, 0.38);
       root.add(flash);
+      const flashSprite = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.42, 0.42),
+        new THREE.MeshBasicMaterial({ color: 0xffd26a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+      );
+      flashSprite.position.set(0.22, cfg.height * 0.64, 0.24);
+      root.add(flashSprite);
 
       this.group.add(root);
       this.enemies.push({
@@ -95,6 +101,15 @@ export class EnemySystem {
         mat,
         sh,
         flash,
+        flashSprite,
+        curScaleX: 1.0,
+        curScaleY: 1.0,
+        curPosY: cfg.height * 0.5,
+        targetScaleX: 1.0,
+        targetScaleY: 1.0,
+        targetPosY: cfg.height * 0.5,
+        leanTarget: 0,
+        curLean: 0,
         hpBg,
         hpBar,
         hp: cfg.hp,
@@ -137,16 +152,19 @@ export class EnemySystem {
   _setPose(e, pose) {
     if (pose === 'crouch' && !e.cfg.isBoss && e.type !== 'heavy') {
       e.mat.map = this.textures['./assets/sprites/enemy_crouch.png'];
-      e.mesh.scale.set(1.38, 0.72, 1);
-      e.mesh.position.y = e.cfg.height * 0.36;
+      e.targetScaleX = 1.32;
+      e.targetScaleY = 0.74;
+      e.targetPosY = e.cfg.height * 0.37;
     } else if (pose === 'sprint' && !e.cfg.isBoss && e.type !== 'heavy') {
       e.mat.map = this.textures['./assets/sprites/enemy_sprint.png'];
-      e.mesh.scale.set(1.18, 0.96, 1);
-      e.mesh.position.y = e.cfg.height * 0.48;
+      e.targetScaleX = 1.14;
+      e.targetScaleY = 0.97;
+      e.targetPosY = e.cfg.height * 0.485;
     } else {
       e.mat.map = this.textures[e.cfg.standTex];
-      e.mesh.scale.set(1.0, 1.0, 1);
-      e.mesh.position.y = e.cfg.height * 0.5;
+      e.targetScaleX = 1.0;
+      e.targetScaleY = 1.0;
+      e.targetPosY = e.cfg.height * 0.5;
     }
   }
 
@@ -189,7 +207,8 @@ export class EnemySystem {
     enemy.hp -= dmg;
     enemy.alerted = true;
     enemy.hitFlash = 0.16;
-    enemy.staggerTilt = (Math.random() < 0.5 ? -1 : 1) * (isHeadshot ? 0.34 : 0.22);
+    enemy.staggerTilt = (Math.random() < 0.5 ? -1 : 1) * (isHeadshot ? 0.36 : 0.22);
+    if (enemy.hp > 0 && Math.random() < 0.38) this.audio.playBark('hurt');
     enemy.mat.emissive.setHex(isHeadshot ? 0xff4411 : 0xaa1008);
     enemy.mat.emissiveIntensity = 0.9;
 
@@ -319,18 +338,36 @@ export class EnemySystem {
       const dx = playerPos.x - e.root.position.x;
       const dz = playerPos.z - e.root.position.z;
       const dist = Math.hypot(dx, dz);
-      e.root.rotation.y = Math.atan2(dx, dz);
+      // Smooth realistic turn interpolation instead of robotic instant snapping
+      const targetYaw = Math.atan2(dx, dz);
+      const yawDiff = Math.atan2(Math.sin(targetYaw - e.root.rotation.y), Math.cos(targetYaw - e.root.rotation.y));
+      e.root.rotation.y += yawDiff * Math.min(1, dt * 8.5);
+
+      // Smooth pose & crouch easing
+      const ease = Math.min(1, dt * 11.5);
+      e.curScaleX += (e.targetScaleX - e.curScaleX) * ease;
+      e.curScaleY += (e.targetScaleY - e.curScaleY) * ease;
+      e.curPosY += (e.targetPosY - e.curPosY) * ease;
+      e.mesh.scale.set(e.curScaleX, e.curScaleY, 1);
 
       if (e.hitFlash > 0) {
         e.hitFlash -= dt;
         if (e.hitFlash <= 0) e.mat.emissiveIntensity = 0;
       }
-      if (e.flash.intensity > 0) e.flash.intensity = Math.max(0, e.flash.intensity - dt * 38);
+      if (e.flash.intensity > 0) {
+        e.flash.intensity = Math.max(0, e.flash.intensity - dt * 42);
+        if (e.flashSprite) {
+          e.flashSprite.material.opacity = Math.min(0.95, e.flash.intensity / 8.5);
+          e.flashSprite.rotation.z += dt * 24;
+        }
+      } else if (e.flashSprite) {
+        e.flashSprite.material.opacity = 0;
+      }
+      e.leanTarget = 0;
       if (Math.abs(e.staggerTilt) > 0.002) {
-        e.staggerTilt *= Math.pow(0.02, dt);
-        e.mesh.rotation.z = e.staggerTilt;
+        e.staggerTilt *= Math.pow(0.015, dt);
       } else {
-        e.mesh.rotation.z = 0;
+        e.staggerTilt = 0;
       }
 
       // Tactical Grenade Awareness: scatter away from live grenades!
@@ -342,6 +379,7 @@ export class EnemySystem {
           if (gd < 6.5) {
             e.alerted = true;
             e.aiState = 'SCATTER';
+            this.audio.playBark('scatter');
             const nx = gd > 0.1 ? gdx / gd : 1;
             const nz = gd > 0.1 ? gdz / gd : -1;
             e.targetX = Math.max(-halfW, Math.min(halfW, e.root.position.x + nx * 6.0));
@@ -354,7 +392,7 @@ export class EnemySystem {
 
       if (!e.alerted && dist < e.cfg.range) {
         e.alerted = true;
-        this.audio.playBark('vo_bark_contact.mp3');
+        this.audio.playBark('contact');
         if (e.cfg.usesCover && this._pickCover(e, level)) {
           e.aiState = 'RUN_COVER';
           e.stateTimer = 3.2;
@@ -368,7 +406,8 @@ export class EnemySystem {
 
       if (!e.alerted) {
         this._setPose(e, 'stand');
-        e.mesh.position.y = e.cfg.height * 0.5 + Math.sin(time * 2.6 + e.homeX) * 0.02;
+        e.mesh.position.y = e.curPosY + Math.sin(time * 2.4 + e.homeX) * 0.018;
+        e.mesh.rotation.z = Math.sin(time * 1.4 + e.homeX) * 0.015;
         continue;
       }
 
@@ -382,8 +421,9 @@ export class EnemySystem {
         if (td > 0.4 && e.stateTimer > 0) {
           e.root.position.x = Math.max(-halfW, Math.min(halfW, e.root.position.x + (tx / td) * e.cfg.speed * 1.35 * dt));
           e.root.position.z += (tz / td) * e.cfg.speed * 1.1 * dt;
-          e.stridePhase += dt * 16.0;
-          e.mesh.position.y = e.cfg.height * 0.48 + Math.abs(Math.sin(e.stridePhase)) * 0.12;
+          e.stridePhase += dt * 14.5;
+          e.mesh.position.y = e.curPosY + Math.abs(Math.sin(e.stridePhase)) * 0.095;
+          e.leanTarget = Math.sin(e.stridePhase) * 0.065 + (tx > 0 ? -0.05 : 0.05);
         } else {
           e.aiState = 'PEEK_FIRE';
           e.burstLeft = e.cfg.burstCount;
@@ -398,16 +438,16 @@ export class EnemySystem {
         if (td > 0.35 && e.stateTimer > 0) {
           e.root.position.x += (tx / td) * e.cfg.speed * dt;
           e.root.position.z += (tz / td) * e.cfg.speed * dt;
-          e.stridePhase += dt * 13.5;
-          e.mesh.position.y = e.cfg.height * 0.48 + Math.abs(Math.sin(e.stridePhase)) * 0.11;
-          e.mesh.rotation.z = Math.sin(e.stridePhase) * 0.06;
+          e.stridePhase += dt * 12.2;
+          e.mesh.position.y = e.curPosY + Math.abs(Math.sin(e.stridePhase)) * 0.085;
+          e.leanTarget = Math.sin(e.stridePhase) * 0.055 + (tx > 0 ? -0.04 : 0.04);
         } else {
           e.aiState = 'CROUCH';
           e.stateTimer = 1.0 + Math.random() * 1.0;
         }
       } else if (e.aiState === 'CROUCH') {
         this._setPose(e, 'crouch');
-        e.mesh.position.y = e.cfg.height * 0.36 + Math.sin(time * 4.5 + e.homeX) * 0.015;
+        e.mesh.position.y = e.curPosY + Math.sin(time * 3.8 + e.homeX) * 0.012;
         if (e.stateTimer <= 0) {
           e.aiState = 'PEEK_FIRE';
           e.burstLeft = e.cfg.burstCount;
@@ -422,8 +462,9 @@ export class EnemySystem {
         if (td > 0.45 && e.stateTimer > 0) {
           e.root.position.x = Math.max(-halfW, Math.min(halfW, e.root.position.x + (tx / td) * e.cfg.speed * dt));
           e.root.position.z += (tz / td) * e.cfg.speed * 0.55 * dt;
-          e.stridePhase += dt * 13.0;
-          e.mesh.position.y = e.cfg.height * 0.48 + Math.abs(Math.sin(e.stridePhase)) * 0.10;
+          e.stridePhase += dt * 11.8;
+          e.mesh.position.y = e.curPosY + Math.abs(Math.sin(e.stridePhase)) * 0.08;
+          e.leanTarget = Math.sin(e.stridePhase) * 0.055 + (tx > 0 ? -0.04 : 0.04);
         } else {
           e.aiState = 'PEEK_FIRE';
           e.burstLeft = e.cfg.burstCount;
@@ -432,7 +473,7 @@ export class EnemySystem {
         }
       } else if (e.aiState === 'PEEK_FIRE') {
         this._setPose(e, 'stand');
-        e.mesh.position.y = e.cfg.height * 0.5 + Math.sin(time * 5.0 + e.homeX) * 0.025;
+        e.mesh.position.y = e.curPosY + Math.sin(time * 3.6 + e.homeX) * 0.016;
         const hasLOS = level.hasLineOfSight(e.root.position.x, e.root.position.z, playerPos.x, playerPos.z);
 
         e.shotTimer -= dt;
@@ -463,7 +504,7 @@ export class EnemySystem {
             e.aiState = 'CROUCH';
             e.stateTimer = 1.1 + Math.random() * 0.9;
           } else {
-            this.audio.playBark('vo_bark_flank.mp3');
+            this.audio.playBark(Math.random() < 0.72 ? 'flank' : 'taunt');
             e.aiState = 'FLANK';
             e.targetX = Math.max(-halfW, Math.min(halfW, e.homeX + (Math.random() * 2 - 1) * 3.8));
             e.targetZ = e.root.position.z + (dist > 15 ? 3.2 : -1.5);
@@ -471,6 +512,11 @@ export class EnemySystem {
           }
         }
       }
+
+      // Apply smooth interpolated lateral body lean + stagger recoil
+      e.curLean += (e.leanTarget - e.curLean) * Math.min(1, dt * 10);
+      e.mesh.rotation.z = e.curLean + e.staggerTilt;
+      e.sh.scale.setScalar(0.92 + (e.curScaleX - 1.0) * 0.35);
     }
   }
 }

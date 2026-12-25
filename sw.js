@@ -1,5 +1,5 @@
-// Ashfall Express — PWA Offline Service Worker (v3.0)
-const CACHE_NAME = 'ashfall-express-v3-0';
+// Ashfall Express — PWA Offline Service Worker (v4.0)
+const CACHE_NAME = 'ashfall-express-v4-0';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -10,6 +10,8 @@ const CORE_ASSETS = [
   './src/world/LevelBuilder.js',
   './src/engine/EnemySystem.js',
   './src/engine/VfxSystem.js',
+  './src/graphics/fireballFx.js',
+  './src/graphics/photoGradePass.js',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
   './assets/textures/sky_ashfall_volcano.jpg',

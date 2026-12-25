@@ -10,9 +10,9 @@ import { EnemySystem } from './engine/EnemySystem.js';
 import { VfxSystem } from './engine/VfxSystem.js';
 
 const WEAPONS = [
-  { name: '9MM TACTICAL',  img: './assets/sprites/viewmodel_pistol.png',  sfx: 'pistol',  dmg: 30, rpm: 370, pellets: 1, spread: 0.012, magSize: 15, mag: 15, reserve: 105, auto: false, recoil: 0.045, reloadSec: 1.10, sfxDur: 0.35 },
-  { name: '12-GA SHOTGUN', img: './assets/sprites/viewmodel_shotgun.png', sfx: 'shotgun', dmg: 22, rpm: 82,  pellets: 6, spread: 0.055, magSize: 8,  mag: 8,  reserve: 48,  auto: false, recoil: 0.125, reloadSec: 1.60, sfxDur: 0.95 },
-  { name: 'M4 CARBINE',    img: './assets/sprites/viewmodel_rifle.png',   sfx: 'rifle',   dmg: 25, rpm: 640, pellets: 1, spread: 0.016, magSize: 30, mag: 30, reserve: 210, auto: true,  recoil: 0.036, reloadSec: 1.40, sfxDur: 0.24 },
+  { name: '9MM TACTICAL',  img: './assets/sprites/viewmodel_pistol.png',  offsetY: 56,  sfx: 'pistol',  dmg: 30, rpm: 370, pellets: 1, spread: 0.012, magSize: 15, mag: 15, reserve: 105, auto: false, recoil: 0.045, reloadSec: 1.10, sfxDur: 0.35 },
+  { name: '12-GA SHOTGUN', img: './assets/sprites/viewmodel_shotgun.png', offsetY: 0, sfx: 'shotgun', dmg: 22, rpm: 82,  pellets: 6, spread: 0.055, magSize: 8,  mag: 8,  reserve: 48,  auto: false, recoil: 0.125, reloadSec: 1.60, sfxDur: 0.95 },
+  { name: 'M4 CARBINE',    img: './assets/sprites/viewmodel_rifle.png',   offsetY: 0,   sfx: 'rifle',   dmg: 25, rpm: 640, pellets: 1, spread: 0.016, magSize: 30, mag: 30, reserve: 210, auto: true,  recoil: 0.036, reloadSec: 1.40, sfxDur: 0.24 },
 ];
 
 // DOM Refs
@@ -865,7 +865,8 @@ function animate(now) {
     const bobX = Math.cos(state.bobPhase) * 8 * Math.min(1, len);
     const bobY = Math.abs(Math.sin(state.bobPhase)) * 10 * Math.min(1, len);
     const relDip = state.reloading ? 115 : 0;
-    weaponImg.style.transform = `translate3d(${bobX}px, ${bobY + state.recoilKick * 120 + relDip}px, 0) rotate(${state.recoilKick * 24}deg)`;
+    const wOffY = WEAPONS[state.weaponIdx].offsetY || 0;
+    weaponImg.style.transform = `translate3d(${bobX}px, ${bobY + wOffY + state.recoilKick * 110 + relDip}px, 0) rotate(${-1.2 + state.recoilKick * 12}deg)`;
 
     playerMuzzleLight.position.copy(camera.position);
     if (playerMuzzleLight.intensity > 0) playerMuzzleLight.intensity = Math.max(0, playerMuzzleLight.intensity - dt * 78);

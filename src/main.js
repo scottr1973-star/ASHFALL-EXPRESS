@@ -210,17 +210,9 @@ function updateAutoAim(dt) {
   }
 
   if (best) {
+    // v4.5 RE4-style Bullet Magnetism: NEVER lock or hijack camera/movement!
+    // Keeps look & strafing 100% free while magnetizing shots to the target inside the forgiving aim cone.
     state.lockedEnemy = best;
-    const desiredYaw = Math.atan2(-best.tx, -best.tz);
-    const horizDist = Math.hypot(best.tx, best.tz);
-    const desiredPitch = Math.atan2(best.ty, Math.max(0.1, horizDist));
-
-    const yawErr = Math.atan2(Math.sin(desiredYaw - state.yaw), Math.cos(desiredYaw - state.yaw));
-    const pitchErr = desiredPitch - state.pitch;
-    // Strong, effortless magnetic lock-on pull (no fidgeting!)
-    const pull = Math.min(1, dt * 11.5);
-    state.yaw += yawErr * pull;
-    state.pitch = Math.max(-1.18, Math.min(1.18, state.pitch + pitchErr * pull));
     if (lockRing) lockRing.classList.remove('hidden');
   } else {
     state.lockedEnemy = null;
@@ -460,7 +452,7 @@ function fireWeapon() {
     const spreadScale = (state.autoAim && state.lockedEnemy) ? 0.35 : 1.0;
     const sx = (Math.random() - 0.5) * w.spread * spreadScale;
     const sy = (Math.random() - 0.5) * w.spread * spreadScale;
-    if (state.autoAim && state.lockedEnemy && p === 0) {
+    if (state.autoAim && state.lockedEnemy && p < 3) {
       // Exact lock-on center shot onto locked hostile!
       const tgt = new THREE.Vector3(
         state.lockedEnemy.e.root.position.x,

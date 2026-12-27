@@ -255,67 +255,150 @@ export class VfxSystem {
   }
 
   // --- VOLUMETRIC FIREBALL EXPLOSION ---
+
+  _makeFireSpriteTex() {
+    if (this._fireSpriteTex) return this._fireSpriteTex;
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const g = c.getContext('2d');
+    g.clearRect(0, 0, 256, 256);
+
+    // Draw jagged, upward-licking multi-tongue real fire flames (ZERO circular glow ball!)
+    const drawTongue = (bx, by, w, h, lean, cTop, cMid, cBot) => {
+      g.save();
+      const gr = g.createLinearGradient(bx, by, bx + lean, by - h);
+      gr.addColorStop(0.0, cBot);
+      gr.addColorStop(0.45, cMid);
+      gr.addColorStop(0.85, cTop);
+      gr.addColorStop(1.0, 'rgba(180,20,0,0.0)');
+      g.fillStyle = gr;
+      g.beginPath();
+      g.moveTo(bx - w * 0.5, by);
+      g.bezierCurveTo(bx - w * 0.65, by - h * 0.32, bx - w * 0.25 + lean * 0.5, by - h * 0.72, bx + lean, by - h);
+      g.bezierCurveTo(bx + w * 0.28 + lean * 0.55, by - h * 0.68, bx + w * 0.65, by - h * 0.28, bx + w * 0.5, by);
+      g.quadraticCurveTo(bx, by + w * 0.24, bx - w * 0.5, by);
+      g.closePath();
+      g.fill();
+      g.restore();
+    };
+
+    // Outer deep crimson-orange roaring licks
+    drawTongue(128, 224, 118, 208, -12, 'rgba(220,38,4,0.75)', 'rgba(255,86,8,0.88)', 'rgba(255,145,20,0.65)');
+    drawTongue(88,  218, 76,  168, -28, 'rgba(210,32,4,0.70)', 'rgba(255,78,6,0.84)', 'rgba(255,130,18,0.55)');
+    drawTongue(168, 218, 76,  162,  26, 'rgba(210,32,4,0.70)', 'rgba(255,78,6,0.84)', 'rgba(255,130,18,0.55)');
+    drawTongue(64,  212, 48,  118, -36, 'rgba(195,28,2,0.58)', 'rgba(245,70,6,0.72)', 'rgba(255,110,12,0.40)');
+    drawTongue(192, 212, 48,  114,  34, 'rgba(195,28,2,0.58)', 'rgba(245,70,6,0.72)', 'rgba(255,110,12,0.40)');
+
+    // Inner incandescent gold & white-hot flame heart
+    g.globalCompositeOperation = 'lighter';
+    drawTongue(128, 218, 72, 152,   6, 'rgba(255,155,22,0.78)', 'rgba(255,222,88,0.92)', 'rgba(255,252,220,0.96)');
+    drawTongue(104, 212, 46, 118, -14, 'rgba(255,140,18,0.68)', 'rgba(255,208,68,0.85)', 'rgba(255,248,195,0.88)');
+    drawTongue(150, 212, 46, 112,  16, 'rgba(255,140,18,0.68)', 'rgba(255,208,68,0.85)', 'rgba(255,248,195,0.88)');
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    this._fireSpriteTex = tex;
+    return tex;
+  }
+
+  _makeSmokeSpriteTex() {
+    if (this._smokeSpriteTex) return this._smokeSpriteTex;
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const g = c.getContext('2d');
+    g.clearRect(0, 0, 256, 256);
+    const puffs = [
+      { x: 128, y: 132, r: 78, a: 0.72 },
+      { x: 96,  y: 112, r: 58, a: 0.58 },
+      { x: 162, y: 118, r: 60, a: 0.56 },
+      { x: 124, y: 88,  r: 54, a: 0.52 },
+      { x: 108, y: 158, r: 52, a: 0.50 },
+      { x: 154, y: 156, r: 50, a: 0.48 },
+    ];
+    for (const pf of puffs) {
+      const gr = g.createRadialGradient(pf.x, pf.y, 8, pf.x, pf.y, pf.r);
+      gr.addColorStop(0.0, `rgba(28,22,20,${pf.a})`);
+      gr.addColorStop(0.55, `rgba(42,32,28,${pf.a * 0.65})`);
+      gr.addColorStop(1.0, 'rgba(20,14,12,0.0)');
+      g.fillStyle = gr;
+      g.beginPath(); g.arc(pf.x, pf.y, pf.r, 0, Math.PI * 2); g.fill();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    this._smokeSpriteTex = tex;
+    return tex;
+  }
+
   spawnExplosion(pos, radius = 6.5, intensity = 1.0, onCameraShake = null) {
     const center = pos.clone();
     if (this.audio) this.audio.playSfx('explosion', Math.min(1.0, 0.85 * intensity), 0.08);
     if (onCameraShake) onCameraShake(Math.min(0.45, 0.24 * intensity));
 
-    // 1. Dragon Fighter GLSL Volumetric Turbulent Fireball Core!
-    const core = this.fireballMgr.createFireball('breath', 'european', 0xff5a12);
+    // 1. ZERO glowing ball spheres! Pure placeholder group so real fire plumes own the silhouette
+    const core = new THREE.Group();
     core.position.copy(center);
-    core.scale.setScalar(0.85 * intensity);
+    core.visible = false;
     this.group.add(core);
 
-    // 2. Layered rolling volumetric flame lobes
+    const fireTex = this._makeFireSpriteTex();
+    const smokeTex = this._makeSmokeSpriteTex();
+
+    // 2. v5.0: 26 Turbulent Licking Billowing Flame-Tongue Sprites (ZERO spheres!)
     const lobes = [];
-    const flameColors = [0xffae22, 0xff6210, 0xff3b08, 0xffd25a, 0xd9260a];
-    const lobeCount = Math.round(12 * Math.max(0.8, intensity));
+    const flameColors = [0xfff2b0, 0xffb830, 0xff6a14, 0xff3c06, 0xd82004];
+    const lobeCount = Math.round(24 * Math.max(0.85, intensity));
     for (let i = 0; i < lobeCount; i++) {
-      const mat = new THREE.MeshBasicMaterial({
+      const mat = new THREE.SpriteMaterial({
+        map: fireTex,
         color: flameColors[i % flameColors.length],
         transparent: true,
-        opacity: 0.92,
+        opacity: 0.96,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
+        rotation: (Math.random() - 0.5) * 0.52,
       });
-      const m = new THREE.Mesh(this.geoSphereLow, mat);
-      const ang = (i / lobeCount) * Math.PI * 2 + Math.random() * 0.4;
-      const elev = (Math.random() - 0.15) * 1.1;
-      const spd = (2.2 + Math.random() * 4.2) * intensity;
-      m.position.copy(center).add(new THREE.Vector3(Math.cos(ang) * 0.3, Math.max(0.1, Math.random() * 0.4), Math.sin(ang) * 0.3));
-      m.scale.setScalar((0.55 + Math.random() * 0.65) * intensity);
-      this.group.add(m);
+      const sp = new THREE.Sprite(mat);
+      const ang = (i / lobeCount) * Math.PI * 2 + Math.random() * 0.45;
+      const spd = (1.8 + Math.random() * 4.6) * intensity;
+      sp.position.copy(center).add(new THREE.Vector3(Math.cos(ang) * 0.65, 0.35 + Math.random() * 0.85, Math.sin(ang) * 0.65));
+      const baseSc = (2.1 + Math.random() * 2.1) * intensity;
+      sp.scale.set(baseSc, baseSc * (1.65 + Math.random() * 0.65), 1);
+      this.group.add(sp);
       lobes.push({
-        mesh: m,
+        mesh: sp,
         vx: Math.cos(ang) * spd,
-        vy: Math.max(1.2, elev * spd + 2.8 * intensity),
+        vy: 3.6 + Math.random() * 5.6 * intensity,
         vz: Math.sin(ang) * spd,
-        grow: (2.2 + Math.random() * 2.0) * intensity,
+        grow: (3.6 + Math.random() * 2.8) * intensity,
+        rotSpd: (Math.random() - 0.5) * 0.75,
+        delay: (i % 5) * 0.035,
       });
     }
 
-    // 3. Rising dark volcanic smoke plumes
+    // 3. v5.0: 18 Billowing Rising Soot & Mushroom Smoke Cloud Sprites (ZERO spheres!)
     const smokes = [];
-    for (let i = 0; i < 10; i++) {
-      const mat = new THREE.MeshStandardMaterial({
-        color: i % 2 === 0 ? 0x1a1513 : 0x2b221e,
-        roughness: 1.0,
-        metalness: 0.0,
+    for (let i = 0; i < 18; i++) {
+      const mat = new THREE.SpriteMaterial({
+        map: smokeTex,
+        color: i % 3 === 0 ? 0x3b2820 : 0x1d1816,
         transparent: true,
-        opacity: 0.78,
+        opacity: 0.84,
         depthWrite: false,
+        rotation: Math.random() * Math.PI * 2,
       });
-      const m = new THREE.Mesh(this.geoSphereLow, mat);
+      const sp = new THREE.Sprite(mat);
       const ang = Math.random() * Math.PI * 2;
-      m.position.copy(center).add(new THREE.Vector3(Math.cos(ang) * 0.6, 0.4 + Math.random() * 0.8, Math.sin(ang) * 0.6));
-      m.scale.setScalar((0.7 + Math.random() * 0.6) * intensity);
-      this.group.add(m);
+      sp.position.copy(center).add(new THREE.Vector3(Math.cos(ang) * 0.9, 0.6 + Math.random() * 1.1, Math.sin(ang) * 0.9));
+      const sc = (2.2 + Math.random() * 1.8) * intensity;
+      sp.scale.set(sc, sc, 1);
+      this.group.add(sp);
       smokes.push({
-        mesh: m,
-        vx: Math.cos(ang) * (1.2 + Math.random() * 1.8),
-        vy: 2.6 + Math.random() * 2.8,
-        vz: Math.sin(ang) * (1.2 + Math.random() * 1.8),
-        grow: 1.8 + Math.random() * 1.4,
+        mesh: sp,
+        vx: Math.cos(ang) * (1.1 + Math.random() * 2.1),
+        vy: 3.0 + Math.random() * 3.6,
+        vz: Math.sin(ang) * (1.1 + Math.random() * 2.1),
+        grow: 2.8 + Math.random() * 2.0,
+        rotSpd: (Math.random() - 0.5) * 1.4,
       });
     }
 
@@ -554,27 +637,33 @@ export class VfxSystem {
       // Dragon Fighter GLSL fireball core expands furiously & fades
       if (ex.core.visible) {
         const ct = Math.min(1, ex.age / 0.65);
-        ex.core.scale.setScalar((0.9 + Math.sin(ct * Math.PI) * 2.4) * ex.intensity);
+        ex.core.scale.setScalar((0.55 + Math.sin(ct * Math.PI) * 1.35) * ex.intensity);
         if (ct >= 1) ex.core.visible = false;
       }
 
-      // Rolling flame lobes expand & fade over ~1.1s
-      const ft = Math.min(1, ex.age / 1.15);
+      // Turbulent billowing flame tongues rise, curl, stretch upward & cool from gold -> deep red
+      const ft = Math.min(1, ex.age / 1.35);
       for (const l of ex.lobes) {
-        l.mesh.position.x += l.vx * dt * (1 - ft * 0.7);
-        l.mesh.position.y += l.vy * dt * (1 - ft * 0.5);
-        l.mesh.position.z += l.vz * dt * (1 - ft * 0.7);
-        l.mesh.scale.addScalar(l.grow * dt * (1 - ft * 0.6));
-        l.mesh.material.opacity = Math.max(0, (1 - ft) * 0.92);
+        const ageL = Math.max(0, ex.age - (l.delay || 0));
+        const fl = Math.min(1, ageL / 1.25);
+        l.mesh.position.x += l.vx * dt * (1 - fl * 0.78);
+        l.mesh.position.y += l.vy * dt * (1 - fl * 0.35);
+        l.mesh.position.z += l.vz * dt * (1 - fl * 0.78);
+        l.mesh.scale.x += l.grow * dt * (1 - fl * 0.62);
+        l.mesh.scale.y += l.grow * 1.28 * dt * (1 - fl * 0.50);
+        if (l.mesh.material.rotation !== undefined) l.mesh.material.rotation += (l.rotSpd || 1.2) * dt;
+        l.mesh.material.opacity = Math.max(0, Math.pow(1 - fl, 1.35) * 0.96);
       }
 
-      // Dark smoke plumes rise & linger
+      // Billowing soot smoke clouds rise into a curling column
       for (const s of ex.smokes) {
-        s.mesh.position.x += s.vx * dt * (1 - t * 0.5);
-        s.mesh.position.y += s.vy * dt;
-        s.mesh.position.z += s.vz * dt * (1 - t * 0.5);
-        s.mesh.scale.addScalar(s.grow * dt * (1 - t * 0.4));
-        s.mesh.material.opacity = Math.max(0, (1 - t) * 0.72);
+        s.mesh.position.x += s.vx * dt * (1 - t * 0.6);
+        s.mesh.position.y += s.vy * dt * (1 - t * 0.25);
+        s.mesh.position.z += s.vz * dt * (1 - t * 0.6);
+        s.mesh.scale.x += s.grow * dt * (1 - t * 0.35);
+        s.mesh.scale.y += s.grow * dt * (1 - t * 0.35);
+        if (s.mesh.material.rotation !== undefined) s.mesh.material.rotation += (s.rotSpd || 0.6) * dt;
+        s.mesh.material.opacity = Math.max(0, Math.sin(Math.min(1, t * 3.5) * Math.PI * 0.5) * (1 - t) * 0.80);
       }
 
       // Ground shockwave ring
@@ -733,17 +822,20 @@ export class VfxSystem {
       fb.trailTimer -= dt;
       if (fb.trailTimer <= 0) {
         fb.trailTimer = 0.055;
-        const tMesh = new THREE.Mesh(
-          this.geoSphereLow,
-          new THREE.MeshBasicMaterial({
-            color: Math.random() < 0.55 ? 0xff6e18 : 0x3a261e,
+        const isFlame = Math.random() < 0.58;
+        const tMesh = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: isFlame ? this._makeFireSpriteTex() : this._makeSmokeSpriteTex(),
+            color: isFlame ? 0xff7a1e : 0x2c201c,
             transparent: true,
-            opacity: 0.72,
+            opacity: isFlame ? 0.85 : 0.65,
+            blending: isFlame ? THREE.AdditiveBlending : THREE.NormalBlending,
             depthWrite: false,
           })
         );
         tMesh.position.copy(fb.mesh.position);
-        tMesh.scale.setScalar(fb.size * (0.65 + Math.random() * 0.45));
+        const s = fb.size * (1.5 + Math.random() * 1.1);
+        tMesh.scale.set(s, s * (isFlame ? 1.45 : 1.0), 1);
         this.group.add(tMesh);
         this.particles.push({
           mesh: tMesh,

@@ -4,12 +4,12 @@ import * as THREE from 'three';
 export const STAGE_DEFS = [
   {
     id: 0,
-    shortTag: '01 • Ash Streets',
-    tag: 'STAGE 1/4 • ASH STREETS',
-    objective: 'FIGHT THROUGH DOWNTOWN TO CALDERA RAIL YARD',
+    shortTag: '01 • Ash District',
+    tag: 'STAGE 1/4 • ASH FALL OPEN DISTRICT',
+    objective: 'BREACH BUILDINGS, FLANK ALLEYS & REACH THE RAIL YARD',
     onTrain: false,
     length: 158,
-    width: 24,
+    width: 88,
     spawn: [0, 1.75, 5],
     goalZ: -146,
     goalX: 0,
@@ -38,6 +38,12 @@ export const STAGE_DEFS = [
       { type: 'heavy', x: -1.5, z: -128 },
       { type: 'rifle', x:  5.0, z: -136 },
       { type: 'smg',   x: -4.8, z: -138 },
+      { type: 'smg',   x: -31.0, z: -34 },
+      { type: 'rifle', x:  31.0, z: -48 },
+      { type: 'smg',   x: -20.5, z: -66 },
+      { type: 'rifle', x:  32.0, z: -78 },
+      { type: 'heavy', x: -31.5, z: -106 },
+      { type: 'smg',   x:  21.0, z: -92 },
     ],
   },
   {
@@ -637,81 +643,250 @@ export class LevelBuilder {
     this.group.add(beaconLight);
   }
 
+  _makeUpperFacadeMat() {
+    if (this._matUpperFacade) return this._matUpperFacade;
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 256;
+    const g = c.getContext('2d');
+    // Dark weathered concrete + horizontal steel cornice ledges
+    g.fillStyle = '#252120';
+    g.fillRect(0, 0, 512, 256);
+    for (let i = 0; i < 1200; i++) {
+      const v = 24 + Math.floor(Math.random() * 24);
+      g.fillStyle = `rgba(${v},${v - 2},${v - 4},0.35)`;
+      g.fillRect(Math.random() * 512, Math.random() * 256, 6 + Math.random() * 14, 3 + Math.random() * 6);
+    }
+    // Roof parapet trim & mid-floor steel band
+    g.fillStyle = '#171414';
+    g.fillRect(0, 0, 512, 22);
+    g.fillRect(0, 232, 512, 24);
+    g.fillStyle = '#3d3531';
+    g.fillRect(0, 22, 512, 6);
+    // 5 Upper-story urban windows (some shattered dark, some softly amber-lit)
+    for (let i = 0; i < 5; i++) {
+      const wx = 34 + i * 96;
+      const wy = 62;
+      g.fillStyle = '#121010';
+      g.fillRect(wx - 4, wy - 4, 64, 128);
+      if (i === 1 || i === 3) {
+        const wg = g.createLinearGradient(wx, wy, wx, wy + 120);
+        wg.addColorStop(0, '#6a4426');
+        wg.addColorStop(0.55, '#a86c34');
+        wg.addColorStop(1, '#362113');
+        g.fillStyle = wg;
+      } else {
+        g.fillStyle = '#181c24';
+      }
+      g.fillRect(wx, wy, 56, 120);
+      g.fillStyle = '#141212';
+      g.fillRect(wx + 26, wy, 4, 120);
+      g.fillRect(wx, wy + 56, 56, 4);
+      g.fillStyle = '#4c423d';
+      g.fillRect(wx - 6, wy + 122, 68, 8);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    this._matUpperFacade = new THREE.MeshStandardMaterial({
+      map: tex,
+      roughness: 0.78,
+      metalness: 0.16,
+    });
+    return this._matUpperFacade;
+  }
+
+  _makeNeonSignTex(label, accentHex = '#ff9436') {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = '#120d0c'; g.fillRect(0, 0, 512, 128);
+    g.strokeStyle = accentHex; g.lineWidth = 8; g.strokeRect(8, 8, 496, 112);
+    g.fillStyle = accentHex;
+    g.font = '900 42px "Segoe UI", system-ui, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.shadowColor = accentHex; g.shadowBlur = 16;
+    g.fillText(label, 256, 66, 456);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  _addEnterableBuilding(cx, cz, w, d, h, label, accentHex, lootA = 'medkit', lootB = 'ammo') {
+    const wallT = 0.65;
+    const doorW = 3.4;
+    const doorH = 3.1;
+    const hw = w / 2, hd = d / 2;
+    const segZ = (d - doorW) / 2;
+
+    // Interior concrete/tiled floor & lit ceiling
+    const fl = new THREE.Mesh(
+      new THREE.PlaneGeometry(w - 0.3, d - 0.3),
+      new THREE.MeshStandardMaterial({ color: 0x3b3532, roughness: 0.72, metalness: 0.12 })
+    );
+    fl.rotation.x = -Math.PI / 2;
+    fl.position.set(cx, 0.06, cz);
+    this.group.add(fl);
+    this._addBox(w + 0.4, 0.55, d + 0.4, cx, h + 0.25, cz, this.matRuin, false);
+
+    // Upper facade parapet / 2nd-story silhouette for skyline depth
+    this._addBox(w, 4.4, d, cx, h + 2.5, cz, this._makeUpperFacadeMat(), false);
+
+    // North & South solid end-walls (with collision!)
+    this._addBox(w, h, wallT, cx, h / 2, cz - hd, this.matRuin, true);
+    this._addBox(w, h, wallT, cx, h / 2, cz + hd, this.matRuin, true);
+
+    // West & East walls — BOTH have wide open walk-through doorways (street <-> interior <-> back alley!)
+    for (const side of [-1, 1]) {
+      const wx = cx + side * hw;
+      this._addBox(wallT, h, segZ, wx, h / 2, cz - (doorW / 2 + segZ / 2), this.matRuin, true);
+      this._addBox(wallT, h, segZ, wx, h / 2, cz + (doorW / 2 + segZ / 2), this.matRuin, true);
+      // Lintel beam above open doorway
+      this._addBox(wallT + 0.18, h - doorH, doorW + 0.2, wx, doorH + (h - doorH) / 2, cz, this.matSteel, false);
+    }
+
+    // Glowing Street-Facing Neon / Industrial Sign above the entrance
+    const faceDir = cx < 0 ? 1 : -1;
+    const signMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(5.2, 1.25),
+      new THREE.MeshBasicMaterial({ map: this._makeNeonSignTex(label, accentHex), side: THREE.DoubleSide })
+    );
+    signMesh.position.set(cx + faceDir * (hw + 0.45), doorH + 0.95, cz);
+    signMesh.rotation.y = faceDir > 0 ? Math.PI / 2 : -Math.PI / 2;
+    this.group.add(signMesh);
+
+    // Warm Interior Overhead Worklight
+    const intLight = new THREE.PointLight(new THREE.Color(accentHex).getHex(), 7.5, 16, 1.5);
+    intLight.position.set(cx, h - 0.65, cz);
+    this.group.add(intLight);
+    this.flickerLights.push({ light: intLight, base: 7.5, phase: Math.abs(cx + cz) });
+
+    // Interior Tactical Props (reception/workbench counter + metal shelves + crate cover)
+    this._addBox(2.2, 1.05, 4.4, cx, 0.52, cz - 2.6, this.matSteel, true, true);
+    this._addBox(1.2, 2.2, 3.2, cx - faceDir * (hw - 1.2), 1.1, cz + 2.8, this.matDarkSteel, true);
+
+    // Interior Pickups!
+    if (lootA) this._addPickup(lootA, cx + faceDir * 1.4, cz - 0.6);
+    if (lootB) this._addPickup(lootB, cx - faceDir * 1.6, cz + 1.4);
+  }
+
   _buildAshStreets(def) {
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(32, def.length + 26), this.matAsphalt);
+    // v5.0 EXPANSIVE 110m x 184m NON-LINEAR OPEN URBAN DISTRICT (Main Ave + 3 Cross-Streets + 2 Flanking Alleys + 6 Enterable Buildings!)
+    this.matAsphalt.roughness = 0.56;
+    this.matAsphalt.metalness = 0.14;
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(116, def.length + 34), this.matAsphalt);
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(0, 0, -def.length / 2 + 10);
     this.group.add(floor);
 
-    // Raised sidewalks along both sides of the expansive avenue
-    this._addBox(3.4, 0.26, def.length + 24, -10.8, 0.13, -def.length / 2 + 10, this.matConcreteLight, false);
-    this._addBox(3.4, 0.26, def.length + 24,  10.8, 0.13, -def.length / 2 + 10, this.matConcreteLight, false);
-
-    // Multi-block volcanic-siege downtown buildings with balconies, lit windows & vents
-    for (let z = 6; z > -def.length; z -= 15) {
-      const hL = 11 + ((Math.abs(z) * 7) % 10);
-      const hR = 12 + ((Math.abs(z) * 13) % 9);
-      this._addCityBuilding(-15.5, z, 7.2, hL, 14.0,  1);
-      this._addCityBuilding( 15.5, z, 7.2, hR, 14.0, -1);
+    // Crisp painted avenue lane stripes & 3 cross-street intersections (Z = -34, -78, -118)
+    const stripeMat = new THREE.MeshBasicMaterial({ color: 0xdcb448, transparent: true, opacity: 0.62 });
+    for (let sz = 4; sz > -146; sz -= 8) {
+      const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 3.6), stripeMat);
+      dash.rotation.x = -Math.PI / 2;
+      dash.position.set(0, 0.025, sz);
+      this.group.add(dash);
+    }
+    const crossMat = new THREE.MeshBasicMaterial({ color: 0xd8d8d0, transparent: true, opacity: 0.36 });
+    for (const cz of [-34, -78, -118]) {
+      for (let cx = -8; cx <= 8; cx += 2.2) {
+        const bar = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 3.4), crossMat);
+        bar.rotation.x = -Math.PI / 2;
+        bar.position.set(cx, 0.028, cz);
+        this.group.add(bar);
+      }
     }
 
-    // Streetlamps lining the avenue
-    for (let z = -12; z > -140; z -= 26) {
-      this._addStreetLamp(-9.6, z,  1);
-      this._addStreetLamp( 9.6, z - 12, -1);
+    // 6 REAL WALK-IN ENTERABLE 3D BUILDINGS (3 West Block, 3 East Block)
+    // Open doorways on BOTH Main Ave and Parallel Back Alleys so you can breach & flank!
+    this._addEnterableBuilding(-20.5,  -20, 12.0, 15.0, 5.2, 'MERCY CLINIC',     '#46f0a8', 'medkit',  'ammo');
+    this._addEnterableBuilding( 20.5,  -20, 12.0, 15.0, 5.2, 'IRONWORKS SUPPLY', '#ff9b38', 'grenade', 'ammo');
+    this._addEnterableBuilding(-20.5,  -56, 12.0, 16.0, 5.2, 'ASHFALL DINER',    '#ff5c48', 'medkit',  'grenade');
+    this._addEnterableBuilding( 20.5,  -56, 12.0, 16.0, 5.2, 'TRANSIT PRECINCT', '#52b8ff', 'ammo',    'grenade');
+    this._addEnterableBuilding(-20.5,  -98, 12.0, 16.0, 5.4, 'CINDER GARAGE',    '#ffaa30', 'ammo',    'medkit');
+    this._addEnterableBuilding( 20.5,  -98, 12.0, 16.0, 5.4, 'RAIL DISPATCH',    '#62f2b4', 'medkit',  'grenade');
+
+    // Outer Skyline City Towers lining the far edges of the West & East Flanking Alleys (X = ±48)
+    for (let z = 6; z > -def.length; z -= 18) {
+      const hL = 15 + ((Math.abs(z) * 7) % 12);
+      const hR = 16 + ((Math.abs(z) * 13) % 11);
+      this._addCityBuilding(-49.0, z, 9.0, hL, 16.0,  1);
+      this._addCityBuilding( 49.0, z, 9.0, hR, 16.0, -1);
     }
-    // Inter-swapped photorealistic trees lining Ash Streets courtyards
+
+    // Streetlamps at Cross-Street Corners & Flanking Back-Alleys (unobstructed neon signs!)
+    for (const z of [-31, -72, -112]) {
+      this._addStreetLamp(-11.4, z,  1);
+      this._addStreetLamp( 11.4, z - 8, -1);
+      this._addStreetLamp(-37.5, z - 4, 1);
+      this._addStreetLamp( 37.5, z - 10, -1);
+    }
+
+    // Photorealistic trees lining intersections & courtyards
     const treeSpecies = ['tree_oak_real.png', 'tree_birch_real.png', 'tree_willow_real.png'];
-    for (let tz = -14; tz >= -112; tz -= 22) {
-      this._addFoliageTree(treeSpecies[Math.abs(tz) % 3], -11.6, tz, 9.2);
-      this._addFoliageTree(treeSpecies[(Math.abs(tz) + 1) % 3], 11.6, tz - 10, 8.8);
+    for (const [tx, tz, idx] of [[-12, -36, 0], [12, -36, 1], [-12, -78, 2], [12, -78, 0], [-12, -118, 1], [12, -118, 2]]) {
+      this._addFoliageTree(treeSpecies[idx], tx, tz, 9.2);
     }
 
-    // Rear wall & Arched Armored Rail Yard Entrance Gate at Z = -150
-    this._addBox(30, 9, 2, 0, 4.5, 11, this.matRuin, true);
+    // Perimeter Rear Wall & Arched Armored Rail Yard Entrance Gate at Z = -150
+    this._addBox(102, 9, 2, 0, 4.5, 12, this.matRuin, true);
     this._addCylinder(1.1, 1.3, 8.5, -6.2, 4.25, -150, this.matSteel, true, false, 20);
     this._addCylinder(1.1, 1.3, 8.5,  6.2, 4.25, -150, this.matSteel, true, false, 20);
-    this._addBox(8.5, 7.5, 2.4, -11.2, 3.75, -150, this.matSteel, true);
-    this._addBox(8.5, 7.5, 2.4,  11.2, 3.75, -150, this.matSteel, true);
+    this._addBox(42, 7.5, 2.4, -28.0, 3.75, -150, this.matSteel, true);
+    this._addBox(42, 7.5, 2.4,  28.0, 3.75, -150, this.matSteel, true);
     const arch = new THREE.Mesh(new THREE.TorusGeometry(6.2, 0.95, 14, 28, Math.PI), this.matSteel);
     arch.position.set(0, 7.2, -150);
     this.group.add(arch);
 
-    // Detailed 3D Rounded Abandoned & Shootable/Explodable Vehicles
-    this._addRoundedVehicle(-4.6, -18, 0.24, 0, true);
-    this._addRoundedVehicle( 4.8, -36, -0.28, 1, false);
-    this._addRoundedVehicle(-5.2, -62, 0.16, 2, true);
-    this._addRoundedVehicle( 4.4, -88, -0.20, 3, false);
-    this._addRoundedVehicle(-4.2, -114, 0.30, 1, true);
-    this._addRoundedVehicle( 4.6, -132, -0.18, 0, false);
+    // Explodable Vehicles on Main Ave, Cross-Streets & Flanking Alleys!
+    this._addRoundedVehicle(-4.6,  -18,  0.24, 0, true);
+    this._addRoundedVehicle( 4.8,  -36, -0.28, 1, false);
+    this._addRoundedVehicle(-32.0, -35,  1.45, 2, true);
+    this._addRoundedVehicle( 32.0, -76, -1.52, 3, true);
+    this._addRoundedVehicle(-5.2,  -62,  0.16, 2, true);
+    this._addRoundedVehicle( 4.4,  -88, -0.20, 3, false);
+    this._addRoundedVehicle(-31.5, -116, 0.42, 1, true);
+    this._addRoundedVehicle(-4.2,  -114, 0.30, 1, true);
+    this._addRoundedVehicle( 4.6,  -132, -0.18, 0, false);
 
-    // Rounded Concrete Jersey Barriers
-    this._addJerseyBarrier( 3.6, -24, 4.0,  0.12);
-    this._addJerseyBarrier(-0.8, -46, 4.4, -0.08);
-    this._addJerseyBarrier( 4.2, -72, 4.2,  0.15);
-    this._addJerseyBarrier(-2.6, -98, 4.4, -0.10);
-    this._addJerseyBarrier( 2.2, -122, 4.0, 0.08);
+    // Concrete Jersey Barriers & Alley Dumpster Cover
+    this._addJerseyBarrier(  3.6,  -24, 4.0,  0.12);
+    this._addJerseyBarrier( -0.8,  -46, 4.4, -0.08);
+    this._addJerseyBarrier(  4.2,  -72, 4.2,  0.15);
+    this._addJerseyBarrier( -2.6,  -98, 4.4, -0.10);
+    this._addJerseyBarrier(  2.2, -122, 4.0,  0.08);
+    this._addJerseyBarrier(-32.5,  -56, 3.8,  0.25);
+    this._addJerseyBarrier( 32.5,  -42, 3.8, -0.22);
+    this._addJerseyBarrier( 33.0, -104, 3.8,  0.18);
 
-    // Shootable Red Fuel Barrels near enemy positions for chain explosions!
-    this._addFuelBarrel( 2.4, -27);
-    this._addFuelBarrel(-3.8, -44);
-    this._addFuelBarrel( 3.2, -62);
-    this._addFuelBarrel(-1.8, -75);
-    this._addFuelBarrel( 4.0, -95);
-    this._addFuelBarrel(-3.2, -110);
-    this._addFuelBarrel( 2.6, -129);
+    // Shootable Red Fuel Barrels on Main Ave, Cross-Streets & Back Alleys for massive fire chain reactions!
+    this._addFuelBarrel(  2.4,  -27);
+    this._addFuelBarrel( -3.8,  -44);
+    this._addFuelBarrel(-30.5,  -32);
+    this._addFuelBarrel( 31.0,  -50);
+    this._addFuelBarrel(  3.2,  -62);
+    this._addFuelBarrel( -1.8,  -75);
+    this._addFuelBarrel(-31.0,  -82);
+    this._addFuelBarrel( 30.5,  -94);
+    this._addFuelBarrel(  4.0,  -95);
+    this._addFuelBarrel( -3.2, -110);
+    this._addFuelBarrel(  2.6, -129);
 
-    // Street fires
-    this._addFirePlume(-8.0, 0.3, -48, 2.8, 10);
-    this._addFirePlume( 8.2, 0.3, -104, 2.9, 10);
+    // Burning street fires & alley wreckage flames
+    this._addFirePlume( -8.4, 0.3,  -48, 2.8, 10);
+    this._addFirePlume(  8.4, 0.3, -104, 2.9, 10);
+    this._addFirePlume(-35.0, 0.3,  -74, 2.6, 9);
+    this._addFirePlume( 35.0, 0.3,  -38, 2.6, 9);
 
-    // Pickups (Health, Ammo, Grenades)
-    this._addPickup('ammo', -6.8, -32);
-    this._addPickup('grenade', 6.4, -50);
-    this._addPickup('medkit', 6.5, -78);
-    this._addPickup('ammo', -6.2, -102);
-    this._addPickup('grenade', 5.8, -124);
-    this._addPickup('medkit', -5.6, -136);
+    // Street & Alley Pickups
+    this._addPickup('ammo',    -6.8,  -32);
+    this._addPickup('grenade',  6.4,  -50);
+    this._addPickup('medkit',   6.5,  -78);
+    this._addPickup('ammo',   -33.5,  -68);
+    this._addPickup('grenade', 33.5,  -84);
+    this._addPickup('ammo',    -6.2, -102);
+    this._addPickup('grenade',  5.8, -124);
+    this._addPickup('medkit',  -5.6, -136);
   }
 
   _buildRailYard(def) {

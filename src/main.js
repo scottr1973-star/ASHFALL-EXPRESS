@@ -465,23 +465,30 @@ function fireWeapon() {
       raycaster.setFromCamera(new THREE.Vector2(sx, sy), camera);
     }
 
-    const enemyRes = enemies.raycastHit(raycaster, w.dmg, vfx);
-    const expRes = !enemyRes ? level.raycastExplodable(raycaster, w.dmg) : null;
+    // v6.0 Solid Building & Cover Ballistics: bullets NEVER penetrate concrete walls or vehicles!
+    const wallHit = level.raycastWorldObstacle(raycaster, 76);
+    const maxHitDist = wallHit ? wallHit.distance : 76;
 
-    let endPt = camera.position.clone().addScaledVector(raycaster.ray.direction, 72);
+    const enemyRes = enemies.raycastHit(raycaster, w.dmg, vfx, maxHitDist);
+    const expRes = !enemyRes ? level.raycastExplodable(raycaster, w.dmg) : null;
+    const validExp = (expRes && expRes.point.distanceTo(camera.position) <= maxHitDist + 0.35) ? expRes : null;
+
+    let endPt = wallHit ? wallHit.point : camera.position.clone().addScaledVector(raycaster.ray.direction, 72);
     if (enemyRes) {
       hitAny = true;
       if (enemyRes.isHeadshot) critAny = true;
       endPt = enemyRes.point;
       vfx.spawnImpactSparks(enemyRes.point, enemyRes.isHeadshot ? 0xffe066 : 0xff3318, 4);
-    } else if (expRes) {
+    } else if (validExp) {
       hitAny = true;
-      endPt = expRes.point;
+      endPt = validExp.point;
       audio.playSfx('metal_hit', 0.45, 0.12, 0.22);
-      vfx.spawnImpactSparks(expRes.point, 0xffaa33, 8);
-      if (expRes.exploded) {
-        triggerDetonation(new THREE.Vector3(expRes.ex.x, expRes.ex.y, expRes.ex.z), expRes.ex.radius, expRes.ex.maxDmg, expRes.ex.intensity);
+      vfx.spawnImpactSparks(validExp.point, 0xffaa33, 8);
+      if (validExp.exploded) {
+        triggerDetonation(new THREE.Vector3(validExp.ex.x, validExp.ex.y, validExp.ex.z), validExp.ex.radius, validExp.ex.maxDmg, validExp.ex.intensity);
       }
+    } else if (wallHit && p < 2) {
+      vfx.spawnImpactSparks(wallHit.point, 0xffd28a, 5);
     }
 
     if (p < 3) {

@@ -186,13 +186,13 @@ export class EnemySystem {
     }
   }
 
-  raycastHit(raycaster, baseDamage, vfx = null) {
+  raycastHit(raycaster, baseDamage, vfx = null, maxDist = Infinity) {
     let best = null;
     let bestDist = Infinity;
     for (const e of this.enemies) {
       if (!e.alive) continue;
       const hits = raycaster.intersectObject(e.mesh, false);
-      if (hits.length > 0 && hits[0].distance < bestDist) {
+      if (hits.length > 0 && hits[0].distance < bestDist && hits[0].distance < maxDist) {
         bestDist = hits[0].distance;
         best = { enemy: e, point: hits[0].point, dist: hits[0].distance };
       }
@@ -513,9 +513,25 @@ export class EnemySystem {
         }
       }
 
-      // Apply smooth interpolated lateral body lean + stagger recoil
-      e.curLean += (e.leanTarget - e.curLean) * Math.min(1, dt * 10);
+      // v6.0 Dynamic Character Actions: athletic sprint stride, cover crouch-peek, reload duck, firing recoil & hit flinch
+      e.walkPhase = (e.walkPhase || 0) + dt * (e.aiState === 'SCATTER' ? 14.5 : (e.aiState === 'ADVANCE' || e.aiState === 'FLANK' ? 10.2 : 2.6));
+      if (e.aiState === 'CROUCH' || e.aiState === 'COVER_HIDE' || (e.burstCdTimer > 0.72 && e.burstRemaining <= 0)) {
+        e.targetScaleY = 0.76;
+        e.targetPosY = e.cfg.height * 0.39;
+      } else if (e.aiState === 'COVER_PEEK' || e.aiState === 'PEEK') {
+        e.targetScaleY = 1.02;
+        e.targetPosY = e.cfg.height * 0.50;
+        e.leanTarget = (e.homeX >= 0 ? -0.22 : 0.22);
+      }
+      const isMoving = (e.aiState === 'ADVANCE' || e.aiState === 'FLANK' || e.aiState === 'SCATTER');
+      if (isMoving) {
+        e.leanTarget += Math.sin(e.walkPhase) * 0.095;
+      }
+      const fireKick = e.flash.intensity > 0.5 ? (e.flash.intensity / 8.5) * 0.095 : 0;
+      e.curLean += (e.leanTarget - e.curLean) * Math.min(1, dt * 11);
       e.mesh.rotation.z = e.curLean + e.staggerTilt;
+      e.mesh.rotation.x = -fireKick;
+      e.mesh.position.y = e.curPosY + Math.abs(Math.sin(e.walkPhase)) * (isMoving ? 0.11 : 0.018);
       e.sh.scale.setScalar(0.92 + (e.curScaleX - 1.0) * 0.35);
     }
   }

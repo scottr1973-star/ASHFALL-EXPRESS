@@ -82,9 +82,8 @@ export class EnemySystem {
       hpBg.add(hpBar);
       root.add(hpBg);
 
-      const flash = new THREE.PointLight(0xff9b38, 0, 14);
-      flash.position.set(0.18, cfg.height * 0.65, 0.38);
-      root.add(flash);
+      // v7.5: Zero per-enemy PointLights (prevents WebGL MAX_FRAGMENT_UNIFORM_VECTORS overflow on Stage 1!)
+      const flash = { intensity: 0 };
       const flashSprite = new THREE.Mesh(
         new THREE.PlaneGeometry(0.42, 0.42),
         new THREE.MeshBasicMaterial({ color: 0xffd26a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })

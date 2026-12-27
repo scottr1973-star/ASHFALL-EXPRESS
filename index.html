@@ -10,8 +10,8 @@
   <link rel="icon" href="./favicon.ico" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./assets/icons/icon-192.png" />
-  <title>ASHFALL EXPRESS v7.0 — Photorealistic World Expansion</title>
-  <link rel="stylesheet" href="./src/styles/hud.css?v=7.0" />
+  <title>ASHFALL EXPRESS v7.5 — Stability, Device Quality & Real Train Interior</title>
+  <link rel="stylesheet" href="./src/styles/hud.css?v=7.5" />
   <script type="importmap">
   {
     "imports": {
@@ -91,6 +91,7 @@
       <span id="ammoMag">30</span><span class="ammo-sep">/</span><span id="ammoRes">180</span>
       <span class="ammo-gren">• <b id="grenCountTop">6</b> GRN</span>
     </div>
+    <button id="btnQuality" class="hex-icon-btn" type="button" title="Cycle Device Quality / Volcanic Activity">QUAL:PC</button>
     <button id="btnAutoAim" class="hex-icon-btn on" type="button" title="Toggle Auto-Aim Lock-On [T]">AIM:ON</button>
     <button id="btnInstall" class="hex-icon-btn accent hidden" type="button" title="Install App">APP</button>
     <button id="btnSticks" class="hex-icon-btn" type="button" title="Toggle Touch Controls">PAD</button>
@@ -143,7 +144,7 @@
           <span class="tri tri-l">◀</span>
           <span class="tri tri-r">▶</span>
         </div>
-        <div id="knobMove" class="stick-knob"></div>
+        <div id="knobMove" class="stick-knob"><span class="knob-jump">JMP</span></div>
       </div>
 
       <div class="hex-col right-side">
@@ -178,7 +179,7 @@
           <span class="tri tri-l">◀</span>
           <span class="tri tri-r">▶</span>
         </div>
-        <div id="knobLook" class="stick-knob"></div>
+        <div id="knobLook" class="stick-knob"><span class="knob-jump">JMP</span></div>
       </div>
 
       <div class="hex-col right-side">
@@ -197,7 +198,7 @@
   <!-- Cinematic Title / Pause / End Overlay -->
   <div id="overlay">
     <div class="cine-card">
-      <div class="brand-kicker">ASHFALL EXPRESS • v7.0 PHOTOREALISTIC WORLD EXPANSION</div>
+      <div class="brand-kicker">ASHFALL EXPRESS • v7.5 PERFORMANCE & REAL TRAIN INTERIOR</div>
       <h1 id="ovTitle">ASHFALL EXPRESS</h1>
       <p id="ovSub" class="ov-sub">
         Mount Cinder has erupted. Battle through the burning downtown streets to Caldera Rail Yard,
@@ -208,6 +209,12 @@
         <button id="btnResume" class="primary-btn hidden" type="button">RESUME</button>
         <button id="btnRestart" class="sec-btn hidden" type="button">RESTART STAGE</button>
       </div>
+      <div class="quality-row">
+        <span>DEVICE PERFORMANCE (VOLCANIC FX):</span>
+        <button class="qual-btn" data-qual="mobile" type="button">MOBILE</button>
+        <button class="qual-btn" data-qual="basic" type="button">BASIC PC</button>
+        <button class="qual-btn" data-qual="high" type="button">HIGH-END PC</button>
+      </div>
       <div class="stage-jump">
         <span>STAGE SELECT:</span>
         <button class="st-btn" data-stage="0" type="button">1: ASH STREETS</button>
@@ -217,13 +224,13 @@
       </div>
       <div class="controls-hint">
         <b>DESKTOP:</b> WASD Move • Mouse Aim • Click Fire • <b>T Auto-Aim Lock</b> • G Grenade • C Crouch • Shift Run • R Reload • 1/2/3 Guns • F Fullscreen<br/>
-        <b>MOBILE / TOUCH:</b> Dual Joysticks + Left &amp; Right FIRE + Strafe, Grenade, Crouch, Run &amp; Reload • Tap PAD anytime to toggle
+        <b>MOBILE / TOUCH:</b> Dual Joysticks (<b>Tap Center of Either Stick to Jump</b>) + Left &amp; Right FIRE + Strafe, Grenade, Crouch, Run &amp; Reload
       </div>
     </div>
   </div>
 </div>
 
-<script type="module" src="./src/main.js?v=7.0"></script>
+<script type="module" src="./src/main.js?v=7.5"></script>
 <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {

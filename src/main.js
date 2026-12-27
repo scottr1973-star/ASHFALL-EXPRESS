@@ -95,6 +95,7 @@ const vfx = new VfxSystem(scene, audio);
 
 const state = {
   running: false,
+  qualityMode: 'basic',
   paused: true,
   stageIdx: 0,
   hp: 100,
@@ -557,10 +558,72 @@ function startOrResume(stageOverride = null) {
   }
 }
 
-// Dual Virtual Joystick Binder (Multi-Touch Pointer IDs + Mouse Drag)
+function triggerJump() {
+  if (!state.running || state.paused) return;
+  if (state.grounded && !state.crouching) {
+    state.velY = 6.5;
+    state.grounded = false;
+  }
+}
+
+// v7.5: 3-Tier Device Performance & Volcanic Activity Presets (MOBILE / BASIC PC / HIGH-END PC)
+const btnQuality = document.getElementById('btnQuality');
+function applyQualityPreset(mode) {
+  if (!['mobile', 'basic', 'high'].includes(mode)) mode = 'basic';
+  state.qualityMode = mode;
+  try { localStorage.setItem('ashfall_quality_v75', mode); } catch {}
+  const dpr = window.devicePixelRatio || 1;
+  if (mode === 'mobile') {
+    renderer.setPixelRatio(1.0);
+    bloomPass.enabled = false;
+    photoGradePass.enabled = false;
+    if (btnQuality) btnQuality.textContent = 'QUAL:MOB';
+  } else if (mode === 'basic') {
+    renderer.setPixelRatio(Math.min(dpr, 1.25));
+    bloomPass.enabled = true;
+    bloomPass.strength = 0.14;
+    photoGradePass.enabled = true;
+    if (btnQuality) btnQuality.textContent = 'QUAL:PC';
+  } else {
+    renderer.setPixelRatio(Math.min(dpr, 2.0));
+    bloomPass.enabled = true;
+    bloomPass.strength = 0.24;
+    photoGradePass.enabled = true;
+    if (btnQuality) btnQuality.textContent = 'QUAL:HI';
+  }
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
+  level.setQualityPreset(mode);
+  vfx.setQualityPreset(mode);
+  document.querySelectorAll('.qual-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.qual === mode);
+  });
+}
+
+document.querySelectorAll('.qual-btn').forEach((btn) => {
+  btn.addEventListener('click', () => applyQualityPreset(btn.dataset.qual));
+});
+if (btnQuality) {
+  btnQuality.addEventListener('click', () => {
+    const order = ['mobile', 'basic', 'high'];
+    const next = order[(order.indexOf(state.qualityMode) + 1) % order.length];
+    applyQualityPreset(next);
+  });
+}
+
+// Auto-detect sensible default quality tier on boot (MOBILE on touch/phone, BASIC PC on desktop)
+(() => {
+  let saved = null;
+  try { saved = localStorage.getItem('ashfall_quality_v75'); } catch {}
+  const isTouchDev = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.innerWidth < 820);
+  applyQualityPreset(saved || (isTouchDev ? 'mobile' : 'basic'));
+})();
+
+// Dual Virtual Joystick Binder (Multi-Touch Pointer IDs + Mouse Drag + Tap Center to Jump!)
 function bindJoystick(zoneEl, knobEl, outObj) {
   let activeId = null;
   let cx = 0, cy = 0;
+  let downTime = 0, downX = 0, downY = 0, startCenterDist = 999, maxDragDist = 0;
   const maxR = 40;
 
   const updateStick = (clientX, clientY) => {
@@ -583,19 +646,34 @@ function bindJoystick(zoneEl, knobEl, outObj) {
 
   zoneEl.addEventListener('pointerdown', (e) => {
     e.preventDefault();
-    zoneEl.setPointerCapture(e.pointerId);
+    try { zoneEl.setPointerCapture(e.pointerId); } catch {}
     activeId = e.pointerId;
     const r = zoneEl.getBoundingClientRect();
     cx = r.left + r.width / 2;
     cy = r.top + r.height / 2;
+    downTime = performance.now();
+    downX = e.clientX;
+    downY = e.clientY;
+    startCenterDist = Math.hypot(e.clientX - cx, e.clientY - cy);
+    maxDragDist = 0;
     updateStick(e.clientX, e.clientY);
   });
   zoneEl.addEventListener('pointermove', (e) => {
     if (e.pointerId !== activeId) return;
     e.preventDefault();
+    maxDragDist = Math.max(maxDragDist, Math.hypot(e.clientX - downX, e.clientY - downY));
     updateStick(e.clientX, e.clientY);
   });
-  zoneEl.addEventListener('pointerup', (e) => { if (e.pointerId === activeId) resetStick(); });
+  zoneEl.addEventListener('pointerup', (e) => {
+    if (e.pointerId !== activeId) return;
+    const heldMs = performance.now() - downTime;
+    const r = zoneEl.getBoundingClientRect();
+    const centerTapLimit = Math.max(28, r.width * 0.28);
+    if (heldMs < 280 && maxDragDist < 16 && startCenterDist <= centerTapLimit) {
+      triggerJump();
+    }
+    resetStick();
+  });
   zoneEl.addEventListener('pointercancel', (e) => { if (e.pointerId === activeId) resetStick(); });
 }
 
@@ -924,14 +1002,14 @@ function animate(now) {
     drawRadar();
   }
 
-  composer.render();
+  if (state.qualityMode === 'mobile') renderer.render(scene, camera); else composer.render();
 }
 
 loadStage(0, true, true);
 requestAnimationFrame(animate);
 
 window.__ashfall = {
-  state, camera, level, vfx, enemies,
+  state, camera, level, vfx, enemies, applyQualityPreset, triggerJump,
   loadStage: (idx) => { startOrResume(idx); },
   teleport: (x, y, z, yaw = 0, pitch = 0) => {
     camera.position.set(x, y, z);

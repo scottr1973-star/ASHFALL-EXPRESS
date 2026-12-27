@@ -176,9 +176,57 @@ export class LevelBuilder {
     this.emberSystem = null;
     this.goalBeacon = null;
 
+    this.qualityMode = 'basic';
     this._initMaterials();
+    this._initTrainInteriorAssets();
     this._initSkybox();
     this._initEmbers();
+  }
+
+  _initTrainInteriorAssets() {
+    const loadPropTex = (path) => {
+      const t = this.loader.load(path);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    };
+    this.matTrainWainscot = new THREE.MeshStandardMaterial({
+      map: this._loadTex('./assets/textures/train_wainscot_wood.jpg', 18, 1, true),
+      roughness: 0.56, metalness: 0.18, color: 0xe8ded2,
+    });
+    this.matTrainBulkhead = new THREE.MeshStandardMaterial({
+      map: this._loadTex('./assets/textures/train_bulkhead_wall.jpg', 2, 2, true),
+      roughness: 0.52, metalness: 0.48, color: 0xd4d8cf,
+    });
+    this.matTrainAisle = new THREE.MeshStandardMaterial({
+      map: this._loadTex('./assets/textures/train_aisle_tread.jpg', 1, 24, true),
+      roughness: 0.48, metalness: 0.62, color: 0xc8ccd0,
+    });
+    this.matTrainCeiling = new THREE.MeshStandardMaterial({
+      map: this._loadTex('./assets/textures/train_ceiling_ribs.jpg', 2, 22, true),
+      roughness: 0.55, metalness: 0.52, color: 0xc2c6ca,
+    });
+    this.matTrainRubber = new THREE.MeshStandardMaterial({
+      map: this._loadTex('./assets/textures/train_rubber_floor.jpg', 3, 28, true),
+      roughness: 0.78, metalness: 0.12, color: 0xb8b2ac,
+    });
+    this.texTrainSeat = loadPropTex('./assets/sprites/train_bench_seat.png');
+    this.texTrainDoor = loadPropTex('./assets/sprites/train_bulkhead_door.png');
+    this.texTrainWeaponRack = loadPropTex('./assets/sprites/train_weapon_rack.png');
+    this.texTrainMapTable = loadPropTex('./assets/sprites/train_map_table.png');
+    this.texTrainLantern = loadPropTex('./assets/sprites/train_cabin_lantern.png');
+    this.texTrainLocker = loadPropTex('./assets/sprites/train_crew_locker.png');
+
+    // Shared warm glow halo texture (replaces 40+ PointLights so Stage 1 WebGL NEVER overflows!)
+    const gc = document.createElement('canvas');
+    gc.width = 128; gc.height = 128;
+    const gg = gc.getContext('2d');
+    const gr = gg.createRadialGradient(64, 64, 4, 64, 64, 62);
+    gr.addColorStop(0.0, 'rgba(255,230,175,0.85)');
+    gr.addColorStop(0.4, 'rgba(255,140,48,0.42)');
+    gr.addColorStop(1.0, 'rgba(255,60,10,0.0)');
+    gg.fillStyle = gr; gg.fillRect(0, 0, 128, 128);
+    this.warmHaloTex = new THREE.CanvasTexture(gc);
+    this.warmHaloTex.colorSpace = THREE.SRGBColorSpace;
   }
 
   _loadTex(path, repeatX = 1, repeatY = 1, isColor = true) {
@@ -971,18 +1019,46 @@ export class LevelBuilder {
       grp.add(exPipe);
     }
 
-    // 5. LED Headlights, Turn Signals & Brake Taillights
-    const hlMat = new THREE.MeshBasicMaterial({ color: 0xfff5d8 });
+    // 5. v7.5 Enhanced Automotive Details: Hood Power Bulge, Rear Sloped Glass, Recessed Projector Headlights, Full-Width LED Tailbar, Door Handles & Shark-Fin Antenna
+    const hoodBulge = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.06, 0.88), bodyMat);
+    hoodBulge.position.set(1.52, style === 'sedan' || style === 'cruiser' ? 1.03 : 1.13, 0);
+    hoodBulge.rotation.z = -0.06;
+    const rWin = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.06, 1.54), glassMat);
+    rWin.position.set(style === 'suv' ? -1.94 : (style === 'pickup' ? -0.49 : -1.24), cabY + 0.01, 0);
+    rWin.rotation.z = style === 'suv' ? 1.08 : (style === 'pickup' ? 1.48 : 0.62);
+    const antenna = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.16, 4), trimMat);
+    antenna.position.set(cabX - cabLen * 0.32, style === 'sedan' || style === 'cruiser' ? 1.62 : 1.79, 0);
+    const diffuser = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 1.48), trimMat);
+    diffuser.position.set(-2.32, 0.32, 0);
+    const tailStrip = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.055, 1.58), new THREE.MeshBasicMaterial({ color: 0xcc1810 }));
+    tailStrip.position.set(-2.28, 0.75, 0);
+    grp.add(hoodBulge, rWin, antenna, diffuser, tailStrip);
+
+    // Chrome door handles & rocker skirts along both sides
+    for (const sz of [-0.95, 0.95]) {
+      const h1 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.038, 0.045), chromeMat);
+      h1.position.set(0.18, 0.88, sz);
+      const h2 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.038, 0.045), chromeMat);
+      h2.position.set(-0.74, 0.88, sz);
+      const skirt = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.10, 0.06), trimMat);
+      skirt.position.set(0, 0.34, sz * 0.98);
+      grp.add(h1, h2, skirt);
+    }
+
+    // Recessed Headlight Housings + Projector LED Headlights, Turn Signals & Brake Taillights
+    const hlMat = new THREE.MeshBasicMaterial({ color: 0xfff8e2 });
     const ambMat = new THREE.MeshBasicMaterial({ color: 0xff9a22 });
     const tlMat = new THREE.MeshBasicMaterial({ color: 0xff2816 });
     for (const sz of [-0.66, 0.66]) {
-      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.15, 0.34), hlMat);
-      hl.position.set(2.26, 0.74, sz);
+      const hlBezel = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.19, 0.42), trimMat);
+      hlBezel.position.set(2.24, 0.74, sz);
+      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.14, 0.34), hlMat);
+      hl.position.set(2.27, 0.74, sz);
       const turn = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.11, 0.14), ambMat);
-      turn.position.set(2.25, 0.74, sz + (sz > 0 ? 0.22 : -0.22));
-      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.15, 0.42), tlMat);
-      tl.position.set(-2.26, 0.74, sz);
-      grp.add(hl, turn, tl);
+      turn.position.set(2.26, 0.74, sz + (sz > 0 ? 0.22 : -0.22));
+      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.15, 0.44), tlMat);
+      tl.position.set(-2.27, 0.74, sz);
+      grp.add(hlBezel, hl, turn, tl);
     }
 
     // 6. Variant extras: Police Lightbar + Push Bar / Pickup Cargo Crates / SUV Roof Rack
@@ -1071,17 +1147,23 @@ export class LevelBuilder {
     bulb.position.set(x + armDir * 2.0, 5.95, z);
     this.group.add(arm, bulb);
 
-    const light = new THREE.PointLight(0xff9242, 7.5, 22, 1.6);
-    light.position.set(x + armDir * 2.0, 5.6, z);
-    this.group.add(light);
-    this.flickerLights.push({ light, base: 7.5, phase: z * 0.3 });
+    // v7.5: Warm additive glow halo instead of per-lamp PointLight (fixes Stage 1 WebGL shader overflow!)
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: this.warmHaloTex, color: 0xffa852, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    halo.position.set(x + armDir * 2.0, 5.9, z);
+    halo.scale.set(4.6, 4.6, 1);
+    this.group.add(halo);
   }
 
   _addFirePlume(x, y, z, scale = 2.6, intensity = 9) {
-    const light = new THREE.PointLight(0xff5b1a, intensity, 26, 1.5);
-    light.position.set(x, y + 0.8, z);
-    this.group.add(light);
-    this.flickerLights.push({ light, base: intensity, phase: Math.random() * 10 });
+    // v7.5: Warm additive fire glow sprite instead of per-plume PointLight (prevents Stage 1 GPU uniform overflow)
+    const fireHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: this.warmHaloTex, color: 0xff6b1e, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    fireHalo.position.set(x, y + scale * 0.45, z);
+    fireHalo.scale.set(scale * 2.4, scale * 2.2, 1);
+    this.group.add(fireHalo);
 
     const grp = new THREE.Group();
     const g = new THREE.PlaneGeometry(scale, scale * 1.15);
@@ -1354,6 +1436,7 @@ export class LevelBuilder {
     const beaconLight = new THREE.PointLight(0x38ff9c, 6.0, 20);
     beaconLight.position.set(def.goalX, 2.6, def.goalZ);
     this.group.add(beaconLight);
+    this.setQualityPreset(this.qualityMode);
   }
 
   _makeUpperFacadeMat() {
@@ -1453,10 +1536,13 @@ export class LevelBuilder {
       fix.position.set(cx, h - 0.12, cz + oz);
       this.group.add(fix);
     }
-    const intLight = new THREE.PointLight(new THREE.Color(accentHex).getHex(), 8.5, 19, 1.4);
-    intLight.position.set(cx, h - 0.65, cz);
-    this.group.add(intLight);
-    this.flickerLights.push({ light: intLight, base: 8.5, phase: Math.abs(cx + cz) });
+    // v7.5: Glowing interior halo instead of 10 per-building PointLights
+    const intHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: this.warmHaloTex, color: new THREE.Color(accentHex).getHex(), transparent: true, opacity: 0.48, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    intHalo.position.set(cx, h - 0.55, cz);
+    intHalo.scale.set(5.5, 4.2, 1);
+    this.group.add(intHalo);
 
     // --- REALISTIC INTERIOR FURNISHINGS (Leaving clear center doorway lane cz-1.6..cz+1.6!) ---
     // 1. Stocked Industrial Metal Shelves along North & South walls
@@ -1797,14 +1883,21 @@ export class LevelBuilder {
     }
 
     // Arched Steel Gantry Trusses Overhead
-    [-28, -70, -112, -154, -192].forEach((z) => {
+    [-28, -70, -112, -154, -192].forEach((z, gi) => {
       this._addCylinder(0.45, 0.52, 9.2, -14.2, 4.6, z, this.matDarkSteel, true, false, 14);
       this._addCylinder(0.45, 0.52, 9.2,  14.2, 4.6, z, this.matDarkSteel, true, false, 14);
       this._addBox(29.5, 0.85, 1.1, 0, 9.0, z, this.matDarkSteel, false);
-      const l = new THREE.PointLight(0xff8838, 9.5, 34, 1.4);
-      l.position.set(0, 8.1, z);
-      this.group.add(l);
-      this.flickerLights.push({ light: l, base: 9.5, phase: z });
+      const gh = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: this.warmHaloTex, color: 0xffa048, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false,
+      }));
+      gh.position.set(0, 8.2, z); gh.scale.set(6.5, 5.0, 1);
+      this.group.add(gh);
+      if (gi === 1 || gi === 3) {
+        const l = new THREE.PointLight(0xff8838, 9.5, 42, 1.4);
+        l.position.set(0, 8.1, z);
+        this.group.add(l);
+        this.flickerLights.push({ light: l, base: 9.5, phase: z });
+      }
     });
 
     this._addPickup('medkit', -8.6, -42);
@@ -1814,49 +1907,65 @@ export class LevelBuilder {
     this._addPickup('grenade', 2.6, -174);
   }
 
-  // --- v7.0 REALISTIC TRAIN INTERIOR: Padded Seats, Overhead Racks, Framed Windows, Freight Crates & Grounded Valley! ---
+  // --- v7.5 REAL PHOTOREALISTIC TRAIN BENCH SEATS & INTERIOR PROPS ---
   _addTrainPassengerSeat(x, z, facingSign = 1) {
     const grp = new THREE.Group();
-    const base = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.32, 0.72), this.matDarkSteel);
-    base.position.y = 0.24;
-    const cushion = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.16, 0.74), this.matSeatCushion);
-    cushion.position.y = 0.46;
-    const back = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.78, 0.16), this.matSeatCushion);
-    back.position.set(0, 0.86, -0.28 * facingSign);
-    back.rotation.x = 0.14 * facingSign;
-    const headrest = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.18, 0.18), this.matDarkSteel);
-    headrest.position.set(0, 1.28, -0.34 * facingSign);
-    grp.add(base, cushion, back, headrest);
+    const core = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.56, 0.26), this.matDarkSteel);
+    core.position.set(0, 0.34, -0.06 * facingSign);
+    grp.add(core);
+
+    const seatMat = new THREE.MeshStandardMaterial({
+      map: this.texTrainSeat, transparent: true, alphaTest: 0.25, roughness: 0.62, metalness: 0.18, side: THREE.DoubleSide,
+    });
+    const frontCard = new THREE.Mesh(new THREE.PlaneGeometry(1.46, 1.42), seatMat);
+    frontCard.position.set(0, 0.70, 0.10 * facingSign);
+    if (facingSign < 0) frontCard.rotation.y = Math.PI;
+    const backCard = new THREE.Mesh(new THREE.PlaneGeometry(1.46, 1.42), seatMat);
+    backCard.position.set(0, 0.70, -0.22 * facingSign);
+    if (facingSign > 0) backCard.rotation.y = Math.PI;
+    grp.add(frontCard, backCard);
+
     grp.position.set(x, 0, z);
     this.group.add(grp);
-    this.colliders.push({ minX: x - 0.56, maxX: x + 0.56, minZ: z - 0.42, maxZ: z + 0.42, maxY: 1.25 });
+    this.colliders.push({ minX: x - 0.62, maxX: x + 0.62, minZ: z - 0.42, maxZ: z + 0.42, maxY: 1.35 });
+  }
+
+  _addTrainPropCard(tex, x, y, z, w, h, rotY = 0, addCollider = false) {
+    const mat = new THREE.MeshStandardMaterial({
+      map: tex, transparent: true, alphaTest: 0.22, roughness: 0.58, metalness: 0.28, side: THREE.DoubleSide,
+    });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    m.position.set(x, y, z);
+    m.rotation.y = rotY;
+    this.group.add(m);
+    if (addCollider) {
+      this.colliders.push({ minX: x - w * 0.35, maxX: x + w * 0.35, minZ: z - 0.45, maxZ: z + 0.45, maxY: y + h * 0.5 });
+    }
+    return m;
   }
 
   _buildTrainCarShell(def) {
     this.worldBounds = { minX: -def.width / 2 + 0.45, maxX: def.width / 2 - 0.45, minZ: -def.length + 6, maxZ: 6.8 };
 
-    // Ribbed steel floor + non-slip center aisle runner
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(def.width, def.length + 14), this.matFloor);
+    // v7.5: Real Photorealistic PBR Railcar Rubber Matting Floor + Worn Steel Aisle Tread Plate
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(def.width, def.length + 14), this.matTrainRubber);
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(0, 0, -def.length / 2 + 6);
     this.group.add(floor);
 
-    const runner = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.9, def.length + 12),
-      new THREE.MeshStandardMaterial({ color: 0x2c2420, roughness: 0.88, metalness: 0.1 })
-    );
+    const runner = new THREE.Mesh(new THREE.PlaneGeometry(2.05, def.length + 12), this.matTrainAisle);
     runner.rotation.x = -Math.PI / 2;
-    runner.position.set(0, 0.018, -def.length / 2 + 6);
+    runner.position.set(0, 0.02, -def.length / 2 + 6);
     this.group.add(runner);
 
     const wallX = def.width / 2 + 0.3;
-    // Lower wainscoting wall + upper valence + steel roof
-    this._addBox(0.6, 1.18, def.length + 14, -wallX, 0.59, -def.length / 2 + 6, this.matInterior, true);
-    this._addBox(0.6, 1.18, def.length + 14,  wallX, 0.59, -def.length / 2 + 6, this.matInterior, true);
-    this._addBox(0.6, 1.05, def.length + 14, -wallX, 3.60, -def.length / 2 + 6, this.matInterior, false);
-    this._addBox(0.6, 1.05, def.length + 14,  wallX, 3.60, -def.length / 2 + 6, this.matInterior, false);
-    this._addBox(def.width + 1.2, 0.5, def.length + 14, 0, 4.25, -def.length / 2 + 6, this.matSteel, false);
-    this._addBox(def.width + 1, 4.4, 0.8, 0, 2.2, 8, this.matSteel, true);
+    // Real Vintage Brass & Wood Wainscoting lower walls + Riveted Olive Bulkhead upper valence + Steel Ceiling Ribs
+    this._addBox(0.6, 1.18, def.length + 14, -wallX, 0.59, -def.length / 2 + 6, this.matTrainWainscot, true);
+    this._addBox(0.6, 1.18, def.length + 14,  wallX, 0.59, -def.length / 2 + 6, this.matTrainWainscot, true);
+    this._addBox(0.6, 1.05, def.length + 14, -wallX, 3.60, -def.length / 2 + 6, this.matTrainBulkhead, false);
+    this._addBox(0.6, 1.05, def.length + 14,  wallX, 3.60, -def.length / 2 + 6, this.matTrainBulkhead, false);
+    this._addBox(def.width + 1.2, 0.5, def.length + 14, 0, 4.25, -def.length / 2 + 6, this.matTrainCeiling, false);
+    this._addBox(def.width + 1, 4.4, 0.8, 0, 2.2, 8, this.matTrainBulkhead, true);
 
     // Framed panoramic windows (steel sills, mullions, subtle glass panes) + overhead luggage racks & ceiling lights!
     for (let z = 3; z > -def.length + 8; z -= 4.5) {
@@ -1887,6 +1996,7 @@ export class LevelBuilder {
         const strip = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.08, 2.6), new THREE.MeshBasicMaterial({ color: 0xffe4b8 }));
         strip.position.set(0, 3.96, z - 2.2);
         this.group.add(rib, strip);
+        this._addTrainPropCard(this.texTrainLantern, 0, 3.55, z, 0.72, 0.90, 0, false);
       }
     }
   }
@@ -1897,15 +2007,17 @@ export class LevelBuilder {
 
     // Bulkhead doorway partitions with glowing status beacons between railcars
     [-34, -70, -106].forEach((z) => {
-      this._addBox(1.85, 4.0, 0.7, -2.45, 2.0, z, this.matSteel, true);
-      this._addBox(1.85, 4.0, 0.7,  2.45, 2.0, z, this.matSteel, true);
+      this._addBox(1.85, 4.0, 0.7, -2.45, 2.0, z, this.matTrainBulkhead, true);
+      this._addBox(1.85, 4.0, 0.7,  2.45, 2.0, z, this.matTrainBulkhead, true);
+      this._addTrainPropCard(this.texTrainDoor, -1.95, 1.75, z + 0.39, 1.85, 3.25, 0, false);
+      this._addTrainPropCard(this.texTrainDoor,  1.95, 1.75, z + 0.39, 1.85, 3.25, 0, false);
       const status = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.18, 0.12), new THREE.MeshBasicMaterial({ color: 0x38ff9c }));
-      status.position.set(0, 3.55, z + 0.38);
+      status.position.set(0, 3.55, z + 0.42);
       this.group.add(status);
-      const l = new THREE.PointLight(0xff7232, 6.8, 20, 1.5);
+      const l = new THREE.PointLight(0xff843a, 7.2, 26, 1.5);
       l.position.set(0, 3.5, z);
       this.group.add(l);
-      this.flickerLights.push({ light: l, base: 6.8, phase: z });
+      this.flickerLights.push({ light: l, base: 7.2, phase: z });
     });
 
     // Car 1 (Z = -6..-30): Realistic Passenger Coach with padded seats!
@@ -1931,8 +2043,11 @@ export class LevelBuilder {
     this._addFuelBarrel(-1.5, -76);
     this._addWoodenCrate( 1.8, 0, -98, 1.1, 1.0, 1.1, 0.08, true, true);
 
-    // Car 4 (Z = -110..-136): Munitions & Armory Car
-    this._addWarehouseShelf(-2.5, -118, Math.PI / 2, 3.2);
+    // Car 4 (Z = -110..-136): Munitions & Armory Car with Real Weapon Racks, Crew Lockers & Map Table!
+    this._addTrainPropCard(this.texTrainWeaponRack, -2.85, 1.15, -116, 1.75, 2.15, Math.PI / 2, false);
+    this._addTrainPropCard(this.texTrainWeaponRack,  2.85, 1.15, -124, 1.75, 2.15, -Math.PI / 2, false);
+    this._addTrainPropCard(this.texTrainLocker,     -2.88, 1.15, -128, 1.05, 2.20, Math.PI / 2, false);
+    this._addTrainPropCard(this.texTrainMapTable,    2.15, 0.72, -132, 1.45, 1.30, 0, true);
     this._addWoodenCrate( 2.0, 0, -116, 1.2, 1.05, 1.1, 0.05, true, true);
     this._addPropBarrel(-2.0, -126, 0x4b5c3b, true);
     this._addFuelBarrel( 1.5, -112);
@@ -1952,6 +2067,9 @@ export class LevelBuilder {
     [[-2.2, -18], [2.2, -28], [-2.2, -40], [2.2, -50]].forEach(([x, z]) => {
       this._addCylinder(0.85, 0.90, 1.5, x, 0.75, z, this.matSteel, true, true, 20);
     });
+    this._addTrainPropCard(this.texTrainLocker, -2.88, 1.15, -24, 1.05, 2.20, Math.PI / 2, false);
+    this._addTrainPropCard(this.texTrainWeaponRack, 2.85, 1.15, -42, 1.75, 2.15, -Math.PI / 2, false);
+    this._addTrainPropCard(this.texTrainMapTable, -2.1, 0.72, -64, 1.45, 1.30, 0, true);
     this._addWoodenCrate(-2.4, 0, -12, 1.1, 1.0, 1.1, 0.1, true, true);
     this._addPropBarrel( 2.4, -14, 0x2c4b6e, true);
     this._addFuelBarrel(-1.8, -32);
@@ -1980,11 +2098,11 @@ export class LevelBuilder {
     leverKnob.position.set(0, 1.88, -76.74);
     this.group.add(leverBase, leverRod, leverKnob);
 
-    for (let cz = -8; cz >= -72; cz -= 12) {
-      const cabLight = new THREE.PointLight(0xff8c3a, 5.8, 18, 1.5);
-      cabLight.position.set(0, 3.8, cz);
+    for (const cz of [-22, -58]) {
+      const cabLight = new THREE.PointLight(0xff9244, 7.2, 34, 1.4);
+      cabLight.position.set(0, 3.7, cz);
       this.group.add(cabLight);
-      this.flickerLights.push({ light: cabLight, base: 5.8, phase: cz });
+      this.flickerLights.push({ light: cabLight, base: 7.2, phase: cz });
     }
 
     this._addFirePlume(-2.9, 0.4, -74, 2.3, 9);
@@ -2051,6 +2169,20 @@ export class LevelBuilder {
       grp.position.set(side * distX, 0, zPos);
       this.group.add(grp);
       this.movingScenery.push(grp);
+    }
+  }
+
+  setQualityPreset(mode) {
+    this.qualityMode = mode;
+    const maxClouds = mode === 'mobile' ? 14 : (mode === 'basic' ? 26 : 44);
+    if (this.clouds) {
+      for (let i = 0; i < this.clouds.length; i++) {
+        if (this.clouds[i].sp) this.clouds[i].sp.visible = i < maxClouds;
+      }
+    }
+    if (this.emberSystem && this.emberSystem.geometry) {
+      const count = mode === 'mobile' ? 160 : (mode === 'basic' ? 360 : 640);
+      this.emberSystem.geometry.setDrawRange(0, count);
     }
   }
 

@@ -1,5 +1,5 @@
 // Ashfall Express — PWA Offline Service Worker (v4.0)
-const CACHE_NAME = 'ashfall-express-v7-0';
+const CACHE_NAME = 'ashfall-express-v7-5';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -28,6 +28,18 @@ const CORE_ASSETS = [
   './assets/textures/tex_concrete_ruin.jpg',
   './assets/textures/tex_concrete_ruin_nrm.jpg',
   './assets/textures/tex_train_floor.jpg',
+  './assets/textures/train_bulkhead_wall.jpg',
+  './assets/textures/train_aisle_tread.jpg',
+  './assets/textures/train_wainscot_wood.jpg',
+  './assets/textures/train_ceiling_ribs.jpg',
+  './assets/textures/train_rubber_floor.jpg',
+  './assets/sprites/train_bulkhead_door.png',
+  './assets/sprites/train_bench_seat.png',
+  './assets/sprites/train_weapon_rack.png',
+  './assets/sprites/train_map_table.png',
+  './assets/sprites/train_cabin_lantern.png',
+  './assets/sprites/train_window_frame.png',
+  './assets/sprites/train_crew_locker.png',
   './assets/textures/tex_train_floor_nrm.jpg',
   './assets/sprites/enemy_rifle.png',
   './assets/sprites/enemy_smg.png',

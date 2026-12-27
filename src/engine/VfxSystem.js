@@ -136,7 +136,17 @@ export class VfxSystem {
     this.tracers = [];
     this.bloodPools = [];
     this.skyFireballs = [];
-    this.nextSkyFireball = 1.2;
+    this.nextSkyFireball = 1.8;
+    // v7.5: Quality preset tuning (mobile / basic / high) + single pooled explosion PointLight
+    this.qualityMode = 'basic';
+    this.maxSkyFireballs = 4;
+    this.fireballIntervalMin = 1.8;
+    this.fireballIntervalSpan = 1.4;
+    this.explosionScale = 0.72;
+    this.explosionLight = new THREE.PointLight(0xff7722, 0, 32, 1.4);
+    this.explosionLight.position.set(0, -50, 0);
+    this.scene.add(this.explosionLight);
+    this.explosionLightLife = 0;
 
     // Shared rounded geometries for performance
     this.geoSphereLow = new THREE.SphereGeometry(1, 12, 10);
@@ -178,8 +188,35 @@ export class VfxSystem {
     this.matGrenadeLed = new THREE.MeshBasicMaterial({ color: 0xff2a14 });
   }
 
+  setQualityPreset(mode) {
+    this.qualityMode = mode;
+    if (mode === 'mobile') {
+      this.maxSkyFireballs = 2;
+      this.fireballIntervalMin = 3.2;
+      this.fireballIntervalSpan = 2.4;
+      this.explosionScale = 0.45;
+    } else if (mode === 'basic') {
+      this.maxSkyFireballs = 4;
+      this.fireballIntervalMin = 1.8;
+      this.fireballIntervalSpan = 1.4;
+      this.explosionScale = 0.72;
+    } else {
+      this.maxSkyFireballs = 7;
+      this.fireballIntervalMin = 0.95;
+      this.fireballIntervalSpan = 1.45;
+      this.explosionScale = 1.0;
+    }
+    while (this.skyFireballs.length > this.maxSkyFireballs) {
+      const fb = this.skyFireballs.pop();
+      this.fireballMgr.release(fb.mesh);
+      this.group.remove(fb.mesh);
+    }
+  }
+
   clearStageFX() {
     while (this.group.children.length > 0) this.group.remove(this.group.children.pop());
+    this.explosionLight.intensity = 0;
+    this.explosionLightLife = 0;
     this.explosions = [];
     this.grenades = [];
     this.particles = [];
@@ -346,7 +383,7 @@ export class VfxSystem {
     // 2. v5.0: 26 Turbulent Licking Billowing Flame-Tongue Sprites (ZERO spheres!)
     const lobes = [];
     const flameColors = [0xfff2b0, 0xffb830, 0xff6a14, 0xff3c06, 0xd82004];
-    const lobeCount = Math.round(24 * Math.max(0.85, intensity));
+    const lobeCount = Math.max(8, Math.round(24 * Math.max(0.85, intensity) * this.explosionScale));
     for (let i = 0; i < lobeCount; i++) {
       const mat = new THREE.SpriteMaterial({
         map: fireTex,
@@ -377,7 +414,8 @@ export class VfxSystem {
 
     // 3. v5.0: 18 Billowing Rising Soot & Mushroom Smoke Cloud Sprites (ZERO spheres!)
     const smokes = [];
-    for (let i = 0; i < 18; i++) {
+    const smokeCount = Math.max(6, Math.round(18 * this.explosionScale));
+    for (let i = 0; i < smokeCount; i++) {
       const mat = new THREE.SpriteMaterial({
         map: smokeTex,
         color: i % 3 === 0 ? 0x3b2820 : 0x1d1816,
@@ -412,10 +450,12 @@ export class VfxSystem {
     ring.scale.setScalar(0.5);
     this.group.add(ring);
 
-    // 5. Dynamic explosion point light
-    const light = new THREE.PointLight(0xff7722, 26 * intensity, radius * 3.8, 1.4);
-    light.position.set(center.x, center.y + 1.4, center.z);
-    this.group.add(light);
+    // 5. v7.5 Pooled explosion point light (zero shader recompilation or light overflow)
+    this.explosionLight.position.set(center.x, center.y + 1.6, center.z);
+    this.explosionLight.intensity = 24 * intensity;
+    this.explosionLight.distance = Math.max(24, radius * 3.5);
+    this.explosionLightLife = 0.85;
+    const light = null;
 
     // 6. Scorch decal on ground
     const scorch = new THREE.Mesh(this.geoDecal, this.matScorch.clone());
@@ -426,7 +466,7 @@ export class VfxSystem {
     this.bloodPools.push({ mesh: scorch, age: 0, maxAge: 95 });
 
     // 7. Flying burning ember sparks
-    const sparkCount = Math.round(28 * intensity);
+    const sparkCount = Math.max(8, Math.round(28 * intensity * this.explosionScale));
     for (let i = 0; i < sparkCount; i++) {
       const m = new THREE.Mesh(this.geoEmber, new THREE.MeshBasicMaterial({ color: i % 3 === 0 ? 0xfff0a0 : 0xff6b1a }));
       m.position.copy(center).add(new THREE.Vector3(0, 0.3, 0));
@@ -668,6 +708,10 @@ export class VfxSystem {
 
   update(dt, time, playerPos, level, onFireballImpact = null) {
     this.fireballMgr.update(dt, time, true);
+    if (this.explosionLightLife > 0) {
+      this.explosionLightLife = Math.max(0, this.explosionLightLife - dt);
+      this.explosionLight.intensity = 24 * Math.pow(this.explosionLightLife / 0.85, 2.0);
+    }
 
     for (let i = this.muzzleBlasts.length - 1; i >= 0; i--) {
       const mb = this.muzzleBlasts[i];
@@ -723,12 +767,9 @@ export class VfxSystem {
       ex.ring.scale.setScalar(0.5 + rt * ex.radius * 1.15);
       ex.ring.material.opacity = Math.max(0, (1 - rt) * 0.85);
 
-      // PointLight flash decay
-      ex.light.intensity = Math.max(0, 26 * ex.intensity * Math.pow(1 - Math.min(1, ex.age / 0.85), 2.2));
-
       if (ex.age >= ex.duration) {
         this.fireballMgr.release(ex.core);
-        this.group.remove(ex.core, ex.ring, ex.light);
+        this.group.remove(ex.core, ex.ring);
         ex.ring.material.dispose();
         for (const l of ex.lobes) { this.group.remove(l.mesh); l.mesh.material.dispose(); }
         for (const s of ex.smokes) { this.group.remove(s.mesh); s.mesh.material.dispose(); }
@@ -854,10 +895,10 @@ export class VfxSystem {
       }
     }
 
-    // 6. Update Animated Volcanic Sky Fireballs / Meteors
+    // 6. Update Animated Volcanic Sky Fireballs / Meteors (scaled by device quality preset!)
     this.nextSkyFireball -= dt;
-    if (this.nextSkyFireball <= 0 && this.skyFireballs.length < 7) {
-      this.nextSkyFireball = 0.95 + Math.random() * 1.45;
+    if (this.nextSkyFireball <= 0 && this.skyFireballs.length < this.maxSkyFireballs) {
+      this.nextSkyFireball = this.fireballIntervalMin + Math.random() * this.fireballIntervalSpan;
       this._spawnSkyFireball(playerPos, level);
     }
 

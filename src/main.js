@@ -101,7 +101,7 @@ const state = {
   armor: 50,
   grenades: 6,
   grenadeCd: 0,
-  blastTimer: 260,
+  blastTimer: 420,
   yaw: 0,
   pitch: 0,
   velY: 0,
@@ -383,7 +383,7 @@ function loadStage(idx, resetTimer = false, silent = false) {
   state.hp = Math.max(state.hp, 85);
   state.armor = Math.max(state.armor, 40);
   state.grenades = Math.max(state.grenades, 6);
-  if (resetTimer) state.blastTimer = 260;
+  if (resetTimer) state.blastTimer = 420;
 
   const def = STAGE_DEFS[idx];
   vfx.clearStageFX();
@@ -904,7 +904,16 @@ function animate(now) {
     }
 
     level.update(dt, time, camera.position);
-    vfx.update(dt, time, camera.position, level);
+    vfx.update(dt, time, camera.position, level, (impact, hitPos) => {
+      const dist = hitPos.distanceTo(camera.position);
+      const shakeFn = dist < 48 ? addCameraShake : null;
+      if (impact.kind === 'explodable_destroyed' && impact.ex) {
+        triggerDetonation(hitPos, impact.ex.radius, impact.ex.maxDmg, impact.ex.intensity);
+      } else {
+        vfx.spawnExplosion(hitPos, impact.kind === 'explodable_damaged' ? 5.2 : 4.8, 0.95, shakeFn);
+        if (impact.kind === 'structure_damaged') audio.playSfx('explosion', Math.max(0.25, 0.85 - dist * 0.01), 0.12);
+      }
+    });
     enemies.update(dt, time, camera.position, level, damagePlayer, vfx.getActiveGrenadePositions());
 
     drawRadar();
@@ -920,3 +929,24 @@ function animate(now) {
 
 loadStage(0, true, true);
 requestAnimationFrame(animate);
+
+window.__ashfall = {
+  state, camera, level, vfx, enemies,
+  loadStage: (idx) => { startOrResume(idx); },
+  teleport: (x, y, z, yaw = 0, pitch = 0) => {
+    camera.position.set(x, y, z);
+    state.yaw = yaw;
+    state.pitch = pitch;
+    camera.rotation.y = yaw;
+    camera.rotation.x = pitch;
+  },
+  strikeFirstVehicle: () => {
+    const v = level.explodables.find((e) => e.type === 'vehicle' && !e.exploded);
+    if (!v) return null;
+    const hitPos = new THREE.Vector3(v.x, 1.1, v.z);
+    const res = level.checkFireballImpact(hitPos);
+    vfx.spawnConcreteDebris(hitPos, 14);
+    vfx.spawnExplosion(hitPos, 5.5, 1.05, addCameraShake);
+    return res ? res.kind : null;
+  },
+};

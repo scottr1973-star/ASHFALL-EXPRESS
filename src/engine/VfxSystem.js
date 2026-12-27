@@ -585,23 +585,51 @@ export class VfxSystem {
     }
   }
 
-  // --- DRAGON FIGHTER GLSL VOLUMETRIC VOLCANIC SKY FIREBALLS / METEORS ---
-  _spawnSkyFireball(playerPos) {
+  // --- v7.0 DESTRUCTIVE VOLCANIC SKY FIREBALLS (Target & Damage Vehicles + Buildings!) ---
+  _spawnSkyFireball(playerPos, level = null, forcedTarget = null) {
     const isComet = Math.random() < 0.45;
     const grp = this.fireballMgr.createFireball(isComet ? 'nova' : 'breath', 'european', 0xff5512);
-    const size = (isComet ? 1.35 : 1.05) + Math.random() * 0.85;
+    const size = (isComet ? 1.35 : 1.05) + Math.random() * 0.75;
     grp.scale.setScalar(size);
 
-    // Launch high above Mount Cinder ahead/sides and arc dramatically across the volcanic sky
-    const startX = playerPos.x + (Math.random() - 0.5) * 115;
-    const startY = 44 + Math.random() * 34;
-    const startZ = playerPos.z - (52 + Math.random() * 110);
+    let target = forcedTarget ? forcedTarget.clone() : null;
+    if (!target && level && !level.currentDef?.onTrain && Math.random() < 0.55) {
+      // Aim dramatic descending fireballs toward a nearby vehicle or building ahead of the player!
+      const candidates = level.explodables.filter(
+        (ex) => !ex.exploded && Math.abs(ex.z - playerPos.z) < 75 && ex.z < playerPos.z - 8
+      );
+      if (candidates.length > 0 && Math.random() < 0.65) {
+        const pick = candidates[Math.floor(Math.random() * candidates.length)];
+        target = new THREE.Vector3(pick.x + (Math.random() - 0.5) * 1.4, 1.0, pick.z + (Math.random() - 0.5) * 1.4);
+      } else {
+        target = new THREE.Vector3(
+          (Math.random() < 0.5 ? -1 : 1) * (12 + Math.random() * 14),
+          2.2 + Math.random() * 3.0,
+          playerPos.z - (18 + Math.random() * 48)
+        );
+      }
+    }
+
+    let startX, startY, startZ, dirX, dirY, dirZ;
+    if (target) {
+      startX = target.x + (Math.random() - 0.5) * 26;
+      startY = 34 + Math.random() * 16;
+      startZ = target.z - (24 + Math.random() * 24);
+      const flightSec = 1.65;
+      dirX = (target.x - startX) / flightSec;
+      dirY = (target.y - startY + 0.5 * 4.2 * flightSec * flightSec) / flightSec;
+      dirZ = (target.z - startZ) / flightSec;
+    } else {
+      startX = playerPos.x + (Math.random() - 0.5) * 115;
+      startY = 44 + Math.random() * 34;
+      startZ = playerPos.z - (52 + Math.random() * 110);
+      dirX = (Math.random() - 0.5) * 28;
+      dirY = -(7 + Math.random() * 9);
+      dirZ = 14 + Math.random() * 24;
+    }
+
     grp.position.set(startX, startY, startZ);
     this.group.add(grp);
-
-    const dirX = (Math.random() - 0.5) * 28;
-    const dirY = -(7 + Math.random() * 9);
-    const dirZ = 14 + Math.random() * 24;
     grp.lookAt(startX + dirX, startY + dirY, startZ + dirZ);
     this.skyFireballs.push({
       mesh: grp,
@@ -614,7 +642,31 @@ export class VfxSystem {
     });
   }
 
-  update(dt, time, playerPos, level) {
+  spawnConcreteDebris(pos, count = 14) {
+    const matDebris = new THREE.MeshStandardMaterial({ color: 0x4a433e, roughness: 0.92, metalness: 0.1 });
+    const geoChunk = new THREE.DodecahedronGeometry(0.18, 0);
+    for (let i = 0; i < count; i++) {
+      const m = new THREE.Mesh(geoChunk, matDebris);
+      m.position.copy(pos);
+      m.scale.setScalar(0.65 + Math.random() * 1.15);
+      this.group.add(m);
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 3.2 + Math.random() * 7.5;
+      this.particles.push({
+        mesh: m,
+        vx: Math.cos(ang) * spd,
+        vy: 2.8 + Math.random() * 6.5,
+        vz: Math.sin(ang) * spd,
+        gravity: 17.5,
+        drag: 0.97,
+        life: 0.9 + Math.random() * 0.85,
+        maxLife: 1.75,
+        spin: true,
+      });
+    }
+  }
+
+  update(dt, time, playerPos, level, onFireballImpact = null) {
     this.fireballMgr.update(dt, time, true);
 
     for (let i = this.muzzleBlasts.length - 1; i >= 0; i--) {
@@ -805,8 +857,8 @@ export class VfxSystem {
     // 6. Update Animated Volcanic Sky Fireballs / Meteors
     this.nextSkyFireball -= dt;
     if (this.nextSkyFireball <= 0 && this.skyFireballs.length < 7) {
-      this.nextSkyFireball = 0.85 + Math.random() * 1.45;
-      this._spawnSkyFireball(playerPos);
+      this.nextSkyFireball = 0.95 + Math.random() * 1.45;
+      this._spawnSkyFireball(playerPos, level);
     }
 
     for (let i = this.skyFireballs.length - 1; i >= 0; i--) {
@@ -850,16 +902,25 @@ export class VfxSystem {
         });
       }
 
-      // Ground/distant impact burst when fireball drops low
-      if (fb.mesh.position.y <= 1.2 || fb.life <= 0) {
-        const hitPos = fb.mesh.position.clone();
+      // v7.0 Check real impact against vehicles, fuel barrels, and buildings/structures!
+      const impact = (level && fb.mesh.position.y < 14.0) ? level.checkFireballImpact(fb.mesh.position) : null;
+      if (impact || fb.mesh.position.y <= 1.1 || fb.life <= 0) {
+        const hitPos = impact ? impact.point.clone() : fb.mesh.position.clone();
         this.fireballMgr.release(fb.mesh);
         this.group.remove(fb.mesh);
         this.skyFireballs.splice(i, 1);
-        if (hitPos.y <= 3.0) {
-          // Distant visual fiery burst (no player damage, just cinematic eruption impact)
+
+        if (impact) {
+          this.spawnConcreteDebris(hitPos, impact.kind === 'structure_damaged' ? 16 : 10);
+          this.spawnImpactSparks(hitPos, 0xffaa33, 12);
+          if (onFireballImpact) {
+            onFireballImpact(impact, hitPos);
+          } else {
+            this.spawnExplosion(hitPos, 5.5, 0.95, null);
+          }
+        } else if (hitPos.y <= 3.0) {
           const distToPlayer = hitPos.distanceTo(playerPos);
-          if (distToPlayer > 14 && distToPlayer < 140) {
+          if (distToPlayer > 10 && distToPlayer < 150) {
             this.spawnExplosion(new THREE.Vector3(hitPos.x, 0.5, hitPos.z), 5.0, 0.75, null);
           }
         }

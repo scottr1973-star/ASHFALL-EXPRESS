@@ -65,6 +65,34 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
+// v9.1 Procedural Volcanic-Sunset Environment Map for real metallic gloss, reflections & glare on Mobile + PC!
+(() => {
+  try {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const ec = document.createElement('canvas');
+    ec.width = 256; ec.height = 128;
+    const eg = ec.getContext('2d');
+    const gr = eg.createLinearGradient(0, 0, 0, 128);
+    gr.addColorStop(0.00, '#1e2738');
+    gr.addColorStop(0.38, '#5a3a32');
+    gr.addColorStop(0.50, '#ff8d44');
+    gr.addColorStop(0.58, '#4a2b20');
+    gr.addColorStop(1.00, '#1a1514');
+    eg.fillStyle = gr; eg.fillRect(0, 0, 256, 128);
+    // Specular sun/eruption hotspots for crisp metal & wet puddle glare
+    eg.fillStyle = 'rgba(255, 224, 165, 0.92)';
+    eg.beginPath(); eg.arc(128, 56, 18, 0, Math.PI * 2); eg.fill();
+    eg.fillStyle = 'rgba(170, 210, 255, 0.65)';
+    eg.beginPath(); eg.arc(46, 36, 14, 0, Math.PI * 2); eg.fill();
+    const envTex = new THREE.CanvasTexture(ec);
+    envTex.mapping = THREE.EquirectangularReflectionMapping;
+    envTex.colorSpace = THREE.SRGBColorSpace;
+    scene.environment = pmrem.fromEquirectangular(envTex).texture;
+    if ('environmentIntensity' in scene) scene.environmentIntensity = 0.85;
+    envTex.dispose();
+    pmrem.dispose();
+  } catch {}
+})();
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMappingExposure = 1.28;
 
@@ -547,6 +575,7 @@ function showOverlay(title, sub, isGameOver = false) {
 }
 
 function startOrResume(stageOverride = null) {
+  audio.stopTitleTheme(850);
   audio.unlock();
   overlay.classList.add('hidden');
   state.paused = false;
@@ -801,6 +830,27 @@ canvas.addEventListener('mousedown', (e) => {
 window.addEventListener('mouseup', () => { state.firingMouse = false; });
 
 // UI Buttons
+
+// v9.3: Iron Serpent Theme on Start Screen (auto-starts on first gesture or button click)
+const btnThemeSong = document.getElementById('btnThemeSong');
+audio.playTitleTheme();
+const _unlockTitleTheme = () => {
+  if (!state.running && !audio.titleThemePlaying && !audio.muted) {
+    audio.playTitleTheme();
+  }
+  window.removeEventListener('pointerdown', _unlockTitleTheme);
+  window.removeEventListener('keydown', _unlockTitleTheme);
+};
+window.addEventListener('pointerdown', _unlockTitleTheme, { passive: true });
+window.addEventListener('keydown', _unlockTitleTheme, { passive: true });
+if (btnThemeSong) {
+  btnThemeSong.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const on = audio.toggleTitleTheme();
+    btnThemeSong.textContent = on ? '🎵 IRON SERPENT: ON' : '🔇 IRON SERPENT: OFF';
+  });
+}
+
 btnPlay.addEventListener('click', () => startOrResume(0));
 btnResume.addEventListener('click', () => startOrResume(null));
 btnRestart.addEventListener('click', () => startOrResume(state.stageIdx));

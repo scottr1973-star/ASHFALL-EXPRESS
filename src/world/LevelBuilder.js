@@ -556,8 +556,15 @@ export class LevelBuilder {
       transparent: true, opacity: 0.74, polygonOffset: true, polygonOffsetFactor: -1,
     });
     this.matRuin = this._makePBR('./assets/textures/tex_concrete_ruin.jpg', './assets/textures/tex_concrete_ruin_nrm.jpg', 4, 2, 0.78, 0.10);
+    this.matJerseyBarrier = this._makePBR('./assets/textures/tex_jersey_barrier.jpg', './assets/textures/tex_jersey_barrier_nrm.jpg', 1, 1, 0.72, 0.12);
+    this.matJerseyBarrier.map.wrapS = THREE.RepeatWrapping;
+    this.matJerseyBarrier.map.wrapT = THREE.ClampToEdgeWrapping;
     this.matBrick = this._makePBR('./assets/textures/tex_industrial_brick.jpg', './assets/textures/tex_industrial_brick_nrm.jpg', 3, 2, 0.76, 0.08);
-    this.matCorrugated = this._makePBR('./assets/textures/tex_corrugated_metal.jpg', './assets/textures/tex_corrugated_metal_nrm.jpg', 3, 2, 0.30, 0.86);
+    this.matWarehouseFacade = this._makePBR('./assets/textures/tex_warehouse_facade.jpg', './assets/textures/tex_warehouse_facade_nrm.jpg', 2, 1, 0.72, 0.14);
+    this.matShippingContainer = this._makePBR('./assets/textures/tex_shipping_container.jpg', './assets/textures/tex_shipping_container_nrm.jpg', 1, 1, 0.44, 0.62);
+    this.matSandbag = new THREE.MeshStandardMaterial({ color: 0x8e7c5c, roughness: 0.94, metalness: 0.02 });
+    this.matDumpster = new THREE.MeshStandardMaterial({ color: 0x2c4a38, roughness: 0.56, metalness: 0.42 });
+    this.matCorrugated = this._makePBR('./assets/textures/tex_corrugated_metal.jpg', './assets/textures/tex_corrugated_metal_nrm.jpg', 3, 2, 0.34, 0.68);
     this.matRustyRiveted = this._makePBR('./assets/textures/tex_rusty_riveted.jpg', './assets/textures/tex_rusty_riveted_nrm.jpg', 2, 2, 0.32, 0.84);
     this.matOldWood = this._makePBR('./assets/textures/tex_old_wood_boards.jpg', './assets/textures/tex_old_wood_boards_nrm.jpg', 2, 2, 0.82, 0.06);
     this.matTimber = this._makePBR('./assets/textures/tex_trestle_timber.jpg', './assets/textures/tex_trestle_timber_nrm.jpg', 1, 3, 0.84, 0.05);
@@ -914,21 +921,48 @@ export class LevelBuilder {
   }
 
   _addJerseyBarrier(x, z, len = 3.8, rotY = 0) {
+    // v9.1 REAL Sculpted Tapered Concrete Jersey Barrier with photorealistic weathered concrete + orange/white hazard stripes PBR!
     const grp = new THREE.Group();
-    const base = new THREE.Mesh(new THREE.BoxGeometry(len, 0.45, 0.85), this.matConcreteLight);
-    base.position.y = 0.225;
-    const mid = new THREE.Mesh(new THREE.BoxGeometry(len, 0.62, 0.52), this.matConcreteLight);
-    mid.position.y = 0.72;
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, len, 14), this.matConcreteLight);
-    cap.rotation.z = Math.PI / 2;
-    cap.position.y = 1.04;
-    const postGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.35, 10);
-    const pL = new THREE.Mesh(postGeo, this.matHazardStripe);
-    pL.position.set(-len * 0.42, 1.22, 0);
-    const pR = new THREE.Mesh(postGeo, this.matHazardStripe);
-    pR.position.set(len * 0.42, 1.22, 0);
+    const shape = new THREE.Shape();
+    // Authentic Jersey barrier cross-section (wide flared foot -> sloped kick -> narrow vertical upper wall)
+    shape.moveTo(-0.44, 0.00);
+    shape.lineTo( 0.44, 0.00);
+    shape.lineTo( 0.44, 0.14);
+    shape.lineTo( 0.26, 0.38);
+    shape.lineTo( 0.18, 1.06);
+    shape.lineTo( 0.13, 1.12);
+    shape.lineTo(-0.13, 1.12);
+    shape.lineTo(-0.18, 1.06);
+    shape.lineTo(-0.26, 0.38);
+    shape.lineTo(-0.44, 0.14);
+    shape.closePath();
 
-    grp.add(base, mid, cap, pL, pR);
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: len, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.025, bevelSegments: 2 });
+    geo.translate(0, 0, -len / 2);
+    geo.rotateY(Math.PI / 2);
+    // Remap planar side UVs cleanly so the photorealistic concrete + hazard stripe + weep holes map 1:1 along the barrier!
+    const pos = geo.attributes.position;
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < pos.count; i++) {
+      const px = pos.getX(i);
+      const py = pos.getY(i);
+      uv.setXY(i, (px + len * 0.5) / Math.max(2.6, len), Math.min(1, Math.max(0, py / 1.14)));
+    }
+    uv.needsUpdate = true;
+    const barrierMesh = new THREE.Mesh(geo, this.matJerseyBarrier);
+    grp.add(barrierMesh);
+
+    // Steel interlocking pin lugs & reflective amber road-work beacons on top
+    const beaconMat = new THREE.MeshStandardMaterial({ color: 0xff981a, emissive: 0xff6a00, emissiveIntensity: 1.5, roughness: 0.22, metalness: 0.2 });
+    const bracketGeo = new THREE.BoxGeometry(0.16, 0.18, 0.12);
+    for (const bx of [-len * 0.38, len * 0.38]) {
+      const br = new THREE.Mesh(bracketGeo, this.matDarkSteel);
+      br.position.set(bx, 1.18, 0);
+      const lens = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.10, 0.14), beaconMat);
+      lens.position.set(bx, 1.29, 0);
+      grp.add(br, lens);
+    }
+
     grp.position.set(x, 0, z);
     grp.rotation.y = rotY;
     this.group.add(grp);
@@ -1128,18 +1162,22 @@ export class LevelBuilder {
     const sideU1 = uvOpts.sideU1 ?? 0.985;
     const sideV0 = uvOpts.sideV0 ?? 0.53;
     const sideV1 = uvOpts.sideV1 ?? 0.97;
-    // +X = Front Straight-On quadrant (u: 0.51..0.74, v: 0.02..0.48)
-    setQuad(0, 0.515, uvOpts.frontV0 ?? 0.03, 0.735, uvOpts.frontV1 ?? 0.47, false, false);
-    // -X = Rear Straight-On quadrant (u: 0.76..0.99, v: 0.02..0.48)
-    setQuad(1, 0.765, uvOpts.rearV0 ?? 0.03, 0.985, uvOpts.rearV1 ?? 0.47, false, false);
+    // v9.1 PIXEL-EXACT UV ALIGNMENT for tightly packed 1024x1024 vehicle atlases!
+    // Side quadrant faces LEFT (nose at u=0.50, tail at u=1.00):
+    //   +Z face (+X is RIGHT) -> flipU = true so nose (+X) maps to u=0.50!
+    //   -Z face (+X is LEFT)  -> flipU = false so nose (+X) maps to u=0.50 ("POLICE 911" reads forward!)
+    // +X = Front Straight-On quadrant (u: 0.505..0.745, v: 0.01..0.49)
+    setQuad(0, 0.505, uvOpts.frontV0 ?? 0.02, 0.745, uvOpts.frontV1 ?? 0.48, false, false);
+    // -X = Rear Straight-On quadrant (u: 0.755..0.995, v: 0.01..0.49)
+    setQuad(1, 0.755, uvOpts.rearV0 ?? 0.02, 0.995, uvOpts.rearV1 ?? 0.48, false, false);
     // +Y = Top-Down quadrant (u: 0.01..0.49, v: 0.01..0.99, nose at v=0.99 -> +X)
-    setQuad(2, 0.02, topV0, 0.48, topV1, true, false);
+    setQuad(2, 0.015, topV0, 0.485, topV1, true, false);
     // -Y = dark underbody
-    setQuad(3, 0.02, 0.02, 0.08, 0.08, false, false);
-    // +Z = Right Side Profile (u: 0.51..0.99, v: 0.52..0.98)
-    setQuad(4, sideU0, sideV0, sideU1, sideV1, false, false);
-    // -Z = Left Side Profile (mirrored so nose aligns with +X!)
-    setQuad(5, sideU0, sideV0, sideU1, sideV1, false, true);
+    setQuad(3, 0.01, 0.01, 0.04, 0.04, false, false);
+    // +Z = Right Side Profile (flipped so nose aligns with +X!)
+    setQuad(4, sideU0, sideV0, sideU1, sideV1, false, true);
+    // -Z = Left Side Profile (unflipped so nose aligns with +X & text reads forward!)
+    setQuad(5, sideU0, sideV0, sideU1, sideV1, false, false);
     uv.needsUpdate = true;
     return new THREE.Mesh(geo, mat);
   }
@@ -1156,32 +1194,43 @@ export class LevelBuilder {
     const trimMat = new THREE.MeshStandardMaterial({ color: 0x1a1c20, roughness: 0.65, metalness: 0.28 });
     const alloyMat = new THREE.MeshStandardMaterial({ color: 0xd6dde4, roughness: 0.22, metalness: 0.85 });
 
-    // 1. Lower sculpted body hull (UV-mapped to lower 58% of side/front/rear & full top hood/trunk)
-    const lowerH = H * 0.54;
+    // 1. Lower sculpted body hull (strictly beltline-to-rocker panel so wheels & doors align 1:1 with ZERO studio bleed!)
+    const lowerH = H * 0.56;
     const hull = this._makeAtlasMappedBox(L, lowerH, W, spec.mat, {
-      sideV0: 0.53, sideV1: 0.78,
-      frontV0: 0.03, frontV1: 0.29,
-      rearV0: 0.03, rearV1: 0.29,
-      topV0: 0.02, topV1: 0.98,
+      sideU0: 0.505, sideU1: 0.995,
+      sideV0: 0.54,  sideV1: 0.77,
+      frontV0: 0.05, frontV1: 0.28,
+      rearV0: 0.05,  rearV1: 0.28,
+      topV0: 0.015,  topV1: 0.985,
     });
-    hull.position.set(0, 0.34 + lowerH * 0.5, 0);
+    hull.position.set(0, 0.32 + lowerH * 0.5, 0);
     grp.add(hull);
 
-    // 2. Sculpted upper cabin greenhouse (tapered narrower & set cleanly on top of lower hull)
-    const cabL = isPickup ? L * 0.44 : L * 0.54;
-    const cabX = isPickup ? L * 0.05 : -L * 0.06;
-    const cabH = H * 0.44;
-    const cabW = W * 0.84;
+    // 2. Sculpted sloped-windshield upper cabin greenhouse (tapered roof so it reads like a real car silhouette!)
+    const cabL = isPickup ? L * 0.42 : L * 0.52;
+    const cabX = isPickup ? L * 0.04 : -L * 0.07;
+    const cabH = H * 0.42;
+    const cabW = W * 0.86;
     const cabin = this._makeAtlasMappedBox(cabL, cabH, cabW, spec.mat, {
-      sideU0: isPickup ? 0.66 : 0.62,
-      sideU1: isPickup ? 0.86 : 0.88,
-      sideV0: 0.77, sideV1: 0.97,
+      sideU0: isPickup ? 0.65 : 0.63,
+      sideU1: isPickup ? 0.87 : 0.89,
+      sideV0: 0.77, sideV1: 0.985,
       frontV0: 0.27, frontV1: 0.47,
-      rearV0: 0.27, rearV1: 0.47,
-      topV0: isPickup ? 0.34 : 0.22,
+      rearV0: 0.27,  rearV1: 0.47,
+      topV0: isPickup ? 0.36 : 0.24,
       topV1: isPickup ? 0.72 : 0.76,
     });
-    cabin.position.set(cabX, 0.34 + lowerH + cabH * 0.46, 0);
+    // Taper top vertices of cabin inward (sloped windshield, rear glass, and tumblehome side windows!)
+    const cPos = cabin.geometry.attributes.position;
+    for (let i = 0; i < cPos.count; i++) {
+      if (cPos.getY(i) > 0) {
+        cPos.setX(i, cPos.getX(i) * 0.74);
+        cPos.setZ(i, cPos.getZ(i) * 0.84);
+      }
+    }
+    cPos.needsUpdate = true;
+    cabin.geometry.computeVertexNormals();
+    cabin.position.set(cabX, 0.32 + lowerH + cabH * 0.46, 0);
     grp.add(cabin);
 
     // 3. Heavy dark undercarriage skidplate & bumpers
@@ -1451,6 +1500,22 @@ export class LevelBuilder {
         amp: 4.5 + (i % 3) * 2.5, phase: i * 0.9,
       });
     }
+    // v9.1: Volumetric warm sunset God-Ray light shafts pouring through smoke & industrial structures
+    if (!def.onTrain) {
+      const rayMat = new THREE.MeshBasicMaterial({
+        map: this.warmHaloTex, color: 0xffa854, transparent: true, opacity: 0.13,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      });
+      for (let r = 0; r < 7; r++) {
+        const rz = -35 - r * (def.length / 7.5);
+        const rx = (r % 2 === 0 ? -1 : 1) * 12;
+        const ray = new THREE.Mesh(new THREE.PlaneGeometry(14, 38), rayMat);
+        ray.position.set(rx, 15, rz);
+        ray.rotation.z = -0.36;
+        ray.rotation.y = (r % 2 === 0 ? 0.35 : -0.35);
+        this.group.add(ray);
+      }
+    }
   }
 
   _addCliffDropEdge(x, zStart, zEnd, sideSign) {
@@ -1468,6 +1533,243 @@ export class LevelBuilder {
       rock.position.set(x + sideSign * 2.4, -0.8, z);
       this.group.add(rock);
     }
+  }
+
+  // v9.2: DIVERSIFIED INDUSTRIAL BUILDINGS (4 distinct architectural styles: Brick Factory, Quonset Hangar, Timber/Iron Mill, Control Tower)
+
+  // v9.3 Tactful Industrial Moonskai Labs Signage & Weathered Game/ProNome Posters (riveted steel frame + warm overhead lamp)
+  _addIndustrialSignage(x, y, z, w, h, rotY, texPath, opts = {}) {
+    const grp = new THREE.Group();
+    grp.position.set(x, y, z);
+    grp.rotation.y = rotY;
+
+    const tex = this.loader.load(texPath);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+
+    const signMat = new THREE.MeshStandardMaterial({
+      map: tex,
+      roughness: opts.roughness ?? 0.44,
+      metalness: opts.metalness ?? 0.28,
+      emissive: new THREE.Color(opts.emissive ?? 0x22160c),
+      emissiveMap: tex,
+      emissiveIntensity: opts.emissiveIntensity ?? 0.22,
+    });
+    const steelMat = this.matSteel || new THREE.MeshStandardMaterial({ color: 0x26282c, roughness: 0.42, metalness: 0.84 });
+
+    // Riveted steel backing & bevel frame
+    const back = new THREE.Mesh(new THREE.BoxGeometry(w + 0.32, h + 0.32, 0.14), steelMat);
+    grp.add(back);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), signMat);
+    face.position.z = 0.085;
+    grp.add(face);
+
+    // Optional twin steel scaffold legs for freestanding billboards
+    if (opts.scaffold) {
+      const legH = y;
+      for (const sx of [-w * 0.36, w * 0.36]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, legH, 8), steelMat);
+        leg.position.set(sx, -legH * 0.5 - h * 0.45, -0.05);
+        grp.add(leg);
+      }
+      // Overhead industrial floodlamp bar
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(w * 0.85, 0.10, 0.55), steelMat);
+      bar.position.set(0, h * 0.5 + 0.22, 0.28);
+      grp.add(bar);
+      const lampMat = new THREE.MeshBasicMaterial({ color: 0xffd28a });
+      for (const lx of [-w * 0.28, 0, w * 0.28]) {
+        const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.10, 0.16), lampMat);
+        lamp.position.set(lx, h * 0.5 + 0.15, 0.52);
+        grp.add(lamp);
+      }
+    }
+    this.group.add(grp);
+    return grp;
+  }
+
+  _addDiversifiedStructure(x, z, w, h, d, styleIdx = 0) {
+    const grp = new THREE.Group();
+    const s = ((styleIdx % 4) + 4) % 4;
+    if (s === 0) {
+      // Style 0: Weathered Red Brick Factory with multi-pane steel windows, roll-up bay door, stone cornice & rooftop HVAC + brick chimney
+      const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), this.matWarehouseFacade);
+      body.position.y = h * 0.5;
+      const cornice = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 0.55, d + 0.5), this.matConcreteLight);
+      cornice.position.y = h + 0.25;
+      const hvac = new THREE.Mesh(new THREE.BoxGeometry(w * 0.34, 1.5, d * 0.24), this.matGalvSteel);
+      hvac.position.set(-w * 0.18, h + 1.1, d * 0.18);
+      const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.95, 5.2, 12), this.matBrick);
+      stack.position.set(w * 0.22, h + 2.8, -d * 0.22);
+      grp.add(body, cornice, hvac, stack);
+    } else if (s === 1) {
+      // Style 1: Arched Corrugated Steel Quonset Hangar with curved barrel roof & steel structural ribs
+      const lowerH = h * 0.62;
+      const base = new THREE.Mesh(new THREE.BoxGeometry(w, lowerH, d), this.matCorrugated);
+      base.position.y = lowerH * 0.5;
+      const arch = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.5, w * 0.5, d, 16, 1, false, 0, Math.PI), this.matRustyRiveted);
+      arch.rotation.z = Math.PI / 2;
+      arch.rotation.y = Math.PI / 2;
+      arch.scale.set(1, 0.68, 1);
+      arch.position.y = lowerH;
+      const hazardBand = new THREE.Mesh(new THREE.BoxGeometry(w + 0.18, 0.42, d + 0.18), this.matHazardStripe);
+      hazardBand.position.y = 1.6;
+      grp.add(base, arch, hazardBand);
+    } else if (s === 2) {
+      // Style 2: Riveted-Iron & Aged-Timber Freight Mill with pitched roof & loading canopy
+      const lowH = h * 0.42;
+      const hiH = h * 0.58;
+      const lower = new THREE.Mesh(new THREE.BoxGeometry(w, lowH, d), this.matRustyRiveted);
+      lower.position.y = lowH * 0.5;
+      const upper = new THREE.Mesh(new THREE.BoxGeometry(w * 0.96, hiH, d * 0.96), this.matOldWood);
+      upper.position.y = lowH + hiH * 0.5;
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.62, 3.2, 4), this.matCorrugated);
+      roof.rotation.y = Math.PI / 4;
+      roof.scale.set(w / Math.max(w, d), 1, d / Math.max(w, d));
+      roof.position.y = h + 1.55;
+      grp.add(lower, upper, roof);
+    } else {
+      // Style 3: Multi-Tier Concrete & Brick Control Tower with steel catwalk balcony & rooftop radio mast
+      const body = new THREE.Mesh(new THREE.BoxGeometry(w, h * 0.72, d), this.matBrick);
+      body.position.y = h * 0.36;
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(w + 1.4, 0.35, d + 1.4), this.matSteelGrating);
+      deck.position.y = h * 0.73;
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(w * 0.76, h * 0.32, d * 0.76), this.matWarehouseFacade);
+      cab.position.y = h * 0.89;
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.18, 5.5, 8), this.matGalvSteel);
+      mast.position.set(0, h * 1.05 + 2.7, 0);
+      const beacon = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: this.warmHaloTex, color: 0xff3b28, transparent: true, opacity: 0.82, blending: THREE.AdditiveBlending, depthWrite: false,
+      }));
+      beacon.position.set(0, h * 1.05 + 5.5, 0);
+      beacon.scale.set(2.4, 2.4, 1);
+      grp.add(body, deck, cab, mast, beacon);
+    }
+    grp.position.set(x, 0, z);
+    this.group.add(grp);
+    this.colliders.push({ minX: x - w * 0.5 - 0.2, maxX: x + w * 0.5 + 0.2, minZ: z - d * 0.5 - 0.2, maxZ: z + d * 0.5 + 0.2, maxY: h + 1.5 });
+  }
+
+  // v9.2: Weathered Corrugated Steel Shipping Container (4 color variants, stackable!)
+  _addShippingContainer(x, z, rotY = 0, tintHex = 0xffffff, len = 6.2, yBase = 0) {
+    const mat = this.matShippingContainer.clone();
+    mat.color = new THREE.Color(tintHex);
+    const grp = new THREE.Group();
+    const box = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.65, len), mat);
+    box.position.y = 1.325;
+    // Corner steel castings & end door bars
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(2.56, 0.16, len + 0.08), this.matDarkSteel);
+    frame.position.y = 2.62;
+    const baseFrame = frame.clone(); baseFrame.position.y = 0.08;
+    grp.add(box, frame, baseFrame);
+    grp.position.set(x, yBase, z);
+    grp.rotation.y = rotY;
+    this.group.add(grp);
+    if (yBase === 0) {
+      const hw = Math.abs(Math.cos(rotY)) * 1.35 + Math.abs(Math.sin(rotY)) * (len * 0.5);
+      const hd = Math.abs(Math.sin(rotY)) * 1.35 + Math.abs(Math.cos(rotY)) * (len * 0.5);
+      this.colliders.push({ minX: x - hw, maxX: x + hw, minZ: z - hd, maxZ: z + hd, maxY: 2.8 });
+    }
+  }
+
+  // v9.2: Cylindrical Industrial Storage Silo (riveted steel + conical cap + ladder)
+  _addIndustrialSilo(x, z, r = 2.8, h = 11.5) {
+    const grp = new THREE.Group();
+    const tank = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 20), this.matRustyRiveted);
+    tank.position.y = h * 0.5;
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(r + 0.25, 2.2, 20), this.matCorrugated);
+    cap.position.y = h + 1.1;
+    for (const bandY of [h * 0.25, h * 0.55, h * 0.85]) {
+      const hoop = new THREE.Mesh(new THREE.TorusGeometry(r + 0.05, 0.08, 8, 22), this.matDarkSteel);
+      hoop.rotation.x = Math.PI / 2;
+      hoop.position.y = bandY;
+      grp.add(hoop);
+    }
+    grp.add(tank, cap);
+    grp.position.set(x, 0, z);
+    this.group.add(grp);
+    this.colliders.push({ minX: x - r - 0.2, maxX: x + r + 0.2, minZ: z - r - 0.2, maxZ: z + r + 0.2, maxY: h + 2 });
+  }
+
+  // v9.2: Overhead Steel Pipe Bridge spanning across industrial avenues
+  _addPipeBridge(x1, x2, z, y = 8.4) {
+    const len = Math.abs(x2 - x1);
+    const mx = (x1 + x2) * 0.5;
+    const truss = new THREE.Mesh(new THREE.BoxGeometry(len, 0.45, 1.3), this.matSteelGrating);
+    truss.position.set(mx, y, z);
+    const pipe1 = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, len, 12), this.matRustyRiveted);
+    pipe1.rotation.z = Math.PI / 2;
+    pipe1.position.set(mx, y + 0.55, z - 0.35);
+    const pipe2 = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, len, 12), this.matGalvSteel);
+    pipe2.rotation.z = Math.PI / 2;
+    pipe2.position.set(mx, y + 0.52, z + 0.35);
+    this.group.add(truss, pipe1, pipe2);
+  }
+
+  // v9.2: Stacked Wooden Pallets (authentic industrial FPS cover)
+  _addWoodenPallets(x, z, layers = 4, rotY = 0.2) {
+    const grp = new THREE.Group();
+    for (let i = 0; i < layers; i++) {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.16, 1.25), this.matOldWood);
+      p.position.y = 0.08 + i * 0.17;
+      p.rotation.y = (i % 2) * 0.08;
+      grp.add(p);
+    }
+    grp.position.set(x, 0, z);
+    grp.rotation.y = rotY;
+    this.group.add(grp);
+    this.colliders.push({ minX: x - 0.85, maxX: x + 0.85, minZ: z - 0.85, maxZ: z + 0.85, maxY: layers * 0.18 + 0.1 });
+  }
+
+  // v9.2: Layered Military Sandbag Barricade
+  _addSandbagWall(x, z, len = 3.4, rotY = 0) {
+    const grp = new THREE.Group();
+    const cols = Math.max(3, Math.round(len / 0.62));
+    const bagGeo = new THREE.BoxGeometry(0.60, 0.24, 0.44);
+    for (let row = 0; row < 4; row++) {
+      for (let c = 0; c < cols; c++) {
+        const bx = -len * 0.5 + 0.3 + c * (len / cols) + (row % 2) * 0.14;
+        const bag = new THREE.Mesh(bagGeo, this.matSandbag);
+        bag.position.set(bx, 0.12 + row * 0.22, (row % 2 - 0.5) * 0.06);
+        bag.rotation.y = ((c + row) % 3 - 1) * 0.05;
+        grp.add(bag);
+      }
+    }
+    grp.position.set(x, 0, z);
+    grp.rotation.y = rotY;
+    this.group.add(grp);
+    const hw = Math.abs(Math.cos(rotY)) * (len * 0.5) + 0.35;
+    const hd = Math.abs(Math.sin(rotY)) * (len * 0.5) + 0.35;
+    this.colliders.push({ minX: x - hw, maxX: x + hw, minZ: z - hd, maxZ: z + hd, maxY: 1.05 });
+  }
+
+  // v9.2: Industrial Steel Dumpster & Electrical Utility Transformer
+  _addDumpster(x, z, rotY = 0) {
+    const grp = new THREE.Group();
+    const bin = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.35, 1.45), this.matDumpster);
+    bin.position.y = 0.675;
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.12, 1.50), this.matDarkSteel);
+    lid.position.set(0, 1.38, -0.04);
+    lid.rotation.x = 0.08;
+    grp.add(bin, lid);
+    grp.position.set(x, 0, z);
+    grp.rotation.y = rotY;
+    this.group.add(grp);
+    this.colliders.push({ minX: x - 1.2, maxX: x + 1.2, minZ: z - 0.9, maxZ: z + 0.9, maxY: 1.45 });
+  }
+
+  _addTransformerBox(x, z, rotY = 0) {
+    const grp = new THREE.Group();
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.18, 1.4), this.matConcreteLight);
+    pad.position.y = 0.09;
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.65, 1.15), this.matGalvSteel);
+    cab.position.y = 1.0;
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.54, 0.22, 1.19), this.matHazardStripe);
+    stripe.position.y = 1.45;
+    grp.add(pad, cab, stripe);
+    grp.position.set(x, 0, z);
+    grp.rotation.y = rotY;
+    this.group.add(grp);
+    this.colliders.push({ minX: x - 0.95, maxX: x + 0.95, minZ: z - 0.75, maxZ: z + 0.75, maxY: 1.85 });
   }
 
   // v9.0: ICONIC OLD RAILROAD YARD WATER TOWER built with real BRICK, TIMBER, WOOD STAVE & RUSTED METAL assets!
@@ -2061,20 +2363,45 @@ export class LevelBuilder {
     // v9.0: Expand playable bounds so players can go around the BACK of buildings right to the cliff-edge fence!
     this.worldBounds = { minX: -62.5, maxX: 62.5, minZ: -def.length + 12, maxZ: 10.5 };
 
-    // Outer Industrial Brick & Corrugated Warehouses (FENCE IS NOW ON THE OPPOSITE/CLIFF SIDE!)
-    for (let z = -12; z > -def.length + 20; z -= 44) {
-      const hL = 14 + ((Math.abs(z) * 7) % 10);
-      const hR = 15 + ((Math.abs(z) * 11) % 10);
-      const bL = new THREE.Mesh(new THREE.BoxGeometry(10.0, hL, 22.0), (Math.abs(z) % 88 === 12) ? this.matBrick : this.matCorrugated);
-      bL.position.set(-48.0, hL / 2, z);
-      this.group.add(bL);
-      this.colliders.push({ minX: -53.2, maxX: -42.8, minZ: z - 11.2, maxZ: z + 11.2, maxY: hL });
-
-      const bR = new THREE.Mesh(new THREE.BoxGeometry(10.0, hR, 22.0), (Math.abs(z) % 88 === 12) ? this.matCorrugated : this.matBrick);
-      bR.position.set(48.0, hR / 2, z);
-      this.group.add(bR);
-      this.colliders.push({ minX: 42.8, maxX: 53.2, minZ: z - 11.2, maxZ: z + 11.2, maxY: hR });
+    // v9.2 Diversified Industrial Buildings (Brick Factories, Quonset Hangars, Timber/Iron Mills & Control Towers!)
+    let s1Idx = 0;
+    for (let z = -14; z > -def.length + 20; z -= 44, s1Idx++) {
+      const hL = 12 + ((s1Idx * 5) % 9);
+      const hR = 13 + ((s1Idx * 7) % 9);
+      this._addDiversifiedStructure(-48.0, z, 11.0, hL, 22.0, s1Idx);
+      this._addDiversifiedStructure( 48.0, z, 11.0, hR, 22.0, s1Idx + 2);
     }
+    // v9.3 Tactful Industrial Branding & Weathered Posters in Ash District (never cluttered)
+    this._addIndustrialSignage(-42.2, 6.4, -26, 7.2, 4.0, Math.PI * 0.5, './assets/textures/ads/moonskai_labs_industrial.jpg', { emissiveIntensity: 0.28 });
+    this._addIndustrialSignage( 42.2, 3.6, -54, 3.0, 4.4, -Math.PI * 0.5, './assets/textures/ads/ad_pronome_poster.jpg');
+    this._addIndustrialSignage(-42.2, 3.6, -92, 3.0, 4.4, Math.PI * 0.5, './assets/textures/ads/ad_glass_labyrinth.jpg');
+    this._addIndustrialSignage( 25.0, 8.6, -78, 9.2, 5.2, -0.28, './assets/textures/ads/ad_mge_billboard.jpg', { scaffold: true, emissiveIntensity: 0.30 });
+    // Overhead steel pipe bridges spanning Ash Avenue
+    for (const pz of [-54, -144, -238, -338]) {
+      this._addPipeBridge(-15.5, 15.5, pz, 8.8);
+    }
+    // Diversified Shipping Containers (4 colors, some double-stacked), Silos, Wooden Pallets, Sandbags, Dumpsters & Transformers
+    const contTints = [0xffffff, 0xc86446, 0x7a8a5e, 0xc8a248];
+    this._addShippingContainer(-11.2, -38,  0.14, contTints[0], 6.0, 0);
+    this._addShippingContainer( 11.5, -88, -0.18, contTints[1], 6.0, 0);
+    this._addShippingContainer( 11.5, -88, -0.12, contTints[2], 6.0, 2.66); // double-stacked!
+    this._addShippingContainer(-11.6, -172, 0.08, contTints[3], 6.2, 0);
+    this._addShippingContainer( 11.2, -262,-0.10, contTints[0], 6.2, 0);
+    this._addShippingContainer(-10.8, -350, 0.16, contTints[1], 6.0, 0);
+    this._addIndustrialSilo(-36.0, -122, 2.9, 12.0);
+    this._addIndustrialSilo( 36.0, -214, 3.1, 13.0);
+    this._addIndustrialSilo(-36.0, -342, 2.8, 11.5);
+    for (const [px, pz, r] of [[-7.2, -16, 0.3], [7.8, -42, -0.2], [-6.8, -118, 0.15], [7.4, -196, -0.35], [-7.0, -284, 0.2], [7.2, -368, -0.1]]) {
+      this._addWoodenPallets(px, pz, 4, r);
+    }
+    for (const [sx, sz, r] of [[-4.2, -82, 0.12], [4.5, -140, -0.14], [-3.8, -234, 0.1], [4.2, -310, -0.12]]) {
+      this._addSandbagWall(sx, sz, 3.4, r);
+    }
+    this._addDumpster(10.8, -18, 0.1);
+    this._addTransformerBox(-10.8, -64, 0);
+    this._addDumpster(-10.6, -148, -0.12);
+    this._addTransformerBox(10.8, -226, 0.08);
+    this._addDumpster(10.5, -316, 0.14);
 
     // v9.0: Real Barbed-Wire Chain-Link Fence moved to the OPPOSITE (CLIFF) SIDE of the buildings blocking off the cliff edge!
     this._addPerimeterFence(-63.5,  11.5, -63.5, -def.length + 10, 4.4);
@@ -2211,17 +2538,31 @@ export class LevelBuilder {
     floor.position.set(0, 0, -def.length / 2 + 10);
     this.group.add(floor);
 
-    for (let z = -22; z > -def.length + 28; z -= 42) {
-      const bL = new THREE.Mesh(new THREE.BoxGeometry(12, 11.5, 24), (Math.abs(z) % 84 === 22) ? this.matBrick : this.matCorrugated);
-      bL.position.set(-28, 5.75, z);
-      this.group.add(bL);
-      this.colliders.push({ minX: -34.2, maxX: -21.8, minZ: z - 12.2, maxZ: z + 12.2, maxY: 11.5 });
-
-      const bR = new THREE.Mesh(new THREE.BoxGeometry(12, 12.5, 24), (Math.abs(z) % 84 === 22) ? this.matCorrugated : this.matBrick);
-      bR.position.set(28, 6.25, z);
-      this.group.add(bR);
-      this.colliders.push({ minX: 21.8, maxX: 34.2, minZ: z - 12.2, maxZ: z + 12.2, maxY: 12.5 });
+    let fIdx = 0;
+    for (let z = -22; z > -def.length + 28; z -= 42, fIdx++) {
+      this._addDiversifiedStructure(-28, z, 12, 10.5 + (fIdx % 3) * 2.5, 24, fIdx);
+      this._addDiversifiedStructure( 28, z, 12, 11.5 + ((fIdx + 1) % 3) * 2.5, 24, fIdx + 1);
     }
+    // v9.3 Tactful Foundry Yards Moonskai Labs Industrial Plaque & Weathered Posters
+    this._addIndustrialSignage(-21.8, 5.8, -46, 6.8, 3.8, Math.PI * 0.5, './assets/textures/ads/moonskai_labs_industrial.jpg', { emissiveIntensity: 0.26 });
+    this._addIndustrialSignage( 21.8, 3.5, -96, 3.0, 4.4, -Math.PI * 0.5, './assets/textures/ads/ad_photon_racer_poster.jpg');
+    this._addIndustrialSignage(-21.8, 3.5, -152, 3.0, 4.4, Math.PI * 0.5, './assets/textures/ads/ad_pronome_poster.jpg');
+    if (false) {
+      if (fIdx % 2 === 0) this._addPipeBridge(-22, 22, z, 8.6);
+    }
+    this._addIndustrialSilo(-16.5, -62, 2.8, 12.5);
+    this._addIndustrialSilo( 16.5, -168, 3.0, 13.5);
+    this._addIndustrialSilo(-16.5, -288, 2.9, 12.0);
+    this._addShippingContainer(-11.5, -34, 0.12, 0xffffff, 6.2, 0);
+    this._addShippingContainer( 11.5, -124,-0.14, 0xc86446, 6.2, 0);
+    this._addShippingContainer(-11.5, -220, 0.08, 0x7a8a5e, 6.2, 0);
+    this._addShippingContainer( 11.5, -318,-0.10, 0xc8a248, 6.2, 0);
+    for (const [px, pz] of [[-7.5, -52], [7.5, -104], [-7.5, -184], [7.5, -264], [-7.5, -352]]) {
+      this._addWoodenPallets(px, pz, 4, pz * 0.05);
+      this._addSandbagWall(-px * 0.7, pz - 18, 3.4, 0.1);
+    }
+    this._addDumpster(10.5, -22, 0.15);
+    this._addTransformerBox(-10.5, -142, 0);
 
     // Real barbed-wire fence on the OPPOSITE (cliff) side of the smelter halls!
     this._addPerimeterFence(-47.0, 11.5, -47.0, -def.length + 10, 4.4);
@@ -2273,12 +2614,25 @@ export class LevelBuilder {
     floor.position.set(-8, 0, -def.length / 2 + 10);
     this.group.add(floor);
 
-    for (let z = -22; z > -def.length + 16; z -= 42) {
-      const wh = new THREE.Mesh(new THREE.BoxGeometry(10.5, 11.0, 24.0), (Math.abs(z) % 84 === 22) ? this.matBrick : this.matCorrugated);
-      wh.position.set(-24.5, 5.5, z);
-      this.group.add(wh);
-      this.colliders.push({ minX: -29.8, maxX: -19.2, minZ: z - 12.2, maxZ: z + 12.2, maxY: 11.0 });
+    let ryIdx = 0;
+    for (let z = -22; z > -def.length + 16; z -= 42, ryIdx++) {
+      this._addDiversifiedStructure(-24.5, z, 10.8, 10.5 + (ryIdx % 3) * 2.2, 24.0, ryIdx);
     }
+    // v9.3 Tactful Rail Yard Moonskai Labs Depot Sign & Weathered Photon Racer Billboard
+    this._addIndustrialSignage(-18.8, 5.6, -42, 6.4, 3.6, Math.PI * 0.5, './assets/textures/ads/moonskai_labs_industrial.jpg', { emissiveIntensity: 0.26 });
+    this._addIndustrialSignage( 15.5, 7.6, -98, 8.4, 4.7, -0.35, './assets/textures/ads/ad_photon_racer_bb.jpg', { scaffold: true, emissiveIntensity: 0.28 });
+    // Diversified freight yard containers, silos, pallets, sandbags & utility boxes
+    this._addShippingContainer(-14.2, -18, 0.08, 0xffffff, 6.2, 0);
+    this._addShippingContainer(-14.2, -18, 0.04, 0xc86446, 6.2, 2.66); // double-stacked freight!
+    this._addShippingContainer(-14.4, -108,-0.10, 0x7a8a5e, 6.2, 0);
+    this._addShippingContainer(-14.0, -182, 0.12, 0xc8a248, 6.2, 0);
+    this._addIndustrialSilo(-15.5, -72, 2.6, 11.0);
+    this._addWoodenPallets(-6.5, -22, 4, 0.25);
+    this._addWoodenPallets( 3.2, -88, 4, -0.2);
+    this._addSandbagWall(-3.4, -68, 3.4, 0.15);
+    this._addSandbagWall( 2.8, -172, 3.4, -0.12);
+    this._addDumpster(-13.8, -56, 0.2);
+    this._addTransformerBox(-13.6, -134, 0);
 
     // Real barbed-wire chain-link fence on the OPPOSITE (CLIFF) SIDE of the warehouses & east cliff drop!
     this._addPerimeterFence(-37.2,  11.0, -37.2, -def.length + 8, 4.4);

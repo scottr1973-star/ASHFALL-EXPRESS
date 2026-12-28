@@ -6,6 +6,8 @@ export class AudioDirector {
     this.muted = false;
     this.sfxBuffers = new Map();
     this.musicEl = null;
+    this.titleThemeEl = null;
+    this.titleThemePlaying = false;
     this.voEl = null;
     this.volcanoSource = null;
     this.volcanoGain = null;
@@ -55,6 +57,50 @@ export class AudioDirector {
     };
     this.industrialTimer = null;
     this.barkBags = {};
+  }
+
+
+  playTitleTheme() {
+    if (this.muted) return;
+    if (!this.titleThemeEl) {
+      this.titleThemeEl = new Audio('./assets/audio/iron_serpent_theme.mp3');
+      this.titleThemeEl.loop = true;
+      this.titleThemeEl.volume = 0.52;
+    }
+    this.titleThemeEl.volume = this.muted ? 0 : 0.52;
+    const p = this.titleThemeEl.play();
+    if (p && typeof p.then === 'function') {
+      p.then(() => { this.titleThemePlaying = true; }).catch(() => { this.titleThemePlaying = false; });
+    }
+  }
+
+  stopTitleTheme(fadeMs = 900) {
+    if (!this.titleThemeEl) return;
+    const el = this.titleThemeEl;
+    this.titleThemePlaying = false;
+    if (fadeMs <= 0) { el.pause(); return; }
+    const startVol = el.volume;
+    const steps = 12;
+    let step = 0;
+    const iv = setInterval(() => {
+      step++;
+      el.volume = Math.max(0, startVol * (1 - step / steps));
+      if (step >= steps) {
+        clearInterval(iv);
+        el.pause();
+        el.volume = 0.52;
+      }
+    }, Math.max(25, fadeMs / steps));
+  }
+
+  toggleTitleTheme() {
+    if (this.titleThemeEl && !this.titleThemeEl.paused) {
+      this.stopTitleTheme(200);
+      return false;
+    }
+    this.muted = false;
+    this.playTitleTheme();
+    return true;
   }
 
   async unlock() {
@@ -328,6 +374,7 @@ export class AudioDirector {
   toggleMute() {
     this.muted = !this.muted;
     if (this.musicEl) this.musicEl.volume = this.muted ? 0 : 0.28;
+    if (this.titleThemeEl) this.titleThemeEl.volume = this.muted ? 0 : 0.52;
     if (this.voEl) this.voEl.volume = this.muted ? 0 : 0.96;
     if (this.volcanoGain && this.ctx) {
       this.volcanoGain.gain.setTargetAtTime(this.muted ? 0 : 0.24, this.ctx.currentTime, 0.1);

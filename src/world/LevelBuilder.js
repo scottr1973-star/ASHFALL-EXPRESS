@@ -679,14 +679,44 @@ export class LevelBuilder {
     const mat = this._treeMats[texName];
     const grp = new THREE.Group();
     const w = h * 0.92;
-    const p1 = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-    p1.position.y = h * 0.48;
-    const p2 = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-    p2.position.y = h * 0.48;
-    p2.rotation.y = Math.PI * 0.5;
-    grp.add(p1, p2);
+    // v9.5: 4-card crossed star canopy (45 deg) so photorealistic pines/oaks look full from every FPS angle!
+    for (let k = 0; k < 4; k++) {
+      const pk = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+      pk.position.y = h * 0.47;
+      pk.rotation.y = (k * Math.PI) / 4;
+      grp.add(pk);
+    }
     grp.position.set(x, baseY, z);
     grp.rotation.y = (x * 0.3 + z * 0.2) % 6.28;
+    this.group.add(grp);
+    return grp;
+  }
+
+  _addUnderstoryBrush(texName, x, z, h = 1.6, baseY = 0) {
+    if (!this._treeMats) this._treeMats = {};
+    if (!this._treeMats[texName]) {
+      const tx = this.loader.load(`./assets/textures/${texName}`);
+      tx.colorSpace = THREE.SRGBColorSpace;
+      this._treeMats[texName] = new THREE.MeshStandardMaterial({
+        map: tx,
+        color: 0xc2b4a4,
+        transparent: true,
+        alphaTest: 0.28,
+        side: THREE.DoubleSide,
+        roughness: 0.92,
+      });
+    }
+    const mat = this._treeMats[texName];
+    const grp = new THREE.Group();
+    const w = h * 1.25;
+    for (let k = 0; k < 3; k++) {
+      const pk = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+      pk.position.y = h * 0.42;
+      pk.rotation.y = (k * Math.PI) / 3;
+      grp.add(pk);
+    }
+    grp.position.set(x, baseY, z);
+    grp.rotation.y = (x * 0.7 + z * 0.4) % 6.28;
     this.group.add(grp);
     return grp;
   }
@@ -2528,11 +2558,19 @@ export class LevelBuilder {
       this._addStreetLamp( 38.5, z - 10, -1);
     }
 
-    // Photorealistic trees lining intersections
-    const treeSpecies = ['tree_oak_real.png', 'tree_birch_real.png', 'tree_willow_real.png'];
-    for (let i = 0, tz = -48; tz >= -398; tz -= 52, i++) {
-      this._addFoliageTree(treeSpecies[i % 3], -11.8, tz, 9.2);
-      this._addFoliageTree(treeSpecies[(i + 1) % 3], 11.8, tz, 9.2);
+    // v9.5 Hybrid photorealistic pines + overgrown roadside ferns & wasteland scrub lining intersections & curbs!
+    const treeSpecies = ['tree_real_woodland_pine.png', 'tree_oak_real.png', 'tree_real_woodland_pine.png', 'tree_birch_real.png'];
+    for (let i = 0, tz = -44; tz >= -404; tz -= 44, i++) {
+      this._addFoliageTree(treeSpecies[i % 4], -11.8, tz, 9.6 + (i % 3) * 1.1);
+      this._addFoliageTree(treeSpecies[(i + 1) % 4], 11.8, tz, 9.4 + ((i + 1) % 3) * 1.1);
+      this._addUnderstoryBrush(i % 2 === 0 ? 'foliage_real_forest_shrub.png' : 'prop_wasteland_scrub_real.png', -11.4, tz + 2.4, 1.55);
+      this._addUnderstoryBrush(i % 2 === 1 ? 'foliage_real_forest_shrub.png' : 'prop_wasteland_scrub_real.png',  11.4, tz - 2.2, 1.45);
+    }
+    // Overgrown curb cracks & ruined building foundation scrub along the avenue
+    for (let sz = -26; sz >= -412; sz -= 22) {
+      const side = (Math.abs(sz) % 44 === 0) ? -1 : 1;
+      const brushTex = (Math.abs(sz) % 66 === 0) ? 'foliage_real_forest_shrub.png' : 'prop_wasteland_scrub_real.png';
+      this._addUnderstoryBrush(brushTex, side * (12.4 + (Math.abs(sz) % 3) * 0.6), sz, 1.25 + (Math.abs(sz) % 3) * 0.25);
     }
 
     // --- BREACHED ARMORED RAIL YARD GATE AT Z = -426 (Replaces Blue Glowing Cylinder!) ---
@@ -3273,7 +3311,7 @@ export class LevelBuilder {
     }
 
     // 3. Grounded basalt rock formations, ruined viaduct piers, industrial towers & trees (EVERY base sunk to y = -2.6!)
-    const treeSpecies = ['tree_oak_real.png', 'tree_birch_real.png', 'tree_willow_real.png'];
+    const treeSpecies = ['tree_real_woodland_pine.png', 'tree_oak_real.png', 'tree_birch_real.png'];
     for (let i = 0; i < 44; i++) {
       const side = i % 2 === 0 ? -1 : 1;
       const distX = 11.5 + (i % 5) * 4.8 + Math.random() * 2.5;

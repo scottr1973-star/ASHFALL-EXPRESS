@@ -102,7 +102,7 @@ const state = {
   armor: 50,
   grenades: 6,
   grenadeCd: 0,
-  blastTimer: 420,
+  blastTimer: 10800,
   yaw: 0,
   pitch: 0,
   velY: 0,
@@ -356,9 +356,11 @@ function updateHud() {
   grenCountBtn.textContent = state.grenades;
   reloadHint.textContent = state.reloading ? 'RELOADING...' : (w.mag === 0 ? 'RELOAD!' : `${w.mag}/${w.reserve}`);
 
-  const mins = Math.floor(Math.max(0, state.blastTimer) / 60);
-  const secs = Math.floor(Math.max(0, state.blastTimer) % 60);
-  blastTimerEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  const totalSec = Math.max(0, Math.floor(state.blastTimer));
+  const hrs = Math.floor(totalSec / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  blastTimerEl.textContent = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   timerPill.classList.toggle('danger', state.blastTimer < 45);
 
   const alive = enemies.aliveCount();
@@ -369,7 +371,7 @@ function updateHud() {
   distTag.textContent = `${distM}m`;
 
   const boss = enemies.getBoss();
-  if (boss && state.stageIdx === 3) {
+  if (boss && state.stageIdx === STAGE_DEFS.length - 1) {
     bossBarWrap.classList.remove('hidden');
     bossFill.style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
   } else {
@@ -379,12 +381,15 @@ function updateHud() {
 
 function loadStage(idx, resetTimer = false, silent = false) {
   state.stageIdx = idx;
+  try { localStorage.setItem('ashfall_save_v9', JSON.stringify({ stageIdx: idx, blastTimer: state.blastTimer })); } catch {}
   state.victory = false;
   state.midVoPlayed = false;
+  state.playedBeats = new Set();
+  state.bossDialogueStage = 0;
   state.hp = Math.max(state.hp, 85);
   state.armor = Math.max(state.armor, 40);
   state.grenades = Math.max(state.grenades, 6);
-  if (resetTimer) state.blastTimer = 420;
+  if (resetTimer) state.blastTimer = 10800;
 
   const def = STAGE_DEFS[idx];
   vfx.clearStageFX();
@@ -774,7 +779,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Escape' && !state.paused) {
     showOverlay('PAUSED', 'The pyroclastic surge is closing in. Resume or jump to any stage.');
   }
-  if (e.code === 'KeyE' && state.stageIdx === 3 && !state.victory) checkOverdriveInteract();
+  if (e.code === 'KeyE' && state.stageIdx === STAGE_DEFS.length - 1 && !state.victory) checkOverdriveInteract();
 });
 window.addEventListener('keyup', (e) => { state.keys[e.code] = false; });
 
@@ -809,7 +814,7 @@ document.querySelectorAll('.st-btn').forEach((b) => {
 });
 
 function checkOverdriveInteract() {
-  const def = STAGE_DEFS[3];
+  const def = STAGE_DEFS[STAGE_DEFS.length - 1];
   const boss = enemies.getBoss();
   if (boss && boss.alive) return;
   const d = Math.hypot(camera.position.x - def.goalX, camera.position.z - def.goalZ);
@@ -916,15 +921,25 @@ function animate(now) {
       state.velY = 6.3;
       state.grounded = false;
     }
+    const curFeetY = Math.max(0, camera.position.y - state.eyeHeight);
+    const floorY = level.getFloorHeight(camera.position.x, camera.position.z, curFeetY);
     state.velY -= 16.5 * dt;
     camera.position.y += state.velY * dt;
-    if (camera.position.y <= state.eyeHeight) {
-      camera.position.y = state.eyeHeight;
+    const minCamY = floorY + state.eyeHeight;
+    if (camera.position.y <= minCamY) {
+      camera.position.y = minCamY;
       state.velY = 0;
       state.grounded = true;
+    } else if (state.grounded && camera.position.y - minCamY < 0.45 && state.velY <= 0) {
+      // Smoothly stick to downward ramps/stairs without bouncing
+      camera.position.y = minCamY;
+      state.velY = 0;
+    } else {
+      state.grounded = false;
     }
 
-    level.resolvePlayerCollision(camera.position, 0.55);
+    const finalFeetY = Math.max(0, camera.position.y - state.eyeHeight);
+    level.resolvePlayerCollision(camera.position, 0.55, finalFeetY);
 
     const def = STAGE_DEFS[state.stageIdx];
     const baseShake = def.onTrain ? 0.008 : 0.003;
@@ -952,13 +967,35 @@ function animate(now) {
     playerMuzzleLight.position.copy(camera.position);
     if (playerMuzzleLight.intensity > 0) playerMuzzleLight.intensity = Math.max(0, playerMuzzleLight.intensity - dt * 78);
 
-    if (def.midVo && !state.midVoPlayed && camera.position.z < def.midVo.zTrigger) {
-      state.midVoPlayed = true;
-      audio.playVO(def.midVo.file, def.midVo.speaker, def.midVo.text, setSubtitle);
+    if (def.dialogueBeats) {
+      if (!state.playedBeats) state.playedBeats = new Set();
+      for (let bi = 0; bi < def.dialogueBeats.length; bi++) {
+        if (state.playedBeats.has(bi)) continue;
+        const beat = def.dialogueBeats[bi];
+        const minYOk = beat.minY === undefined || finalFeetY >= beat.minY;
+        if (camera.position.z < beat.zTrigger && minYOk) {
+          state.playedBeats.add(bi);
+          audio.playVO(beat.file || null, beat.speaker, beat.text, setSubtitle);
+          break;
+        }
+      }
+    }
+    if (state.stageIdx === STAGE_DEFS.length - 1) {
+      const boss = enemies.getBoss();
+      if (boss && boss.alive) {
+        const hpPct = boss.hp / boss.maxHp;
+        if (hpPct < 0.70 && state.bossDialogueStage < 1) {
+          state.bossDialogueStage = 1;
+          audio.playVO(null, 'KRAG — IRONJAW LEADER', '"You think a few rounds are stopping me?! Ironjaw owns this locomotive!"', setSubtitle);
+        } else if (hpPct < 0.35 && state.bossDialogueStage < 2) {
+          state.bossDialogueStage = 2;
+          audio.playVO(null, 'VANCE (RADIO)', '"Krag\'s armor is cracking! Finish him and slam that Overdrive throttle forward!"', setSubtitle);
+        }
+      }
     }
 
     for (const p of level.pickups) {
-      if (!p.collected && Math.hypot(camera.position.x - p.x, camera.position.z - p.z) < 1.75) {
+      if (!p.collected && Math.hypot(camera.position.x - p.x, camera.position.z - p.z) < 1.85 && Math.abs(finalFeetY - (p.y || 0)) < 1.75) {
         p.collected = true; p.mesh.visible = false;
         if (p.type === 'medkit') {
           state.hp = Math.min(100, state.hp + 45);
@@ -974,7 +1011,7 @@ function animate(now) {
     }
 
     const distToGoal = Math.hypot(camera.position.x - def.goalX, camera.position.z - def.goalZ);
-    if (state.stageIdx < 3) {
+    if (state.stageIdx < STAGE_DEFS.length - 1) {
       if (distToGoal < 3.2) loadStage(state.stageIdx + 1, false, false);
     } else {
       const boss = enemies.getBoss();

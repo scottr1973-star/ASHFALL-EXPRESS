@@ -396,19 +396,19 @@ export class VfxSystem {
       });
       const sp = new THREE.Sprite(mat);
       const ang = (i / lobeCount) * Math.PI * 2 + Math.random() * 0.45;
-      const spd = (1.8 + Math.random() * 4.6) * intensity;
-      sp.position.copy(center).add(new THREE.Vector3(Math.cos(ang) * 0.65, 0.35 + Math.random() * 0.85, Math.sin(ang) * 0.65));
-      const baseSc = (2.1 + Math.random() * 2.1) * intensity;
-      sp.scale.set(baseSc, baseSc * (1.65 + Math.random() * 0.65), 1);
+      const spd = (1.1 + Math.random() * 2.9) * intensity;
+      sp.position.copy(center).add(new THREE.Vector3(Math.cos(ang) * 0.34, 0.22 + Math.random() * 0.45, Math.sin(ang) * 0.34));
+      const baseSc = (1.15 + Math.random() * 0.95) * intensity;
+      sp.scale.set(baseSc, baseSc * (1.35 + Math.random() * 0.45), 1);
       this.group.add(sp);
       lobes.push({
         mesh: sp,
         vx: Math.cos(ang) * spd,
-        vy: 3.6 + Math.random() * 5.6 * intensity,
+        vy: 2.6 + Math.random() * 3.8 * intensity,
         vz: Math.sin(ang) * spd,
-        grow: (3.6 + Math.random() * 2.8) * intensity,
-        rotSpd: (Math.random() - 0.5) * 0.75,
-        delay: (i % 5) * 0.035,
+        grow: (1.85 + Math.random() * 1.45) * intensity,
+        rotSpd: (Math.random() - 0.5) * 0.95,
+        delay: (i % 4) * 0.022,
       });
     }
 
@@ -450,11 +450,21 @@ export class VfxSystem {
     ring.scale.setScalar(0.5);
     this.group.add(ring);
 
-    // 5. v7.5 Pooled explosion point light (zero shader recompilation or light overflow)
-    this.explosionLight.position.set(center.x, center.y + 1.6, center.z);
-    this.explosionLight.intensity = 24 * intensity;
-    this.explosionLight.distance = Math.max(24, radius * 3.5);
-    this.explosionLightLife = 0.85;
+    // 4b. v9.0 Crisp Blinding White-Gold Detonation Flash Burst!
+    const flashMat = new THREE.SpriteMaterial({
+      map: this.muzzleTex, color: 0xfff8dc, transparent: true, opacity: 1.0,
+      blending: THREE.AdditiveBlending, depthWrite: false, rotation: Math.random() * Math.PI * 2,
+    });
+    const flashSp = new THREE.Sprite(flashMat);
+    flashSp.position.set(center.x, center.y + 0.55, center.z);
+    flashSp.scale.setScalar(3.4 * intensity);
+    this.group.add(flashSp);
+
+    // 5. v9.0 Crisp HDR Pooled Explosion Flash PointLight (snappy blinding flash!)
+    this.explosionLight.position.set(center.x, center.y + 1.5, center.z);
+    this.explosionLight.intensity = 38 * intensity;
+    this.explosionLight.distance = Math.max(28, radius * 4.0);
+    this.explosionLightLife = 0.36;
     const light = null;
 
     // 6. Scorch decal on ground
@@ -487,9 +497,9 @@ export class VfxSystem {
     }
 
     this.explosions.push({
-      core, lobes, smokes, ring, light,
+      core, lobes, smokes, ring, flashSp, light,
       age: 0,
-      duration: 2.35,
+      duration: 1.75,
       intensity,
       radius,
     });
@@ -762,14 +772,23 @@ export class VfxSystem {
         s.mesh.material.opacity = Math.max(0, Math.sin(Math.min(1, t * 3.5) * Math.PI * 0.5) * (1 - t) * 0.80);
       }
 
-      // Ground shockwave ring
-      const rt = Math.min(1, ex.age / 0.48);
-      ex.ring.scale.setScalar(0.5 + rt * ex.radius * 1.15);
-      ex.ring.material.opacity = Math.max(0, (1 - rt) * 0.85);
+      // Crisp white-gold flash burst decay (0.14s punch!)
+      if (ex.flashSp) {
+        const ft = Math.min(1, ex.age / 0.14);
+        ex.flashSp.scale.setScalar((3.4 + ft * 2.8) * ex.intensity);
+        ex.flashSp.material.opacity = Math.max(0, (1 - ft) * (1 - ft));
+        ex.flashSp.visible = ft < 1;
+      }
+
+      // Ground shockwave ring (tighter & faster)
+      const rt = Math.min(1, ex.age / 0.34);
+      ex.ring.scale.setScalar(0.4 + rt * ex.radius * 0.92);
+      ex.ring.material.opacity = Math.max(0, (1 - rt) * 0.92);
 
       if (ex.age >= ex.duration) {
         this.fireballMgr.release(ex.core);
         this.group.remove(ex.core, ex.ring);
+        if (ex.flashSp) { this.group.remove(ex.flashSp); ex.flashSp.material.dispose(); }
         ex.ring.material.dispose();
         for (const l of ex.lobes) { this.group.remove(l.mesh); l.mesh.material.dispose(); }
         for (const s of ex.smokes) { this.group.remove(s.mesh); s.mesh.material.dispose(); }

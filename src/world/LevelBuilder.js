@@ -6,153 +6,292 @@ export const STAGE_DEFS = [
   {
     id: 0,
     shortTag: '01 • Ash District',
-    tag: 'STAGE 1/4 • EXPANDED ASH FALL DISTRICT',
-    objective: 'FIGHT THROUGH DOWNTOWN & FREIGHT PLAZA TO THE RAIL YARD',
+    tag: 'ACT 1/6 • ASH FALL INDUSTRIAL DISTRICT',
+    objective: 'FIGHT THROUGH MULTI-LEVEL DOWNTOWN & FREIGHT PLAZA TO THE RAIL YARD GATE',
     onTrain: false,
-    length: 280,
-    width: 86,
+    length: 440,
+    width: 94,
     spawn: [0, 1.75, 5],
-    goalZ: -266,
+    goalZ: -424,
     goalX: 0,
     vo: {
       file: 'vo_01_eruption_intro.mp3',
       speaker: 'DISPATCH / VANCE',
       text: '"Mount Cinder has breached its northern caldera! Pyroclastic surge inbound—fight through the Ash District and freight plaza to reach the Ashfall Express!"',
     },
-    midVo: {
-      zTrigger: -115,
-      file: 'vo_02_boss_hijack.mp3',
-      speaker: 'KRAG — IRONJAW SYNDICATE (PA)',
-      text: '"Attention Caldera! This armored train belongs to Ironjaw now. The gates are sealed—anyone trying to board gets put down in the ash!"',
-    },
+    dialogueBeats: [
+      { zTrigger: -28,  speaker: 'VANCE (RADIO)', text: '"Check those storefronts—Mercy Clinic and Ironworks Supply have interior stairs to the second floors. Take the high ground if Ironjaw pins you down!"' },
+      { zTrigger: -78,  speaker: 'METRO PD DISPATCH (AUTOMATED)', text: '"All Caldera units, evacuation corridors Alpha through Delta are compromised. Armed war-rigs spotted rolling down Ash Avenue."' },
+      { zTrigger: -125, file: 'vo_02_boss_hijack.mp3', speaker: 'KRAG — IRONJAW SYNDICATE (PA)', text: '"Attention Caldera! This armored train belongs to Ironjaw now. The gates are sealed—anyone trying to board gets put down in the ash!"' },
+      { zTrigger: -178, speaker: 'VANCE (RADIO)', text: '"Krag has snipers perched on the upper balconies and rooftops along Cinder Garage. Watch the second-story parapets!"' },
+      { zTrigger: -232, speaker: 'IRONJAW SPOTTER (INTERCEPT)', text: '"He\'s cutting right through the buildings! Pull the Fury war-rigs across the avenue and hold Foundry Depot!"' },
+      { zTrigger: -292, speaker: 'VANCE (RADIO)', text: '"Seismic sensors just spiked—ashfall is thickening. Push past Union Hardware and breach the outer freight plaza!"' },
+      { zTrigger: -356, speaker: 'KRAG — IRONJAW SYNDICATE (PA)', text: '"Still breathing? Good. My boys at the Rail Yard gate are itching to test their heavy rifles."' },
+      { zTrigger: -265, speaker: 'CIVILIAN SURVIVOR (DISTANT)', text: '"Over here! The back cliff fence is holding—keep the Ironjaw raiders off the foundry gate!"' },
+      { zTrigger: -328, speaker: 'IRONJAW SPOTTER (INTERCEPT)', text: '"He\'s flanking behind the brick warehouses along the cliff! Bring the heavy squad up!"' },
+      { zTrigger: -400, speaker: 'VANCE (RADIO)', text: '"There\'s the breached Foundry Yard gate straight ahead! Clear the last checkpoint and push through into the Smelter Yards!"' },
+    ],
     enemies: [
+      // Avenue & intersection squads
       { type: 'rifle', x: -5.4,  z: -22 },
-      { type: 'smg',   x:  5.2,  z: -28 },
-      { type: 'rifle', x:  0.8,  z: -42 },
-      { type: 'smg',   x: -6.2,  z: -54 },
-      { type: 'rifle', x:  5.8,  z: -62 },
-      { type: 'heavy', x:  0.0,  z: -76 },
-      { type: 'smg',   x: -5.6,  z: -88 },
-      { type: 'rifle', x:  5.4,  z: -98 },
-      { type: 'rifle', x: -3.2,  z: -114 },
-      { type: 'smg',   x:  4.8,  z: -124 },
-      { type: 'heavy', x: -1.5,  z: -138 },
-      { type: 'rifle', x:  5.2,  z: -152 },
-      { type: 'smg',   x: -5.4,  z: -162 },
-      { type: 'rifle', x:  2.2,  z: -176 },
-      { type: 'heavy', x: -2.4,  z: -190 },
-      { type: 'smg',   x:  5.8,  z: -202 },
-      { type: 'rifle', x: -5.0,  z: -214 },
-      { type: 'smg',   x:  3.6,  z: -226 },
-      { type: 'heavy', x:  0.0,  z: -238 },
-      { type: 'rifle', x: -4.8,  z: -250 },
-      { type: 'smg',   x:  4.8,  z: -254 },
-      // Alley & building flankers
-      { type: 'smg',   x: -31.0, z: -34 },
-      { type: 'rifle', x:  31.0, z: -48 },
-      { type: 'smg',   x: -20.5, z: -66 },
-      { type: 'rifle', x:  32.0, z: -84 },
-      { type: 'heavy', x: -31.5, z: -112 },
-      { type: 'smg',   x:  21.0, z: -140 },
-      { type: 'rifle', x: -30.5, z: -172 },
-      { type: 'smg',   x:  31.5, z: -196 },
-      { type: 'heavy', x: -20.5, z: -222 },
+      { type: 'smg',   x:  5.2,  z: -30 },
+      { type: 'rifle', x:  0.8,  z: -48 },
+      { type: 'smg',   x: -6.2,  z: -62 },
+      { type: 'rifle', x:  5.8,  z: -74 },
+      { type: 'heavy', x:  0.0,  z: -92 },
+      { type: 'smg',   x: -5.8,  z: -108 },
+      { type: 'rifle', x:  5.4,  z: -122 },
+      { type: 'rifle', x: -3.2,  z: -144 },
+      { type: 'smg',   x:  4.8,  z: -158 },
+      { type: 'heavy', x: -1.5,  z: -176 },
+      { type: 'rifle', x:  5.2,  z: -194 },
+      { type: 'smg',   x: -5.4,  z: -212 },
+      { type: 'rifle', x:  2.2,  z: -230 },
+      { type: 'heavy', x: -2.4,  z: -248 },
+      { type: 'smg',   x:  5.8,  z: -266 },
+      { type: 'rifle', x: -5.0,  z: -284 },
+      { type: 'smg',   x:  3.6,  z: -304 },
+      { type: 'heavy', x:  0.0,  z: -324 },
+      { type: 'rifle', x: -4.8,  z: -344 },
+      { type: 'smg',   x:  4.8,  z: -362 },
+      { type: 'heavy', x: -2.2,  z: -384 },
+      { type: 'rifle', x:  4.5,  z: -402 },
+      { type: 'heavy', x:  0.0,  z: -414 },
+      // Alley & ground-floor flankers
+      { type: 'smg',   x: -33.0, z: -42 },
+      { type: 'rifle', x:  33.0, z: -64 },
+      { type: 'smg',   x: -33.0, z: -116 },
+      { type: 'rifle', x:  33.0, z: -148 },
+      { type: 'heavy', x: -33.5, z: -206 },
+      { type: 'smg',   x:  33.0, z: -252 },
+      { type: 'rifle', x: -33.0, z: -312 },
+      { type: 'heavy', x:  33.0, z: -358 },
+      // Multi-level 2nd-floor balcony & rooftop defenders (y = 3.9 and y = 7.6!)
+      { type: 'rifle', x: -13.0, y: 3.9, z: -22 },
+      { type: 'smg',   x:  13.0, y: 3.9, z: -74 },
+      { type: 'rifle', x: -13.0, y: 7.6, z: -74 },
+      { type: 'rifle', x:  13.0, y: 3.9, z: -126 },
+      { type: 'rifle', x: -13.0, y: 3.9, z: -178 },
+      { type: 'heavy', x:  13.0, y: 7.6, z: -178 },
+      { type: 'rifle', x: -13.0, y: 3.9, z: -230 },
+      { type: 'smg',   x:  13.0, y: 3.9, z: -282 },
+      { type: 'rifle', x: -13.0, y: 7.6, z: -282 },
+      { type: 'heavy', x:  13.0, y: 3.9, z: -334 },
+      { type: 'rifle', x: -13.0, y: 3.9, z: -334 },
+      { type: 'rifle', x:  13.0, y: 7.6, z: -334 },
     ],
   },
   {
     id: 1,
-    shortTag: '02 • Rail Yard',
-    tag: 'STAGE 2/4 • CALDERA FREIGHT & RAIL YARD',
-    objective: 'CLEAR THE FREIGHT YARD & BOARD THE EXPRESS',
+    shortTag: '02 • Foundry Yards',
+    tag: 'ACT 2/6 • SMELTER & FOUNDRY YARDS',
+    objective: 'FIGHT THROUGH THE BRICK FOUNDRY, STEAM CHIMNEYS & CLIFFSIDE FREIGHT LANES TO THE RAIL YARD',
     onTrain: false,
-    length: 216,
-    width: 34,
+    length: 420,
+    width: 96,
     spawn: [0, 1.75, 5],
-    goalZ: -202,
-    goalX: 5.0,
+    goalZ: -404,
+    goalX: 0,
     vo: {
-      file: 'vo_03_railyard_breach.mp3',
-      speaker: 'VANCE',
-      text: '"There it is—the Ashfall Express! They\'re spooling up the engine. Clear the freight yard and leap onto the boarding ramp before it pulls out!"',
+      file: 'vo_02_boss_hijack.mp3',
+      speaker: 'VANCE (RADIO)',
+      text: '"You\'re in the Old Smelter & Foundry District now. Ironjaw locked down the rail switches—fight past the brick smelters, watch the cliff-edge fence, and breach the Caldera Rail Yard!"',
     },
-    midVo: {
-      zTrigger: -102,
-      file: 'vo_bark_04_raider_f1_breach.mp3',
-      speaker: 'IRONJAW PLATFORM COMMAND',
-      text: '"He\'s pushing past the fuel tanks! Lock down the boarding ramp and keep him off the train!"',
-    },
+    dialogueBeats: [
+      { zTrigger: -45,  speaker: 'VANCE (RADIO)', text: '"Volcanic fog is rolling thick off the basalt cliff! Keep your eyes peeled around those brick smelter walls."' },
+      { zTrigger: -105, speaker: 'IRONJAW FOUNDRY CAPTAIN', text: '"Lock the furnace gates! Don\'t let him cross the coal yard!"' },
+      { zTrigger: -175, speaker: 'VANCE (RADIO)', text: '"Hear that steam venting? You\'re halfway through the foundry—use the wet alleyways and upper catwalks to flank their heavies."' },
+      { zTrigger: -255, speaker: 'SURVIVOR (RADIO)', text: '"We can hear the locomotive horn from the yard! Hurry, the cliffside road is starting to crack!"' },
+      { zTrigger: -335, speaker: 'IRONJAW HEAVY (INTERCEPT)', text: '"Hold the switch house! Tear him apart before he sees the water tower!"' },
+      { zTrigger: -385, speaker: 'VANCE (RADIO)', text: '"Caldera Rail Yard gate dead ahead! Sprint through—the Ashfall Express is waiting!"' },
+    ],
     enemies: [
-      { type: 'smg',   x: -6.4, z: -20 },
-      { type: 'rifle', x:  5.2, z: -28 },
-      { type: 'rifle', x: -3.5, z: -44 },
-      { type: 'heavy', x:  4.2, z: -56 },
-      { type: 'smg',   x: -7.2, z: -70 },
-      { type: 'rifle', x:  3.2, z: -82 },
-      { type: 'smg',   x: -2.4, z: -96 },
-      { type: 'rifle', x:  4.4, z: -108 },
-      { type: 'heavy', x: -4.2, z: -122 },
-      { type: 'smg',   x:  3.6, z: -134 },
-      { type: 'rifle', x: -6.0, z: -146 },
-      { type: 'heavy', x:  2.2, z: -158 },
-      { type: 'smg',   x: -4.8, z: -170 },
-      { type: 'rifle', x:  3.8, z: -182 },
-      { type: 'rifle', x: -1.8, z: -192 },
-      { type: 'heavy', x:  4.2, z: -196 },
+      { type: 'rifle', x: -7.5,  z: -32 },  { type: 'smg',   x:  8.2,  z: -40 },
+      { type: 'smg',   x:  0.0,  z: -62 },  { type: 'rifle', x: -12.0, z: -78 },
+      { type: 'heavy', x:  9.5,  z: -98 },  { type: 'rifle', x: -6.0,  z: -116 },
+      { type: 'smg',   x:  7.8,  z: -136 }, { type: 'rifle', x: -11.5, z: -158 },
+      { type: 'heavy', x:  0.0,  z: -182 }, { type: 'smg',   x: -8.5,  z: -206 },
+      { type: 'rifle', x:  10.5, z: -224 }, { type: 'rifle', x: -4.2,  z: -248 },
+      { type: 'heavy', x:  8.8,  z: -272 }, { type: 'smg',   x: -9.6,  z: -296 },
+      { type: 'rifle', x:  5.4,  z: -318 }, { type: 'heavy', x: -6.5,  z: -344 },
+      { type: 'smg',   x:  9.2,  z: -366 }, { type: 'heavy', x:  0.0,  z: -388 },
+    ],
+    pickups: [
+      { type: 'ammo',    x: -6.0, y: 0, z: -50 },
+      { type: 'medkit',  x:  6.5, y: 0, z: -110 },
+      { type: 'grenade', x: -5.5, y: 0, z: -168 },
+      { type: 'medkit',  x: -7.0, y: 0, z: -280 },
+      { type: 'ammo',    x:  6.0, y: 0, z: -348 },
     ],
   },
   {
     id: 2,
-    shortTag: '03 • Armored Cars',
-    tag: 'STAGE 3/4 • THE ARMORED EXPRESS CARS',
-    objective: 'FIGHT CAR-BY-CAR TO THE LOCOMOTIVE',
+    shortTag: '03 • Rail Yard',
+    tag: 'ACT 3/6 • CALDERA FREIGHT & RAIL YARD',
+    objective: 'FIGHT THROUGH THE RAIL YARD & ENTER THE OPEN TRAIN DOORWAY',
+    onTrain: false,
+    length: 310,
+    width: 40,
+    spawn: [0, 1.75, 5],
+    goalZ: -286,
+    goalX: 8.6,
+    vo: {
+      file: 'vo_03_railyard_breach.mp3',
+      speaker: 'VANCE',
+      text: '"There it is—the Ashfall Express! They\'re spooling up the engine. Fight down the freight yard and sprint up the boarding ramp through the open train door!"',
+    },
+    dialogueBeats: [
+      { zTrigger: -48,  speaker: 'VANCE (RADIO)', text: '"See that elevated steel catwalk on the left? Use the ramp to flank their gunners from above—they\'ve got heavy cover on the ground."' },
+      { zTrigger: -108, file: 'vo_bark_04_raider_f1_breach.mp3', speaker: 'IRONJAW PLATFORM COMMAND', text: '"He\'s pushing past the fuel tanks! Lock down the boarding ramp and keep him off the train!"' },
+      { zTrigger: -168, speaker: 'TRAIN CONDUCTOR (PA OVERRIDE)', text: '"Warning: turbine pressure at ninety percent. Automated airbrakes releasing in three minutes—clear the boarding track!"' },
+      { zTrigger: -226, speaker: 'VANCE (RADIO)', text: '"The rear armored car\'s side door is still jammed open! Push past the last Fury war-rig and get up those steel boarding steps!"' },
+      { zTrigger: -268, speaker: 'IRONJAW GUARD (INTERCEPT)', text: '"He\'s right at the boarding door! Close the hatch—don\'t let him inside the express!"' },
+    ],
+    enemies: [
+      { type: 'smg',   x: -6.4, z: -20 },
+      { type: 'rifle', x:  4.2, z: -30 },
+      { type: 'rifle', x: -3.5, z: -48 },
+      { type: 'heavy', x:  3.8, z: -64 },
+      { type: 'smg',   x: -6.2, z: -82 },
+      { type: 'rifle', x:  3.2, z: -98 },
+      { type: 'smg',   x: -2.4, z: -116 },
+      { type: 'rifle', x:  4.0, z: -132 },
+      { type: 'heavy', x: -4.2, z: -150 },
+      { type: 'smg',   x:  3.6, z: -168 },
+      { type: 'rifle', x: -5.4, z: -186 },
+      { type: 'heavy', x:  2.4, z: -204 },
+      { type: 'smg',   x: -4.8, z: -222 },
+      { type: 'rifle', x:  3.8, z: -240 },
+      { type: 'heavy', x: -2.2, z: -258 },
+      { type: 'rifle', x:  2.8, z: -272 },
+      { type: 'heavy', x:  4.4, z: -282 },
+      // Elevated Rail Yard Catwalk defenders (y = 3.8)
+      { type: 'rifle', x: -9.5, y: 3.8, z: -86 },
+      { type: 'smg',   x: -9.5, y: 3.8, z: -124 },
+      { type: 'heavy', x: -9.5, y: 3.8, z: -162 },
+      { type: 'rifle', x: -9.5, y: 3.8, z: -200 },
+      { type: 'smg',   x: -9.5, y: 3.8, z: -224 },
+    ],
+  },
+  {
+    id: 3,
+    shortTag: '04 • Express Cars & Roof',
+    tag: 'ACT 4/6 • ARMORED EXPRESS CARS & EXTERIOR ROOF',
+    objective: 'CLIMB ONTO THE TRAIN ROOF AROUND THE WRECKAGE & REACH THE LOCOMOTIVE',
     onTrain: true,
-    length: 148,
+    length: 206,
     width: 6.8,
     spawn: [0, 1.75, 4],
-    goalZ: -138,
+    goalZ: -196,
     goalX: 0,
     vo: {
       file: 'vo_04_boarded_train.mp3',
       speaker: 'KRAG — IRONJAW SYNDICATE (TRAIN PA)',
       text: '"We\'ve got an intruder on the rear car! Lock every bulkhead, gun him down, and keep him away from my locomotive!"',
     },
+    dialogueBeats: [
+      { zTrigger: -36,  speaker: 'VANCE (RADIO)', text: '"Heads up—Car 2 just took a volcanic boulder hit! The middle aisle is completely blocked with burning wreckage. Take the yellow ladder ramp up through the roof hatch!"' },
+      { zTrigger: -52,  minY: 3.6, speaker: 'VANCE (RADIO)', text: '"You\'re on top of the moving train! Watch your footing in the ash wind—Ironjaw has rooftop gunners dug in behind the HVAC units!"' },
+      { zTrigger: -86,  minY: 3.6, speaker: 'IRONJAW ROOFTOP GUARD (INTERCEPT)', text: '"He\'s on the roof! Light him up before he reaches the forward hatch!"' },
+      { zTrigger: -118, speaker: 'VANCE (RADIO)', text: '"Forward roof hatch right ahead—drop back inside Car 4 and keep pushing toward the engine!"' },
+      { zTrigger: -158, speaker: 'KRAG — IRONJAW SYNDICATE (TRAIN PA)', text: '"You climbed over the wreckage in a volcanic storm? Fine. Meet my armory squad in Car 5!"' },
+      { zTrigger: -184, speaker: 'VANCE (RADIO)', text: '"That\'s the locomotive bulkhead door right in front of you! Reload and breach the engine cab!"' },
+    ],
     enemies: [
-      { type: 'smg',   x: -1.5, z: -18 },
-      { type: 'rifle', x:  1.6, z: -28 },
-      { type: 'smg',   x: -1.5, z: -42 },
-      { type: 'rifle', x:  1.6, z: -54 },
-      { type: 'heavy', x:  0.0, z: -68 },
-      { type: 'smg',   x: -1.6, z: -82 },
-      { type: 'rifle', x:  1.5, z: -94 },
-      { type: 'heavy', x:  0.0, z: -108 },
-      { type: 'smg',   x: -1.5, z: -120 },
-      { type: 'rifle', x:  1.5, z: -128 },
+      // Car 1 (Passenger Coach, y = 0)
+      { type: 'smg',   x: -1.5, y: 0, z: -14 },
+      { type: 'rifle', x:  1.6, y: 0, z: -26 },
+      // Car 2 entry before wreckage (y = 0)
+      { type: 'smg',   x: -1.4, y: 0, z: -40 },
+      // Exterior Train Roof Combat over Cars 2 & 3 (y = 4.48!)
+      { type: 'rifle', x: -1.5, y: 4.48, z: -60 },
+      { type: 'smg',   x:  1.6, y: 4.48, z: -72 },
+      { type: 'heavy', x:  0.0, y: 4.48, z: -86 },
+      { type: 'rifle', x: -1.6, y: 4.48, z: -98 },
+      { type: 'smg',   x:  1.5, y: 4.48, z: -108 },
+      // Car 4 (Security Coach after roof drop-in, y = 0)
+      { type: 'rifle', x: -1.5, y: 0, z: -136 },
+      { type: 'smg',   x:  1.6, y: 0, z: -148 },
+      { type: 'heavy', x:  0.0, y: 0, z: -158 },
+      // Car 5 (Munitions & Armory Car, y = 0)
+      { type: 'smg',   x: -1.6, y: 0, z: -174 },
+      { type: 'rifle', x:  1.6, y: 0, z: -182 },
+      { type: 'heavy', x:  0.0, y: 0, z: -190 },
     ],
   },
   {
-    id: 3,
-    shortTag: '04 • Locomotive',
-    tag: 'STAGE 4/4 • THE LOCOMOTIVE',
-    objective: 'DEFEAT KRAG & ENGAGE OVERDRIVE',
+    id: 4,
+    shortTag: '05 • Canyon Trestle Run',
+    tag: 'ACT 5/6 • CANYON TRESTLE FREIGHT & ROOF ASSAULT',
+    objective: 'FIGHT THROUGH THE FORWARD ARMORED FREIGHT CARS & CANYON ROOFTOP TO REACH THE LOCOMOTIVE',
     onTrain: true,
-    length: 88,
+    length: 206,
+    width: 6.8,
+    spawn: [0, 1.75, 4],
+    goalZ: -196,
+    goalX: 0,
+    vo: {
+      file: 'vo_04_boarded_train.mp3',
+      speaker: 'VANCE (RADIO)',
+      text: '"We\'re crossing the Caldera Canyon Trestle at full throttle! Fight through the forward armored freight cars and rooftops—Krag\'s locomotive is dead ahead!"',
+    },
+    dialogueBeats: [
+      { zTrigger: -28,  speaker: 'KRAG (TRAIN PA)', text: '"Cut the couplings! Blow the forward cars off the trestle if you have to—stop him!"' },
+      { zTrigger: -52,  minY: 3.6, speaker: 'VANCE (RADIO)', text: '"Volcanic ash is blinding up here on the trestle roof! Stay behind the steel vents and pick off their snipers!"' },
+      { zTrigger: -102, speaker: 'IRONJAW ELITE (INTERCEPT)', text: '"He\'s breached the munitions car! Hold the forward bulkhead!"' },
+      { zTrigger: -164, speaker: 'VANCE (RADIO)', text: '"That\'s the locomotive airlock right ahead! Reload everything—Krag is waiting inside!"' },
+    ],
+    enemies: [
+      { type: 'rifle', x: -1.6, y: 0,   z: -16 },
+      { type: 'smg',   x:  1.6, y: 0,   z: -28 },
+      { type: 'heavy', x:  0.0, y: 0,   z: -42 },
+      { type: 'smg',   x: -1.4, y: 4.1, z: -64 },
+      { type: 'heavy', x:  1.2, y: 4.1, z: -84 },
+      { type: 'rifle', x: -1.2, y: 4.1, z: -104 },
+      { type: 'heavy', x:  0.0, y: 0,   z: -132 },
+      { type: 'smg',   x: -1.6, y: 0,   z: -152 },
+      { type: 'heavy', x:  1.4, y: 0,   z: -172 },
+      { type: 'smg',   x:  0.0, y: 0,   z: -186 },
+    ],
+    pickups: [
+      { type: 'ammo',    x: -1.5, y: 0,   z: -22 },
+      { type: 'medkit',  x:  0.0, y: 4.1, z: -74 },
+      { type: 'grenade', x:  1.5, y: 0,   z: -142 },
+      { type: 'medkit',  x: -1.5, y: 0,   z: -178 },
+    ],
+  },
+  {
+    id: 5,
+    shortTag: '06 • Locomotive',
+    tag: 'ACT 6/6 • THE LOCOMOTIVE & OVERDRIVE CAB',
+    objective: 'BYPASS THE BURNING TURBINE, DEFEAT KRAG & ENGAGE OVERDRIVE',
+    onTrain: true,
+    length: 108,
     width: 7.4,
     spawn: [0, 1.75, 4],
-    goalZ: -76,
+    goalZ: -95,
     goalX: 0,
     vo: {
       file: 'vo_05_locomotive_boss.mp3',
       speaker: 'KRAG — IRONJAW LEADER',
       text: '"You fought through my men to reach the engine. Impressive. Too bad this train only leaves the valley with Ironjaw at the controls. Kill him!"',
     },
+    dialogueBeats: [
+      { zTrigger: -16, speaker: 'VANCE (RADIO)', text: '"The main turbine aisle is blown out—take the yellow steel ramp onto the upper engine roof to bypass the fire and flank Krag!"' },
+      { zTrigger: -34, minY: 3.6, speaker: 'VANCE (RADIO)', text: '"Great vantage point up here! Clear the catwalk guards and drop into the control cab arena!"' },
+      { zTrigger: -56, speaker: 'KRAG — IRONJAW LEADER', text: '"Come on then! Let\'s see if you can take this locomotive out of my cold dead hands!"' },
+    ],
     enemies: [
-      { type: 'smg',   x: -2.0, z: -18 },
-      { type: 'rifle', x:  2.0, z: -24 },
-      { type: 'heavy', x:  0.0, z: -34 },
-      { type: 'rifle', x: -2.1, z: -44 },
-      { type: 'smg',   x:  2.1, z: -48 },
-      { type: 'rifle', x: -1.8, z: -58 },
-      { type: 'boss',  x:  0.0, z: -64 },
+      { type: 'smg',   x: -1.8, y: 0,    z: -14 },
+      // Upper turbine roof bypass (y = 4.48)
+      { type: 'rifle', x: -1.5, y: 4.48, z: -30 },
+      { type: 'smg',   x:  1.6, y: 4.48, z: -40 },
+      // Boss Arena (y = 0)
+      { type: 'heavy', x: -2.0, y: 0,    z: -62 },
+      { type: 'rifle', x:  2.0, y: 0,    z: -66 },
+      { type: 'smg',   x: -2.1, y: 0,    z: -76 },
+      { type: 'rifle', x:  2.1, y: 0,    z: -78 },
+      { type: 'boss',  x:  0.0, y: 0,    z: -84 },
     ],
   },
 ];
@@ -164,6 +303,7 @@ export class LevelBuilder {
     this.group = new THREE.Group();
     this.scene.add(this.group);
     this.colliders = [];
+    this.walkSurfaces = [];
     this.coverNodes = [];
     this.pickups = [];
     this.explodables = [];
@@ -409,13 +549,34 @@ export class LevelBuilder {
   }
 
   _initMaterials() {
-    this.matAsphalt = this._makePBR('./assets/textures/tex_volcanic_asphalt.jpg', './assets/textures/tex_volcanic_asphalt_nrm.jpg', 10, 62, 0.76, 0.14);
-    this.matRuin = this._makePBR('./assets/textures/tex_concrete_ruin.jpg', './assets/textures/tex_concrete_ruin_nrm.jpg', 4, 2, 0.85, 0.08);
-    this.matSteel = this._makePBR('./assets/textures/tex_armored_steel.jpg', './assets/textures/tex_armored_steel_nrm.jpg', 2, 2, 0.44, 0.72);
-    this.matInterior = this._makePBR('./assets/textures/tex_train_interior.jpg', './assets/textures/tex_train_interior_nrm.jpg', 14, 1, 0.50, 0.65);
-    this.matFloor = this._makePBR('./assets/textures/tex_train_floor.jpg', './assets/textures/tex_train_floor_nrm.jpg', 2, 30, 0.52, 0.68);
-    this.matDarkSteel = new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.40, metalness: 0.84 });
-    this.matGalvSteel = new THREE.MeshStandardMaterial({ color: 0x7a828a, roughness: 0.36, metalness: 0.82 });
+    // v9.0 Wet glossy volcanic asphalt + crisp specular metallic sheen + real Moonskai PBR industrial textures
+    this.matAsphalt = this._makePBR('./assets/textures/tex_volcanic_asphalt.jpg', './assets/textures/tex_volcanic_asphalt_nrm.jpg', 10, 62, 0.32, 0.24);
+    this.matWetPuddle = new THREE.MeshPhysicalMaterial({
+      color: 0x1d232b, roughness: 0.07, metalness: 0.62, clearcoat: 1.0, clearcoatRoughness: 0.05,
+      transparent: true, opacity: 0.74, polygonOffset: true, polygonOffsetFactor: -1,
+    });
+    this.matRuin = this._makePBR('./assets/textures/tex_concrete_ruin.jpg', './assets/textures/tex_concrete_ruin_nrm.jpg', 4, 2, 0.78, 0.10);
+    this.matBrick = this._makePBR('./assets/textures/tex_industrial_brick.jpg', './assets/textures/tex_industrial_brick_nrm.jpg', 3, 2, 0.76, 0.08);
+    this.matCorrugated = this._makePBR('./assets/textures/tex_corrugated_metal.jpg', './assets/textures/tex_corrugated_metal_nrm.jpg', 3, 2, 0.30, 0.86);
+    this.matRustyRiveted = this._makePBR('./assets/textures/tex_rusty_riveted.jpg', './assets/textures/tex_rusty_riveted_nrm.jpg', 2, 2, 0.32, 0.84);
+    this.matOldWood = this._makePBR('./assets/textures/tex_old_wood_boards.jpg', './assets/textures/tex_old_wood_boards_nrm.jpg', 2, 2, 0.82, 0.06);
+    this.matTimber = this._makePBR('./assets/textures/tex_trestle_timber.jpg', './assets/textures/tex_trestle_timber_nrm.jpg', 1, 3, 0.84, 0.05);
+    this.matRailBallast = this._makePBR('./assets/textures/tex_rail_ballast.jpg', './assets/textures/tex_rail_ballast_nrm.jpg', 2, 48, 0.90, 0.04);
+    this.matSteelGrating = this._makePBR('./assets/textures/tex_steel_grating.jpg', './assets/textures/tex_steel_grating_nrm.jpg', 2, 16, 0.28, 0.88);
+    this.matBasaltCliff = this._makePBR('./assets/textures/tex_basalt_cliff.jpg', './assets/textures/tex_basalt_cliff_nrm.jpg', 12, 3, 0.88, 0.12);
+    this.matSteel = this._makePBR('./assets/textures/tex_armored_steel.jpg', './assets/textures/tex_armored_steel_nrm.jpg', 2, 2, 0.28, 0.86);
+    this.matInterior = this._makePBR('./assets/textures/tex_train_interior.jpg', './assets/textures/tex_train_interior_nrm.jpg', 14, 1, 0.38, 0.74);
+    this.matFloor = this._makePBR('./assets/textures/tex_train_floor.jpg', './assets/textures/tex_train_floor_nrm.jpg', 2, 30, 0.36, 0.78);
+    this.matDarkSteel = new THREE.MeshStandardMaterial({ color: 0x1b1e24, roughness: 0.26, metalness: 0.90 });
+    this.matGalvSteel = new THREE.MeshStandardMaterial({ color: 0x8b95a0, roughness: 0.22, metalness: 0.92 });
+    this.industrialFenceTex = this.loader.load('./assets/textures/tex_industrial_fence.png');
+    this.industrialFenceTex.colorSpace = THREE.SRGBColorSpace;
+    this.industrialFenceTex.wrapS = THREE.RepeatWrapping;
+    this.industrialFenceTex.wrapT = THREE.ClampToEdgeWrapping;
+    this.matIndustrialFence = new THREE.MeshStandardMaterial({
+      map: this.industrialFenceTex, transparent: true, alphaTest: 0.16, side: THREE.DoubleSide, roughness: 0.34, metalness: 0.82,
+    });
+    this._propTexCache = {};
     this.matConcreteLight = new THREE.MeshStandardMaterial({ color: 0x5c534c, roughness: 0.88, metalness: 0.06 });
     this.matTire = new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.88, metalness: 0.08 });
     this.matRim = new THREE.MeshStandardMaterial({ color: 0xc2cad2, roughness: 0.24, metalness: 0.86 });
@@ -702,14 +863,16 @@ export class LevelBuilder {
     curb.position.y = 0.22;
     grp.add(curb);
 
-    // Chain-link mesh panel
-    const meshMat = this.matChainLink.clone();
-    meshMat.map = this._makeChainLinkTex().clone();
+    // v9.0 REAL photorealistic rusted chain-link & barbed-wire fence asset
+    const meshMat = this.matIndustrialFence.clone();
+    meshMat.map = this.industrialFenceTex.clone();
+    meshMat.map.wrapS = THREE.RepeatWrapping;
+    meshMat.map.wrapT = THREE.ClampToEdgeWrapping;
+    meshMat.map.repeat.set(Math.max(2, Math.round(len / 4.2)), 1);
     meshMat.map.needsUpdate = true;
-    meshMat.map.repeat.set(Math.max(2, Math.round(len / 2.2)), 2.2);
-    const panel = new THREE.Mesh(new THREE.PlaneGeometry(len, height - 0.45), meshMat);
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(len, height - 0.25), meshMat);
     panel.rotation.y = Math.PI / 2;
-    panel.position.y = 0.5 + (height - 0.45) / 2;
+    panel.position.y = 0.38 + (height - 0.25) / 2;
     grp.add(panel);
 
     // Top & mid galvanized steel rails
@@ -806,282 +969,285 @@ export class LevelBuilder {
     });
   }
 
-  _makeCarPaintMat(variantIdx) {
-    if (!this._carPaintMats) {
-      const specs = [
-        { base: '#b82e24', accent: '#621410', stripe: '#f2ece4', isPolice: false, style: 'sedan' },
-        { base: '#1e2c40', accent: '#0e1622', stripe: '#eef3f8', isPolice: true,  style: 'cruiser' },
-        { base: '#8e99a6', accent: '#525b66', stripe: '#cfd6de', isPolice: false, style: 'sedan' },
-        { base: '#c48a2c', accent: '#765014', stripe: '#f2dfb8', isPolice: false, style: 'pickup' },
-        { base: '#425245', accent: '#243026', stripe: '#98a69a', isPolice: false, style: 'suv' },
-      ];
-      this._carPaintMats = specs.map((sp) => {
-        const c = document.createElement('canvas');
-        c.width = 512; c.height = 256;
-        const g = c.getContext('2d');
-        const gr = g.createLinearGradient(0, 0, 0, 256);
-        gr.addColorStop(0.0, sp.base);
-        gr.addColorStop(0.55, sp.base);
-        gr.addColorStop(1.0, sp.accent);
-        g.fillStyle = gr; g.fillRect(0, 0, 512, 256);
-        if (sp.isPolice) {
-          g.fillStyle = '#f2f5f8'; g.fillRect(145, 22, 210, 185);
-          g.fillStyle = '#1b2b44'; g.font = 'bold 34px Impact, Arial Black, sans-serif';
-          g.textAlign = 'center'; g.fillText('METRO PD', 250, 134);
-        } else {
-          g.fillStyle = sp.stripe; g.globalAlpha = 0.25;
-          g.fillRect(18, 132, 476, 7); g.globalAlpha = 1.0;
-        }
-        // Door seams & handles
-        g.strokeStyle = 'rgba(10,10,12,0.58)'; g.lineWidth = 4;
-        g.beginPath();
-        g.moveTo(150, 20); g.lineTo(150, 225);
-        g.moveTo(265, 20); g.lineTo(265, 225);
-        g.moveTo(372, 20); g.lineTo(372, 225);
-        g.stroke();
-        g.fillStyle = '#d4dbe2';
-        g.fillRect(236, 98, 22, 8); g.fillRect(344, 98, 22, 8);
-        // Ash & road grime along lower rocker panel
-        const dust = g.createLinearGradient(0, 190, 0, 256);
-        dust.addColorStop(0, 'rgba(55,44,36,0.0)');
-        dust.addColorStop(1, 'rgba(38,30,24,0.72)');
-        g.fillStyle = dust; g.fillRect(0, 190, 512, 66);
-        const tex = new THREE.CanvasTexture(c);
-        tex.colorSpace = THREE.SRGBColorSpace;
-        return {
-          isPolice: sp.isPolice,
-          style: sp.style,
-          mat: new THREE.MeshPhysicalMaterial({
-            map: tex, color: 0xffffff, roughness: 0.24, metalness: 0.34,
-            clearcoat: 0.96, clearcoatRoughness: 0.12,
-          }),
-        };
-      });
-    }
-    return this._carPaintMats[variantIdx % this._carPaintMats.length];
+
+  _addWalkSurface(minX, maxX, minZ, maxZ, yA, yB = yA, slopeAxis = null) {
+    this.walkSurfaces.push({ minX, maxX, minZ, maxZ, yA, yB, slopeAxis });
   }
 
-  // v7.0 TRUE SCULPTED PHOTOREALISTIC 3D VEHICLES (ExtrudeGeometry aerodynamic hulls, 5-spoke alloys, grilles, interiors)
-  _addRoundedVehicle(x, z, rotY = 0.2, colorIdx = 0, burning = false) {
-    const grp = new THREE.Group();
-    const paintSpec = this._makeCarPaintMat(colorIdx);
-    const bodyMat = paintSpec.mat;
-    const style = paintSpec.style;
-
-    const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe0e6ec, roughness: 0.14, metalness: 0.92 });
-    const trimMat = new THREE.MeshStandardMaterial({ color: 0x1e2024, roughness: 0.62, metalness: 0.25 });
-    const interiorMat = new THREE.MeshStandardMaterial({ color: 0x262422, roughness: 0.85, metalness: 0.08 });
-    const glassMat = new THREE.MeshPhysicalMaterial({
-      color: 0x2a455a, roughness: 0.06, metalness: 0.18, clearcoat: 1.0, clearcoatRoughness: 0.05,
-      transparent: true, opacity: 0.72,
-    });
-    const alloyMat = new THREE.MeshStandardMaterial({ color: 0xd8dfe6, roughness: 0.20, metalness: 0.86 });
-    const caliperMat = new THREE.MeshStandardMaterial({ color: 0xc82418, roughness: 0.35, metalness: 0.6 });
-
-    // 1. Sculpted beveled ExtrudeGeometry side-profile chassis hull
-    const shape = new THREE.Shape();
-    if (style === 'suv') {
-      shape.moveTo(-2.18, 0.36);
-      shape.lineTo( 2.20, 0.36);
-      shape.lineTo( 2.28, 0.62);
-      shape.lineTo( 2.18, 1.04);
-      shape.lineTo( 1.05, 1.12);
-      shape.lineTo( 0.58, 1.72);
-      shape.lineTo(-1.82, 1.72);
-      shape.lineTo(-2.12, 1.14);
-      shape.lineTo(-2.22, 0.56);
-    } else if (style === 'pickup') {
-      shape.moveTo(-2.30, 0.36);
-      shape.lineTo( 2.26, 0.36);
-      shape.lineTo( 2.34, 0.64);
-      shape.lineTo( 2.24, 1.08);
-      shape.lineTo( 1.02, 1.14);
-      shape.lineTo( 0.58, 1.72);
-      shape.lineTo(-0.46, 1.72);
-      shape.lineTo(-0.52, 1.14);
-      shape.lineTo(-2.26, 1.14);
-      shape.lineTo(-2.34, 0.56);
-    } else {
-      // Aerodynamic fastback sedan / police interceptor
-      shape.moveTo(-2.24, 0.32);
-      shape.lineTo( 2.26, 0.32);
-      shape.lineTo( 2.34, 0.58);
-      shape.lineTo( 2.16, 0.94);
-      shape.lineTo( 1.04, 1.04);
-      shape.lineTo( 0.42, 1.54);
-      shape.lineTo(-0.96, 1.54);
-      shape.lineTo(-1.58, 1.06);
-      shape.lineTo(-2.22, 0.96);
-      shape.lineTo(-2.30, 0.54);
+  getFloorHeight(x, z, feetY = 0) {
+    let bestY = 0;
+    for (let i = 0; i < this.walkSurfaces.length; i++) {
+      const s = this.walkSurfaces[i];
+      if (x >= s.minX - 0.18 && x <= s.maxX + 0.18 && z >= s.minZ - 0.18 && z <= s.maxZ + 0.18) {
+        let sy = s.yA;
+        if (s.slopeAxis === 'z') {
+          const t = THREE.MathUtils.clamp((z - s.minZ) / Math.max(0.001, s.maxZ - s.minZ), 0, 1);
+          sy = s.yA + (s.yB - s.yA) * t;
+        } else if (s.slopeAxis === 'x') {
+          const t = THREE.MathUtils.clamp((x - s.minX) / Math.max(0.001, s.maxX - s.minX), 0, 1);
+          sy = s.yA + (s.yB - s.yA) * t;
+        }
+        // Only snap onto surfaces at or slightly above current feet height (allows walking underneath 2nd floors & train roof!)
+        if (sy <= feetY + 1.25 && sy > bestY) {
+          bestY = sy;
+        }
+      }
     }
-    shape.closePath();
+    return bestY;
+  }
 
-    const extrudeGeo = new THREE.ExtrudeGeometry(shape, {
-      depth: 1.66,
-      bevelEnabled: true,
-      bevelThickness: 0.12,
-      bevelSize: 0.08,
-      bevelSegments: 3,
+  _addRampMesh(minX, maxX, minZ, maxZ, yA, yB, slopeAxis, mat, railing = true) {
+    this._addWalkSurface(minX, maxX, minZ, maxZ, yA, yB, slopeAxis);
+    const w = maxX - minX;
+    const d = maxZ - minZ;
+    const cx = (minX + maxX) * 0.5;
+    const cz = (minZ + maxZ) * 0.5;
+    const midY = (yA + yB) * 0.5;
+    const dy = yB - yA;
+    if (slopeAxis === 'z') {
+      const len = Math.hypot(d, dy);
+      const pitch = Math.atan2(dy, d);
+      const ramp = new THREE.Mesh(new THREE.BoxGeometry(w, 0.22, len), mat);
+      ramp.position.set(cx, midY - 0.11, cz);
+      ramp.rotation.x = -pitch;
+      this.group.add(ramp);
+      // Yellow hazard tread steps for instant visual readability
+      const steps = Math.max(6, Math.round(len * 1.6));
+      for (let i = 1; i < steps; i++) {
+        const t = i / steps;
+        const sz = minZ + d * t;
+        const sy = yA + dy * t;
+        const tread = new THREE.Mesh(new THREE.BoxGeometry(w - 0.14, 0.05, 0.14), this.matHazardStripe);
+        tread.position.set(cx, sy + 0.02, sz);
+        this.group.add(tread);
+      }
+      if (railing) {
+        for (const side of [-1, 1]) {
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.10, len), this.matHazardStripe);
+          rail.position.set(cx + side * (w * 0.5 - 0.06), midY + 0.85, cz);
+          rail.rotation.x = -pitch;
+          this.group.add(rail);
+        }
+      }
+    } else if (slopeAxis === 'x') {
+      const len = Math.hypot(w, dy);
+      const roll = Math.atan2(dy, w);
+      const ramp = new THREE.Mesh(new THREE.BoxGeometry(len, 0.22, d), mat);
+      ramp.position.set(cx, midY - 0.11, cz);
+      ramp.rotation.z = roll;
+      this.group.add(ramp);
+      const steps = Math.max(6, Math.round(len * 1.6));
+      for (let i = 1; i < steps; i++) {
+        const t = i / steps;
+        const sx = minX + w * t;
+        const sy = yA + dy * t;
+        const tread = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.05, d - 0.14), this.matHazardStripe);
+        tread.position.set(sx, sy + 0.02, cz);
+        this.group.add(tread);
+      }
+      if (railing) {
+        for (const side of [-1, 1]) {
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.10, 0.08), this.matHazardStripe);
+          rail.position.set(cx, midY + 0.85, cz + side * (d * 0.5 - 0.06));
+          rail.rotation.z = roll;
+          this.group.add(rail);
+        }
+      }
+    }
+  }
+
+  _addBoxElev(w, h, d, x, y, z, mat, collide = true, isCover = false) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    this.group.add(m);
+    if (collide) {
+      this.colliders.push({
+        minX: x - w / 2, maxX: x + w / 2,
+        minZ: z - d / 2, maxZ: z + d / 2,
+        minY: y - h / 2, maxY: y + h / 2,
+      });
+    }
+    if (isCover) this.coverNodes.push({ x, z: z - d / 2 - 0.75, occupied: false });
+    return m;
+  }
+
+  _getVehicleAtlasSpec(variantIdx) {
+    if (!this._vehAtlasSpecs) {
+      const defs = [
+        { file: 'veh_police.jpg',  kind: 'police', lightbar: 'police', scaleL: 4.85, scaleW: 1.98, scaleH: 1.56 },
+        { file: 'veh_rescue.jpg',  kind: 'pickup', lightbar: 'amber',  scaleL: 5.20, scaleW: 2.12, scaleH: 1.88 },
+        { file: 'veh_sedan.jpg',   kind: 'sedan',  lightbar: null,     scaleL: 4.72, scaleW: 1.92, scaleH: 1.50 },
+        { file: 'veh_fury_0.jpg',  kind: 'fury',   lightbar: null,     scaleL: 4.95, scaleW: 2.08, scaleH: 1.56 },
+        { file: 'veh_fury_1.jpg',  kind: 'fury',   lightbar: null,     scaleL: 5.10, scaleW: 2.14, scaleH: 1.72 },
+        { file: 'veh_fury_2.jpg',  kind: 'fury',   lightbar: null,     scaleL: 4.75, scaleW: 2.04, scaleH: 1.54 },
+        { file: 'veh_fury_3.jpg',  kind: 'fury',   lightbar: null,     scaleL: 4.95, scaleW: 2.06, scaleH: 1.52 },
+        { file: 'veh_fury_4.jpg',  kind: 'fury',   lightbar: null,     scaleL: 5.05, scaleW: 2.10, scaleH: 1.60 },
+      ];
+      this._vehAtlasSpecs = defs.map((d) => {
+        const tex = this.loader.load(`./assets/textures/vehicles/${d.file}`);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = 8;
+        const mat = new THREE.MeshStandardMaterial({
+          map: tex,
+          roughness: d.kind === 'fury' ? 0.44 : 0.28,
+          metalness: d.kind === 'fury' ? 0.34 : 0.24,
+        });
+        return { ...d, mat };
+      });
+    }
+    return this._vehAtlasSpecs[((variantIdx % this._vehAtlasSpecs.length) + this._vehAtlasSpecs.length) % this._vehAtlasSpecs.length];
+  }
+
+  // Maps a BoxGeometry's 6 faces (+X front, -X rear, +Y top, -Y bottom, +Z right side, -Z left side)
+  // onto the packed 1024x1024 4-quadrant 360-degree photographic vehicle atlas!
+  _makeAtlasMappedBox(lenX, hY, widZ, mat, uvOpts = {}) {
+    const geo = new THREE.BoxGeometry(lenX, hY, widZ);
+    const uv = geo.attributes.uv;
+    // BoxGeometry face order in Three.js: 0:+X(Front), 1:-X(Rear), 2:+Y(Top), 3:-Y(Bottom), 4:+Z(Right Side), 5:-Z(Left Side)
+    const setQuad = (faceIdx, u0, v0, u1, v1, rot90 = false, flipU = false) => {
+      const base = faceIdx * 4;
+      const a = flipU ? u1 : u0;
+      const b = flipU ? u0 : u1;
+      if (!rot90) {
+        // default vertex order: TL(0), TR(1), BL(2), BR(3)
+        uv.setXY(base + 0, a, v1);
+        uv.setXY(base + 1, b, v1);
+        uv.setXY(base + 2, a, v0);
+        uv.setXY(base + 3, b, v0);
+      } else {
+        // Rotate 90 deg so vehicle nose (+X) maps to top of atlas (v1)
+        uv.setXY(base + 0, u0, v0);
+        uv.setXY(base + 1, u0, v1);
+        uv.setXY(base + 2, u1, v0);
+        uv.setXY(base + 3, u1, v1);
+      }
+    };
+    const topV0 = uvOpts.topV0 ?? 0.02;
+    const topV1 = uvOpts.topV1 ?? 0.98;
+    const sideU0 = uvOpts.sideU0 ?? 0.515;
+    const sideU1 = uvOpts.sideU1 ?? 0.985;
+    const sideV0 = uvOpts.sideV0 ?? 0.53;
+    const sideV1 = uvOpts.sideV1 ?? 0.97;
+    // +X = Front Straight-On quadrant (u: 0.51..0.74, v: 0.02..0.48)
+    setQuad(0, 0.515, uvOpts.frontV0 ?? 0.03, 0.735, uvOpts.frontV1 ?? 0.47, false, false);
+    // -X = Rear Straight-On quadrant (u: 0.76..0.99, v: 0.02..0.48)
+    setQuad(1, 0.765, uvOpts.rearV0 ?? 0.03, 0.985, uvOpts.rearV1 ?? 0.47, false, false);
+    // +Y = Top-Down quadrant (u: 0.01..0.49, v: 0.01..0.99, nose at v=0.99 -> +X)
+    setQuad(2, 0.02, topV0, 0.48, topV1, true, false);
+    // -Y = dark underbody
+    setQuad(3, 0.02, 0.02, 0.08, 0.08, false, false);
+    // +Z = Right Side Profile (u: 0.51..0.99, v: 0.52..0.98)
+    setQuad(4, sideU0, sideV0, sideU1, sideV1, false, false);
+    // -Z = Left Side Profile (mirrored so nose aligns with +X!)
+    setQuad(5, sideU0, sideV0, sideU1, sideV1, false, true);
+    uv.needsUpdate = true;
+    return new THREE.Mesh(geo, mat);
+  }
+
+  // v8.0 PHOTOREALISTIC 360-DEGREE ATLAS VEHICLES (Police Interceptor, Rescue 4x4, Civilian Sedan + 5 Fury War-Rigs!)
+  _addRoundedVehicle(x, z, rotY = 0.2, variantIdx = 0, burning = false) {
+    const grp = new THREE.Group();
+    const spec = this._getVehicleAtlasSpec(variantIdx);
+    const L = spec.scaleL;
+    const W = spec.scaleW;
+    const H = spec.scaleH;
+    const isPickup = spec.kind === 'pickup';
+
+    const trimMat = new THREE.MeshStandardMaterial({ color: 0x1a1c20, roughness: 0.65, metalness: 0.28 });
+    const alloyMat = new THREE.MeshStandardMaterial({ color: 0xd6dde4, roughness: 0.22, metalness: 0.85 });
+
+    // 1. Lower sculpted body hull (UV-mapped to lower 58% of side/front/rear & full top hood/trunk)
+    const lowerH = H * 0.54;
+    const hull = this._makeAtlasMappedBox(L, lowerH, W, spec.mat, {
+      sideV0: 0.53, sideV1: 0.78,
+      frontV0: 0.03, frontV1: 0.29,
+      rearV0: 0.03, rearV1: 0.29,
+      topV0: 0.02, topV1: 0.98,
     });
-    extrudeGeo.translate(0, 0, -0.83);
-    const hull = new THREE.Mesh(extrudeGeo, bodyMat);
+    hull.position.set(0, 0.34 + lowerH * 0.5, 0);
     grp.add(hull);
 
-    // 2. Sculpted cabin greenhouse glass wrap + dark A/B/C pillars + chrome beltline trim
-    const cabLen = style === 'suv' ? 2.15 : (style === 'pickup' ? 0.96 : 1.56);
-    const cabX = style === 'suv' ? -0.52 : (style === 'pickup' ? 0.08 : -0.26);
-    const cabY = style === 'sedan' || style === 'cruiser' ? 1.29 : 1.42;
-    const glassMatBright = new THREE.MeshPhysicalMaterial({
-      color: 0x1a2c3c, roughness: 0.06, metalness: 0.35, clearcoat: 1.0, clearcoatRoughness: 0.04,
-      emissive: 0x122230, emissiveIntensity: 0.42,
+    // 2. Sculpted upper cabin greenhouse (tapered narrower & set cleanly on top of lower hull)
+    const cabL = isPickup ? L * 0.44 : L * 0.54;
+    const cabX = isPickup ? L * 0.05 : -L * 0.06;
+    const cabH = H * 0.44;
+    const cabW = W * 0.84;
+    const cabin = this._makeAtlasMappedBox(cabL, cabH, cabW, spec.mat, {
+      sideU0: isPickup ? 0.66 : 0.62,
+      sideU1: isPickup ? 0.86 : 0.88,
+      sideV0: 0.77, sideV1: 0.97,
+      frontV0: 0.27, frontV1: 0.47,
+      rearV0: 0.27, rearV1: 0.47,
+      topV0: isPickup ? 0.34 : 0.22,
+      topV1: isPickup ? 0.72 : 0.76,
     });
-    const glassWrap = new THREE.Mesh(new THREE.BoxGeometry(cabLen, 0.38, 1.88), glassMatBright);
-    glassWrap.position.set(cabX, cabY, 0);
-    grp.add(glassWrap);
-    for (const sz of [-0.945, 0.945]) {
-      const bPillar = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.40, 0.03), trimMat);
-      bPillar.position.set(cabX, cabY, sz);
-      const belt = new THREE.Mesh(new THREE.BoxGeometry(3.85, 0.045, 0.03), chromeMat);
-      belt.position.set(0, 0.96, sz);
-      grp.add(bPillar, belt);
-    }
+    cabin.position.set(cabX, 0.34 + lowerH + cabH * 0.46, 0);
+    grp.add(cabin);
 
-    const dash = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.32, 1.48), interiorMat);
-    dash.position.set(cabX + cabLen * 0.32, cabY - 0.14, 0);
-    const seatL = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.48, 0.48), interiorMat);
-    seatL.position.set(cabX - 0.05, cabY - 0.06, -0.36);
-    const seatR = seatL.clone(); seatR.position.z = 0.36;
-    grp.add(dash, seatL, seatR);
+    // 3. Heavy dark undercarriage skidplate & bumpers
+    const under = new THREE.Mesh(new THREE.BoxGeometry(L * 0.92, 0.14, W * 0.82), trimMat);
+    under.position.set(0, 0.28, 0);
+    const bumpF = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, W * 0.96), trimMat);
+    bumpF.position.set(L * 0.50 + 0.04, 0.44, 0);
+    const bumpR = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, W * 0.96), trimMat);
+    bumpR.position.set(-L * 0.50 - 0.04, 0.44, 0);
+    grp.add(under, bumpF, bumpR);
 
-    // Recessed sloped front windshield & rear glass
-    const fWin = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.06, 1.56), glassMat);
-    fWin.position.set(style === 'sedan' || style === 'cruiser' ? 0.72 : 0.80, cabY + 0.02, 0);
-    fWin.rotation.z = -0.68;
-    grp.add(fWin);
-
-    // 3. Recessed black wheel wells + 4 Detailed 5-Spoke Alloy Wheels + Brake Discs/Calipers
-    const wheelOffsets = [[-1.36, 0.40, 0.88], [1.36, 0.40, 0.88], [-1.36, 0.40, -0.88], [1.36, 0.40, -0.88]];
-    const tireGeo = new THREE.CylinderGeometry(0.40, 0.40, 0.28, 24);
-    const rimGeo = new THREE.CylinderGeometry(0.26, 0.26, 0.295, 18);
-    const hubGeo = new THREE.CylinderGeometry(0.08, 0.08, 0.31, 10);
-    const spokeGeo = new THREE.BoxGeometry(0.44, 0.055, 0.305);
-    const wellGeo = new THREE.CylinderGeometry(0.47, 0.47, 0.22, 18, 1, false, 0, Math.PI);
-
-    for (const [wx, wy, wz] of wheelOffsets) {
-      const well = new THREE.Mesh(wellGeo, trimMat);
-      well.rotation.x = Math.PI / 2;
-      well.position.set(wx, wy + 0.02, wz * 0.92);
+    // 4. Four 3D Tires + 5-Spoke Alloy Wheels
+    const wheelR = isPickup ? 0.44 : 0.39;
+    const axleX = L * 0.31;
+    const axleZ = W * 0.48;
+    const tireGeo = new THREE.CylinderGeometry(wheelR, wheelR, 0.28, 20);
+    const rimGeo = new THREE.CylinderGeometry(wheelR * 0.62, wheelR * 0.62, 0.30, 14);
+    for (const [wx, wz] of [[-axleX, axleZ], [axleX, axleZ], [-axleX, -axleZ], [axleX, -axleZ]]) {
       const tire = new THREE.Mesh(tireGeo, this.matTire);
-      tire.rotation.x = Math.PI / 2; tire.position.set(wx, wy, wz);
+      tire.rotation.x = Math.PI / 2; tire.position.set(wx, wheelR, wz);
       const rim = new THREE.Mesh(rimGeo, alloyMat);
-      rim.rotation.x = Math.PI / 2; rim.position.set(wx, wy, wz);
-      const hub = new THREE.Mesh(hubGeo, trimMat);
-      hub.rotation.x = Math.PI / 2; hub.position.set(wx, wy, wz);
-      grp.add(well, tire, rim, hub);
-      for (let s = 0; s < 3; s++) {
-        const sp = new THREE.Mesh(spokeGeo, alloyMat);
-        sp.position.set(wx, wy, wz);
-        sp.rotation.z = (s * Math.PI) / 3;
-        grp.add(sp);
-      }
-      const cal = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.26), caliperMat);
-      cal.position.set(wx + 0.12, wy + 0.04, wz * 0.96);
-      grp.add(cal);
+      rim.rotation.x = Math.PI / 2; rim.position.set(wx, wheelR, wz);
+      grp.add(tire, rim);
     }
 
-    // 4. Chrome slatted front grille, heavy bumpers, mirrors, license plates & twin exhausts
-    const bumperF = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.26, 1.92), trimMat);
-    bumperF.position.set(2.30, 0.44, 0);
-    const bumperR = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.26, 1.92), trimMat);
-    bumperR.position.set(-2.28, 0.44, 0);
-    const grilleBg = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.26, 1.04), trimMat);
-    grilleBg.position.set(2.26, 0.72, 0);
-    grp.add(bumperF, bumperR, grilleBg);
-    for (let gy = -0.08; gy <= 0.09; gy += 0.08) {
-      const slat = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.025, 0.98), chromeMat);
-      slat.position.set(2.28, 0.72 + gy, 0);
-      grp.add(slat);
-    }
-    const plateF = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.14, 0.36), new THREE.MeshBasicMaterial({ color: 0xebe6d8 }));
-    plateF.position.set(2.43, 0.44, 0);
-    const plateR = plateF.clone(); plateR.position.set(-2.41, 0.46, 0);
-    grp.add(plateF, plateR);
-
-    for (const sz of [-0.96, 0.96]) {
-      const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.11, 0.22), bodyMat);
-      mirror.position.set(0.68, 1.12, sz);
-      grp.add(mirror);
-    }
-    for (const sz of [-0.54, 0.54]) {
-      const exPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.24, 10), chromeMat);
-      exPipe.rotation.z = Math.PI / 2;
-      exPipe.position.set(-2.36, 0.30, sz);
-      grp.add(exPipe);
+    // 5. Crisp Headlight & Taillight Glow Strips (Zero extra PointLights!)
+    const hlMat = new THREE.MeshBasicMaterial({ color: 0xfff6d8 });
+    const tlMat = new THREE.MeshBasicMaterial({ color: 0xff2618 });
+    for (const sz of [-W * 0.34, W * 0.34]) {
+      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.32), hlMat);
+      hl.position.set(L * 0.50 + 0.02, 0.72, sz);
+      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.34), tlMat);
+      tl.position.set(-L * 0.50 - 0.02, 0.74, sz);
+      grp.add(hl, tl);
     }
 
-    // 5. v7.5 Enhanced Automotive Details: Hood Power Bulge, Rear Sloped Glass, Recessed Projector Headlights, Full-Width LED Tailbar, Door Handles & Shark-Fin Antenna
-    const hoodBulge = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.06, 0.88), bodyMat);
-    hoodBulge.position.set(1.52, style === 'sedan' || style === 'cruiser' ? 1.03 : 1.13, 0);
-    hoodBulge.rotation.z = -0.06;
-    const rWin = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.06, 1.54), glassMat);
-    rWin.position.set(style === 'suv' ? -1.94 : (style === 'pickup' ? -0.49 : -1.24), cabY + 0.01, 0);
-    rWin.rotation.z = style === 'suv' ? 1.08 : (style === 'pickup' ? 1.48 : 0.62);
-    const antenna = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.16, 4), trimMat);
-    antenna.position.set(cabX - cabLen * 0.32, style === 'sedan' || style === 'cruiser' ? 1.62 : 1.79, 0);
-    const diffuser = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 1.48), trimMat);
-    diffuser.position.set(-2.32, 0.32, 0);
-    const tailStrip = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.055, 1.58), new THREE.MeshBasicMaterial({ color: 0xcc1810 }));
-    tailStrip.position.set(-2.28, 0.75, 0);
-    grp.add(hoodBulge, rWin, antenna, diffuser, tailStrip);
-
-    // Chrome door handles & rocker skirts along both sides
-    for (const sz of [-0.95, 0.95]) {
-      const h1 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.038, 0.045), chromeMat);
-      h1.position.set(0.18, 0.88, sz);
-      const h2 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.038, 0.045), chromeMat);
-      h2.position.set(-0.74, 0.88, sz);
-      const skirt = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.10, 0.06), trimMat);
-      skirt.position.set(0, 0.34, sz * 0.98);
-      grp.add(h1, h2, skirt);
-    }
-
-    // Recessed Headlight Housings + Projector LED Headlights, Turn Signals & Brake Taillights
-    const hlMat = new THREE.MeshBasicMaterial({ color: 0xfff8e2 });
-    const ambMat = new THREE.MeshBasicMaterial({ color: 0xff9a22 });
-    const tlMat = new THREE.MeshBasicMaterial({ color: 0xff2816 });
-    for (const sz of [-0.66, 0.66]) {
-      const hlBezel = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.19, 0.42), trimMat);
-      hlBezel.position.set(2.24, 0.74, sz);
-      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.14, 0.34), hlMat);
-      hl.position.set(2.27, 0.74, sz);
-      const turn = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.11, 0.14), ambMat);
-      turn.position.set(2.26, 0.74, sz + (sz > 0 ? 0.22 : -0.22));
-      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.15, 0.44), tlMat);
-      tl.position.set(-2.27, 0.74, sz);
-      grp.add(hlBezel, hl, turn, tl);
-    }
-
-    // 6. Variant extras: Police Lightbar + Push Bar / Pickup Cargo Crates / SUV Roof Rack
-    if (paintSpec.isPolice) {
-      const barBase = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 1.18), trimMat);
-      barBase.position.set(-0.22, 1.66, 0);
-      const barRed = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.12, 0.44), new THREE.MeshBasicMaterial({ color: 0xff2626 }));
-      barRed.position.set(-0.22, 1.73, -0.34);
-      const barBlue = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.12, 0.44), new THREE.MeshBasicMaterial({ color: 0x2688ff }));
-      barBlue.position.set(-0.22, 1.73, 0.34);
-      const pushBar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.56, 0.96), trimMat);
-      pushBar.position.set(2.44, 0.62, 0);
-      grp.add(barBase, barRed, barBlue, pushBar);
-    } else if (style === 'pickup') {
-      const bedCrate = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.62, 0.85), this.matWoodCrate);
-      bedCrate.position.set(-1.35, 1.25, 0.2);
-      grp.add(bedCrate);
-    } else if (style === 'suv') {
-      for (const rz of [-0.66, 0.66]) {
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.06, 0.06), trimMat);
-        rail.position.set(-0.62, 1.84, rz);
-        grp.add(rail);
-      }
+    // 6. Police / Rescue Lightbars + Push Bars (Additive glow halos — ZERO PointLights!)
+    const roofTopY = 0.34 + lowerH + cabH * 0.92;
+    if (spec.lightbar === 'police') {
+      const barBase = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.07, 1.16), trimMat);
+      barBase.position.set(cabX, roofTopY + 0.04, 0);
+      const barRed = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.11, 0.46), new THREE.MeshBasicMaterial({ color: 0xff2222 }));
+      barRed.position.set(cabX, roofTopY + 0.11, -0.32);
+      const barBlue = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.11, 0.46), new THREE.MeshBasicMaterial({ color: 0x2288ff }));
+      barBlue.position.set(cabX, roofTopY + 0.11, 0.32);
+      const pushBar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.58, 0.96), trimMat);
+      pushBar.position.set(L * 0.50 + 0.14, 0.64, 0);
+      const redHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: this.warmHaloTex, color: 0xff2828, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false,
+      }));
+      redHalo.position.set(cabX, roofTopY + 0.22, -0.36); redHalo.scale.set(1.6, 1.2, 1);
+      const blueHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: this.warmHaloTex, color: 0x2a8cff, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false,
+      }));
+      blueHalo.position.set(cabX, roofTopY + 0.22, 0.36); blueHalo.scale.set(1.6, 1.2, 1);
+      grp.add(barBase, barRed, barBlue, pushBar, redHalo, blueHalo);
+    } else if (spec.lightbar === 'amber') {
+      const barBase = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.08, 1.20), trimMat);
+      barBase.position.set(cabX, roofTopY + 0.04, 0);
+      const barAmb = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.11, 1.06), new THREE.MeshBasicMaterial({ color: 0xff9a18 }));
+      barAmb.position.set(cabX, roofTopY + 0.11, 0);
+      const ambHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: this.warmHaloTex, color: 0xffa428, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false,
+      }));
+      ambHalo.position.set(cabX, roofTopY + 0.22, 0); ambHalo.scale.set(2.0, 1.3, 1);
+      grp.add(barBase, barAmb, ambHalo);
     }
 
     grp.position.set(x, 0, z);
@@ -1089,13 +1255,13 @@ export class LevelBuilder {
     this.group.add(grp);
 
     const cosR = Math.abs(Math.cos(rotY)), sinR = Math.abs(Math.sin(rotY));
-    const halfX = 2.35 * cosR + 1.05 * sinR;
-    const halfZ = 2.35 * sinR + 1.05 * cosR;
-    this.colliders.push({ minX: x - halfX, maxX: x + halfX, minZ: z - halfZ, maxZ: z + halfZ, maxY: 1.75 });
+    const halfX = (L * 0.5) * cosR + (W * 0.52) * sinR;
+    const halfZ = (L * 0.5) * sinR + (W * 0.52) * cosR;
+    this.colliders.push({ minX: x - halfX, maxX: x + halfX, minZ: z - halfZ, maxZ: z + halfZ, minY: 0, maxY: H + 0.1 });
     this.coverNodes.push({ x, z: z - halfZ - 0.9, occupied: false });
 
     if (burning) {
-      this._addFirePlume(x + 0.9, 1.05, z, 2.2, 8);
+      this._addFirePlume(x + 0.9, 1.15, z, 2.2, 8);
     }
 
     this.explodables.push({
@@ -1157,32 +1323,253 @@ export class LevelBuilder {
   }
 
   _addFirePlume(x, y, z, scale = 2.6, intensity = 9) {
-    // v7.5: Warm additive fire glow sprite instead of per-plume PointLight (prevents Stage 1 GPU uniform overflow)
+    // v9.0: 100% GROUNDED fire (zero floating!) anchored into a charred ember bed with 3 cross-angled animated flame tongues
+    const baseY = Math.max(0, y);
+
+    const emberMound = new THREE.Mesh(
+      new THREE.CylinderGeometry(scale * 0.34, scale * 0.48, 0.16, 12),
+      new THREE.MeshStandardMaterial({
+        color: 0x22100a, emissive: 0xff4a0a, emissiveIntensity: 1.4, roughness: 0.92, metalness: 0.08,
+      })
+    );
+    emberMound.position.set(x, baseY + 0.06, z);
+    this.group.add(emberMound);
+
+    const scorch = new THREE.Mesh(new THREE.PlaneGeometry(scale * 1.5, scale * 1.5), this.matScorchDecal);
+    scorch.rotation.x = -Math.PI / 2;
+    scorch.position.set(x, baseY + 0.015, z);
+    this.group.add(scorch);
+
     const fireHalo = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: this.warmHaloTex, color: 0xff6b1e, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false,
+      map: this.warmHaloTex, color: 0xff7422, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false,
     }));
-    fireHalo.position.set(x, y + scale * 0.45, z);
-    fireHalo.scale.set(scale * 2.4, scale * 2.2, 1);
+    fireHalo.position.set(x, baseY + scale * 0.42, z);
+    fireHalo.scale.set(scale * 2.5, scale * 2.0, 1);
     this.group.add(fireHalo);
 
+    // Pivot-bottom flame tongues (translate +h/2 so scale.y stretches UPWARD from baseY — NEVER floats!)
     const grp = new THREE.Group();
-    const g = new THREE.PlaneGeometry(scale, scale * 1.15);
-    const m1 = new THREE.Mesh(g, this.matFirePlume);
-    const m2 = new THREE.Mesh(g, this.matFirePlume);
-    m2.rotation.y = Math.PI / 2;
-    grp.add(m1, m2);
-    grp.position.set(x, y + scale * 0.45, z);
-    this.group.add(grp);
-    this.firePlumes.push({ grp, baseScale: 1.0, phase: Math.random() * 10 });
+    const outerH = scale * 1.25;
+    const gOuter = new THREE.PlaneGeometry(scale * 0.96, outerH);
+    gOuter.translate(0, outerH * 0.5, 0);
+    for (let k = 0; k < 3; k++) {
+      const tongue = new THREE.Mesh(gOuter, this.matFirePlume);
+      tongue.rotation.y = (k * Math.PI) / 3;
+      grp.add(tongue);
+    }
+    const innerH = scale * 0.78;
+    const gInner = new THREE.PlaneGeometry(scale * 0.55, innerH);
+    gInner.translate(0, innerH * 0.5, 0);
+    const coreMat = this.matFirePlume.clone();
+    coreMat.color = new THREE.Color(0xfff0b0);
+    coreMat.opacity = 0.96;
+    const coreGrp = new THREE.Group();
+    const c1 = new THREE.Mesh(gInner, coreMat);
+    const c2 = new THREE.Mesh(gInner, coreMat);
+    c2.rotation.y = Math.PI / 2;
+    coreGrp.add(c1, c2);
+    grp.add(coreGrp);
 
-    // Rising dark smoke puff above active fire
+    grp.position.set(x, baseY + 0.02, z);
+    this.group.add(grp);
+    this.firePlumes.push({
+      grp, coreGrp, halo: fireHalo, baseScale: 1.0, phase: Math.random() * 12,
+      baseHaloX: scale * 2.5, baseHaloY: scale * 2.0,
+    });
+
     const sm = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: this.cloudSmokeTex, color: 0x241d1b, transparent: true, opacity: 0.52, depthWrite: false,
+      map: this.cloudSmokeTex, color: 0x221b19, transparent: true, opacity: 0.50, depthWrite: false,
     }));
-    sm.position.set(x, y + scale * 1.35, z);
-    sm.scale.set(scale * 1.6, scale * 1.4, 1);
+    sm.position.set(x, baseY + scale * 1.15, z);
+    sm.scale.set(scale * 1.5, scale * 1.3, 1);
     this.group.add(sm);
-    this.smokeBillows.push({ sp: sm, baseY: y + scale * 1.1, maxH: 9.0, baseSc: scale * 1.4, phase: Math.random() * 6 });
+    this.smokeBillows.push({ sp: sm, baseY: baseY + scale * 0.95, maxH: 8.5, baseSc: scale * 1.35, phase: Math.random() * 6 });
+  }
+
+  _addIndustrialProp(filename, x, y, z, w, h, rotY = 0, addCollider = true) {
+    if (!this._propTexCache[filename]) {
+      const t = this.loader.load(`./assets/sprites/${filename}`);
+      t.colorSpace = THREE.SRGBColorSpace;
+      this._propTexCache[filename] = t;
+    }
+    const mat = new THREE.MeshStandardMaterial({
+      map: this._propTexCache[filename], transparent: true, alphaTest: 0.22,
+      side: THREE.DoubleSide, roughness: 0.52, metalness: 0.36,
+    });
+    const grp = new THREE.Group();
+    const p1 = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    p1.position.y = h * 0.5;
+    const p2 = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.85, h), mat);
+    p2.position.y = h * 0.5;
+    p2.rotation.y = Math.PI / 2;
+    grp.add(p1, p2);
+    grp.position.set(x, y, z);
+    grp.rotation.y = rotY;
+    this.group.add(grp);
+    if (addCollider) {
+      const r = w * 0.32;
+      this.colliders.push({ minX: x - r, maxX: x + r, minZ: z - r, maxZ: z + r, maxY: y + h });
+    }
+  }
+
+  _addWetPuddle(x, z, rx = 3.2, rz = 2.2, rot = 0) {
+    const geo = new THREE.CircleGeometry(1, 18);
+    geo.rotateX(-Math.PI / 2);
+    const mesh = new THREE.Mesh(geo, this.matWetPuddle);
+    mesh.scale.set(rx, 1, rz);
+    mesh.rotation.y = rot;
+    mesh.position.set(x, 0.018, z);
+    this.group.add(mesh);
+  }
+
+  _buildVolumetricCloudFog(def, halfW = 55) {
+    this.fogBanks = [];
+    const count = def.onTrain ? 14 : 28;
+    const tints = [0x4c3f3b, 0x3b312e, 0x5d473e, 0x2e2624];
+    for (let i = 0; i < count; i++) {
+      const mat = new THREE.SpriteMaterial({
+        map: this.cloudSmokeTex,
+        color: tints[i % tints.length],
+        transparent: true,
+        opacity: def.onTrain ? 0.22 : (0.20 + (i % 3) * 0.07),
+        depthWrite: false,
+        rotation: (i * 1.1) % (Math.PI * 2),
+      });
+      const sp = new THREE.Sprite(mat);
+      const side = (i % 2 === 0 ? -1 : 1);
+      const fx = def.onTrain
+        ? side * (9 + (i % 4) * 5)
+        : (i % 3 === 0 ? side * (halfW - 4) : (Math.sin(i * 2.3) * (halfW * 0.72)));
+      const fy = def.onTrain ? (2.2 + (i % 3) * 1.5) : (2.6 + (i % 4) * 1.4);
+      const fz = -((i / count) * (def.length - 12)) - 8;
+      const sc = def.onTrain ? (14 + (i % 3) * 5) : (18 + (i % 4) * 7);
+      sp.position.set(fx, fy, fz);
+      sp.scale.set(sc * 1.85, sc * 0.62, 1);
+      this.group.add(sp);
+      this.fogBanks.push({
+        sp, baseX: fx, baseY: fy, speed: (0.45 + (i % 4) * 0.22) * side,
+        amp: 4.5 + (i % 3) * 2.5, phase: i * 0.9,
+      });
+    }
+  }
+
+  _addCliffDropEdge(x, zStart, zEnd, sideSign) {
+    const len = Math.abs(zEnd - zStart);
+    const mz = (zStart + zEnd) / 2;
+    const cliff = new THREE.Mesh(new THREE.BoxGeometry(12, 34, len + 20), this.matBasaltCliff);
+    cliff.position.set(x + sideSign * 6.5, -17.1, mz);
+    this.group.add(cliff);
+    for (let z = zStart; z > zEnd; z -= 26) {
+      const rock = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(3.2 + ((Math.abs(z) * 3) % 3), 0),
+        this.matBasaltCliff
+      );
+      rock.scale.set(1.2, 0.7, 1.5);
+      rock.position.set(x + sideSign * 2.4, -0.8, z);
+      this.group.add(rock);
+    }
+  }
+
+  // v9.0: ICONIC OLD RAILROAD YARD WATER TOWER built with real BRICK, TIMBER, WOOD STAVE & RUSTED METAL assets!
+  _buildOldWaterTower(x, z) {
+    const grp = new THREE.Group();
+
+    const brickBase = new THREE.Mesh(new THREE.BoxGeometry(6.8, 2.3, 6.8), this.matBrick);
+    brickBase.position.y = 1.15;
+    grp.add(brickBase);
+    const capSlab = new THREE.Mesh(new THREE.BoxGeometry(7.1, 0.28, 7.1), this.matConcreteLight);
+    capSlab.position.y = 2.38;
+    grp.add(capSlab);
+
+    const legH = 8.4;
+    const legOffsets = [[-2.4, -2.4], [2.4, -2.4], [-2.4, 2.4], [2.4, 2.4]];
+    for (const [lx, lz] of legOffsets) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.56, legH, 0.56), this.matTimber);
+      leg.position.set(lx, 2.5 + legH * 0.5, lz);
+      grp.add(leg);
+      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.45, 0.76), this.matRustyRiveted);
+      shoe.position.set(lx, 2.72, lz);
+      grp.add(shoe);
+    }
+    for (const ty of [6.4, 10.6]) {
+      const b1 = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.36, 0.36), this.matTimber);
+      b1.position.set(0, ty, -2.4);
+      const b2 = b1.clone(); b2.position.z = 2.4;
+      const b3 = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.36, 5.4), this.matTimber);
+      b3.position.set(-2.4, ty, 0);
+      const b4 = b3.clone(); b4.position.x = 2.4;
+      grp.add(b1, b2, b3, b4);
+    }
+    for (const bz of [-2.4, 2.4]) {
+      for (const sgn of [-1, 1]) {
+        const brace = new THREE.Mesh(new THREE.BoxGeometry(0.24, 5.8, 0.24), this.matTimber);
+        brace.position.set(0, 6.4, bz);
+        brace.rotation.z = sgn * 0.68;
+        grp.add(brace);
+      }
+    }
+
+    const riser = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.64, 8.8, 14), this.matRustyRiveted);
+    riser.position.y = 6.7;
+    grp.add(riser);
+
+    const deck = new THREE.Mesh(new THREE.CylinderGeometry(4.1, 4.1, 0.42, 20), this.matTimber);
+    deck.position.y = 11.0;
+    grp.add(deck);
+    const catwalkRim = new THREE.Mesh(new THREE.CylinderGeometry(4.35, 4.35, 0.14, 20), this.matSteelGrating);
+    catwalkRim.position.y = 11.24;
+    grp.add(catwalkRim);
+
+    const tankH = 5.6;
+    const tank = new THREE.Mesh(new THREE.CylinderGeometry(3.45, 3.55, tankH, 24), this.matOldWood);
+    tank.position.y = 11.2 + tankH * 0.5;
+    grp.add(tank);
+
+    for (let hIdx = 0; hIdx < 6; hIdx++) {
+      const hy = 11.7 + hIdx * 0.92;
+      const hoop = new THREE.Mesh(new THREE.TorusGeometry(3.56, 0.075, 8, 28), this.matRustyRiveted);
+      hoop.rotation.x = Math.PI / 2;
+      hoop.position.y = hy;
+      grp.add(hoop);
+    }
+
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(4.25, 2.7, 24), this.matCorrugated);
+    roof.position.y = 11.2 + tankH + 1.32;
+    grp.add(roof);
+    const finial = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.35, 0.9, 10), this.matRustyRiveted);
+    finial.position.y = 11.2 + tankH + 2.85;
+    grp.add(finial);
+
+    const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 4.6, 12), this.matRustyRiveted);
+    spout.rotation.z = -1.15;
+    spout.position.set(4.5, 10.6, 0);
+    grp.add(spout);
+    const spoutNozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 1.1, 12), this.matDarkSteel);
+    spoutNozzle.position.set(6.5, 9.2, 0);
+    grp.add(spoutNozzle);
+
+    for (const lx of [-0.32, 0.32]) {
+      const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 11.2, 8), this.matDarkSteel);
+      rail.position.set(lx, 5.6, 3.55);
+      grp.add(rail);
+    }
+    for (let ry = 0.6; ry <= 10.8; ry += 0.55) {
+      const rung = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.66, 6), this.matGalvSteel);
+      rung.rotation.z = Math.PI / 2;
+      rung.position.set(0, ry, 3.55);
+      grp.add(rung);
+    }
+
+    const beaconHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: this.warmHaloTex, color: 0xff6e28, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    beaconHalo.position.set(0, 11.2 + tankH + 3.4, 0);
+    beaconHalo.scale.set(3.8, 3.8, 1);
+    grp.add(beaconHalo);
+
+    grp.position.set(x, 0, z);
+    this.group.add(grp);
+    this.colliders.push({ minX: x - 3.6, maxX: x + 3.6, minZ: z - 3.6, maxZ: z + 3.6, maxY: 18 });
   }
 
   _makeMedkitTex() {
@@ -1219,7 +1606,7 @@ export class LevelBuilder {
     return tex;
   }
 
-  _addPickup(type, x, z) {
+  _addPickup(type, x, z, y = 0) {
     const grp = new THREE.Group();
     const metalMat = new THREE.MeshStandardMaterial({ color: 0xb8c0c8, roughness: 0.30, metalness: 0.80 });
     const darkMat = new THREE.MeshStandardMaterial({ color: 0x222528, roughness: 0.55, metalness: 0.45 });
@@ -1268,9 +1655,9 @@ export class LevelBuilder {
       grp.add(can, lid, clasp, handle);
     }
 
-    grp.position.set(x, 0.46, z);
+    grp.position.set(x, y + 0.46, z);
     this.group.add(grp);
-    this.pickups.push({ type, mesh: grp, x, z, collected: false });
+    this.pickups.push({ type, mesh: grp, x, y, z, collected: false });
   }
 
   raycastExplodable(raycaster, dmg) {
@@ -1400,6 +1787,7 @@ export class LevelBuilder {
   buildStage(stageIdx) {
     while (this.group.children.length > 0) this.group.remove(this.group.children.pop());
     this.colliders = [];
+    this.walkSurfaces = [];
     this.coverNodes = [];
     this.pickups = [];
     this.explodables = [];
@@ -1423,19 +1811,17 @@ export class LevelBuilder {
     fillDir.position.set(-28, 24, 30);
     this.group.add(fillDir);
 
+    this.fogBanks = [];
     if (stageIdx === 0) this._buildAshStreets(def);
-    else if (stageIdx === 1) this._buildRailYard(def);
-    else if (stageIdx === 2) this._buildArmoredCars(def);
+    else if (stageIdx === 1) this._buildFoundryDistrict(def);
+    else if (stageIdx === 2) this._buildRailYard(def);
+    else if (stageIdx === 3) this._buildArmoredCars(def);
+    else if (stageIdx === 4) this._buildArmoredCars(def);
     else this._buildLocomotive(def);
+    this._buildVolumetricCloudFog(def, def.onTrain ? 14 : (stageIdx === 2 ? 24 : 58));
 
-    const beaconGeo = new THREE.CylinderGeometry(1.2, 1.2, 3.6, 24, 1, true);
-    this.goalBeacon = new THREE.Mesh(beaconGeo, this.matBeacon);
-    this.goalBeacon.position.set(def.goalX, 1.8, def.goalZ);
-    this.group.add(this.goalBeacon);
-
-    const beaconLight = new THREE.PointLight(0x38ff9c, 6.0, 20);
-    beaconLight.position.set(def.goalX, 2.6, def.goalZ);
-    this.group.add(beaconLight);
+    // v8.0: Blue glowing portal cylinder REMOVED — replaced by real physical doorways, gates & throttle console!
+    this.goalBeacon = null;
     this.setQualityPreset(this.qualityMode);
   }
 
@@ -1489,104 +1875,151 @@ export class LevelBuilder {
     return tex;
   }
 
-  // v7.0 RICHLY FURNISHED ENTERABLE BUILDING (Shelves, Crates, Cardboard Boxes, Barrels & Workbench!)
-  _addEnterableBuilding(cx, cz, w, d, h, label, accentHex, lootA = 'medkit', lootB = 'ammo') {
-    const wallT = 0.65;
-    const doorW = 3.6;
-    const doorH = 3.2;
+  // v8.0 MULTI-LEVEL ENTERABLE BUILDING (Ground Floor + Interior Staircase + 2nd Floor Balcony + Optional Rooftop Terrace!)
+  _addEnterableBuilding(cx, cz, w, d, h1, label, accentHex, lootA = 'medkit', lootB = 'ammo', hasRooftop = false) {
+    const wallT = 0.62;
+    const doorW = 3.8;
+    const doorH = 3.1;
     const hw = w / 2, hd = d / 2;
     const segZ = (d - doorW) / 2;
+    const y2 = h1;        // 2nd floor height (3.9m)
+    const y3 = h1 + 3.7;  // Rooftop height (7.6m)
+    const faceDir = cx < 0 ? 1 : -1;
 
-    // Grounded foundation & concrete interior floor
+    // Ground floor slab
     const fl = new THREE.Mesh(
       new THREE.PlaneGeometry(w - 0.3, d - 0.3),
       new THREE.MeshStandardMaterial({ color: 0x3f3834, roughness: 0.74, metalness: 0.12 })
     );
     fl.rotation.x = -Math.PI / 2;
-    fl.position.set(cx, 0.06, cz);
+    fl.position.set(cx, 0.05, cz);
     this.group.add(fl);
-    this._addBox(w + 0.4, 0.55, d + 0.4, cx, h + 0.25, cz, this.matRuin, false);
-    this._addBox(w, 4.4, d, cx, h + 2.5, cz, this._makeUpperFacadeMat(), false);
 
-    // North & South solid end-walls
-    this._addBox(w, h, wallT, cx, h / 2, cz - hd, this.matRuin, true);
-    this._addBox(w, h, wallT, cx, h / 2, cz + hd, this.matRuin, true);
-
-    // West & East walls with wide walk-through doorways
+    // Ground-floor North & South walls (minY: 0, maxY: y2)
+    this._addBoxElev(w, y2, wallT, cx, y2 / 2, cz - hd, this.matRuin, true);
+    this._addBoxElev(w, y2, wallT, cx, y2 / 2, cz + hd, this.matRuin, true);
+    // Ground-floor West & East walls with wide walk-through doorways
     for (const side of [-1, 1]) {
       const wx = cx + side * hw;
-      this._addBox(wallT, h, segZ, wx, h / 2, cz - (doorW / 2 + segZ / 2), this.matRuin, true);
-      this._addBox(wallT, h, segZ, wx, h / 2, cz + (doorW / 2 + segZ / 2), this.matRuin, true);
-      this._addBox(wallT + 0.18, h - doorH, doorW + 0.2, wx, doorH + (h - doorH) / 2, cz, this.matSteel, false);
+      this._addBoxElev(wallT, y2, segZ, wx, y2 / 2, cz - (doorW / 2 + segZ / 2), this.matRuin, true);
+      this._addBoxElev(wallT, y2, segZ, wx, y2 / 2, cz + (doorW / 2 + segZ / 2), this.matRuin, true);
+      this._addBoxElev(wallT + 0.16, y2 - doorH, doorW + 0.2, wx, doorH + (y2 - doorH) / 2, cz, this.matSteel, false);
+    }
+
+    // --- INTERIOR STEEL STAIRCASE: Ground (y=0) -> 2nd Floor (y=y2) along South Wall ---
+    const stairZMin = cz + hd - 2.95;
+    const stairZMax = cz + hd - 0.55;
+    const stairXMin = cx - hw + 1.4;
+    const stairXMax = cx + hw - 1.4;
+    // Ramp climbs toward the street-facing side (so you arrive right near the balcony!)
+    if (faceDir > 0) {
+      this._addRampMesh(stairXMin, stairXMax, stairZMin, stairZMax, 0, y2, 'x', this.matDarkSteel, true);
+    } else {
+      this._addRampMesh(stairXMin, stairXMax, stairZMin, stairZMax, y2, 0, 'x', this.matDarkSteel, true);
+    }
+
+    // --- 2ND FLOOR WALKABLE SLAB (leaves South stairwell open!) + STREET-FACING TACTICAL BALCONY ---
+    const slab2ZMin = cz - hd + 0.3;
+    const slab2ZMax = cz + hd - 3.05;
+    const slab2D = slab2ZMax - slab2ZMin;
+    const slab2CZ = (slab2ZMin + slab2ZMax) * 0.5;
+    this._addBoxElev(w - 0.2, 0.34, slab2D, cx, y2 - 0.17, slab2CZ, this.matConcreteLight, false);
+    this._addWalkSurface(cx - hw + 0.2, cx + hw - 0.2, slab2ZMin, slab2ZMax, y2);
+    // Landing pad at top of stairs connecting stairs to 2nd floor slab
+    const landXMin = faceDir > 0 ? (stairXMax - 0.2) : (cx - hw + 0.2);
+    const landXMax = faceDir > 0 ? (cx + hw - 0.2) : (stairXMin + 0.2);
+    this._addBoxElev(Math.max(1.4, landXMax - landXMin), 0.34, 2.6, (landXMin + landXMax) * 0.5, y2 - 0.17, cz + hd - 1.75, this.matConcreteLight, false);
+    this._addWalkSurface(landXMin, landXMax, cz + hd - 3.1, cz + hd - 0.4, y2);
+
+    // Street-facing open Tactical Balcony extending 2.4m toward the avenue!
+    const balcW = 2.4;
+    const balcX = cx + faceDir * (hw + balcW * 0.5);
+    this._addBoxElev(balcW, 0.34, d - 1.0, balcX, y2 - 0.17, cz, this.matConcreteLight, false);
+    this._addWalkSurface(balcX - balcW * 0.5 - 0.4, balcX + balcW * 0.5, cz - hd + 0.5, cz + hd - 0.5, y2);
+    // Waist-high tactical parapet cover along balcony outer edge (allows shooting down onto street!)
+    this._addBoxElev(0.32, 1.05, d - 1.0, cx + faceDir * (hw + balcW - 0.16), y2 + 0.52, cz, this.matConcreteLight, true);
+    this._addBoxElev(balcW, 1.05, 0.32, balcX, y2 + 0.52, cz - hd + 0.6, this.matConcreteLight, true);
+    this._addBoxElev(balcW, 1.05, 0.32, balcX, y2 + 0.52, cz + hd - 0.6, this.matConcreteLight, true);
+
+    // 2nd-floor North, South & Back exterior walls (minY: y2, maxY: y3 — Street side is OPEN onto balcony!)
+    const f2H = y3 - y2;
+    this._addBoxElev(w, f2H, wallT, cx, y2 + f2H / 2, cz - hd, this._makeUpperFacadeMat(), true);
+    this._addBoxElev(w, f2H, wallT, cx, y2 + f2H / 2, cz + hd, this._makeUpperFacadeMat(), true);
+    this._addBoxElev(wallT, f2H, d, cx - faceDir * hw, y2 + f2H / 2, cz, this._makeUpperFacadeMat(), true);
+    // Street-side pillars framing the open balcony overlook
+    this._addBoxElev(wallT, f2H, 2.2, cx + faceDir * hw, y2 + f2H / 2, cz - hd + 1.1, this._makeUpperFacadeMat(), true);
+    this._addBoxElev(wallT, f2H, 2.2, cx + faceDir * hw, y2 + f2H / 2, cz + hd - 1.1, this._makeUpperFacadeMat(), true);
+
+    // --- OPTIONAL 3RD LEVEL: ROOFTOP OVERLOOK TERRACE (y = y3 = 7.6m) ---
+    if (hasRooftop) {
+      const rStairZMin = cz - hd + 0.55;
+      const rStairZMax = cz - hd + 2.85;
+      if (faceDir > 0) {
+        this._addRampMesh(stairXMin, stairXMax, rStairZMin, rStairZMax, y2, y3, 'x', this.matDarkSteel, true);
+      } else {
+        this._addRampMesh(stairXMin, stairXMax, rStairZMin, rStairZMax, y3, y2, 'x', this.matDarkSteel, true);
+      }
+      // Roof slab leaving north stairwell cutout open
+      const roofZMin = cz - hd + 3.0;
+      const roofZMax = cz + hd;
+      this._addBoxElev(w + 0.4, 0.42, roofZMax - roofZMin, cx, y3 - 0.21, (roofZMin + roofZMax) * 0.5, this.matRuin, false);
+      this._addWalkSurface(cx - hw, cx + hw, roofZMin, roofZMax, y3);
+      // Rooftop landing pad connecting ramp to roof deck
+      this._addBoxElev(Math.max(1.8, landXMax - landXMin), 0.42, 2.6, (landXMin + landXMax) * 0.5, y3 - 0.21, cz - hd + 1.7, this.matRuin, false);
+      this._addWalkSurface(landXMin - 0.3, landXMax + 0.3, cz - hd + 0.4, cz - hd + 3.1, y3);
+      // Low rooftop parapet walls & HVAC tactical cover
+      this._addBoxElev(0.38, 1.05, d, cx + faceDir * (hw - 0.15), y3 + 0.52, cz, this.matConcreteLight, true);
+      this._addBoxElev(0.38, 1.05, d, cx - faceDir * (hw - 0.15), y3 + 0.52, cz, this.matConcreteLight, true);
+      this._addBoxElev(w, 1.05, 0.38, cx, y3 + 0.52, cz + hd - 0.15, this.matConcreteLight, true);
+      this._addBoxElev(w, 1.05, 0.38, cx, y3 + 0.52, cz - hd + 0.15, this.matConcreteLight, true);
+      this._addBoxElev(1.8, 1.15, 1.6, cx - faceDir * 1.4, y3 + 0.58, cz + 1.4, this.matSteel, true);
+      this._addPickup('grenade', cx + faceDir * 2.2, cz + 2.2, y3);
+    } else {
+      // Closed roof cap + decorative upper facade crown
+      this._addBoxElev(w + 0.4, 0.5, d + 0.4, cx, y3 + 0.2, cz, this.matRuin, false);
+      this._addBoxElev(w, 3.8, d, cx, y3 + 2.1, cz, this._makeUpperFacadeMat(), false);
     }
 
     // Glowing Street-Facing Neon Sign
-    const faceDir = cx < 0 ? 1 : -1;
     const signMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(5.2, 1.25),
+      new THREE.PlaneGeometry(5.6, 1.3),
       new THREE.MeshBasicMaterial({ map: this._makeNeonSignTex(label, accentHex), side: THREE.DoubleSide })
     );
-    signMesh.position.set(cx + faceDir * (hw + 0.45), doorH + 0.95, cz);
+    signMesh.position.set(cx + faceDir * (hw + balcW + 0.12), y2 + 0.55, cz);
     signMesh.rotation.y = faceDir > 0 ? Math.PI / 2 : -Math.PI / 2;
     this.group.add(signMesh);
 
-    // Overhead industrial caged ceiling lights
-    for (const oz of [-3.2, 3.2]) {
-      const fix = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.16, 0.36), new THREE.MeshBasicMaterial({ color: 0xffd89c }));
-      fix.position.set(cx, h - 0.12, cz + oz);
-      this.group.add(fix);
-    }
-    // v7.5: Glowing interior halo instead of 10 per-building PointLights
+    // Overhead interior warm halo (ZERO PointLights!)
     const intHalo = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: this.warmHaloTex, color: new THREE.Color(accentHex).getHex(), transparent: true, opacity: 0.48, blending: THREE.AdditiveBlending, depthWrite: false,
+      map: this.warmHaloTex, color: new THREE.Color(accentHex).getHex(), transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false,
     }));
-    intHalo.position.set(cx, h - 0.55, cz);
-    intHalo.scale.set(5.5, 4.2, 1);
+    intHalo.position.set(cx, y2 - 0.55, cz);
+    intHalo.scale.set(5.8, 4.2, 1);
     this.group.add(intHalo);
 
-    // --- REALISTIC INTERIOR FURNISHINGS (Leaving clear center doorway lane cz-1.6..cz+1.6!) ---
-    // 1. Stocked Industrial Metal Shelves along North & South walls
-    this._addWarehouseShelf(cx - 1.6, cz - hd + 1.05, 0, 3.6);
-    this._addWarehouseShelf(cx + 2.2, cz - hd + 1.05, 0, 2.8);
-    this._addWarehouseShelf(cx + 1.4, cz + hd - 1.05, 0, 3.4);
-
-    // 2. Stacked Wooden Cargo Crates + Cardboard Shipping Boxes in corners
+    // Ground-floor interior furnishings (keeping center doorway & South stair lane clear!)
+    this._addWarehouseShelf(cx - 1.2, cz - hd + 1.05, 0, 3.6);
     this._addWoodenCrate(cx - hw + 1.5, 0, cz - hd + 3.0, 1.15, 1.05, 1.15, 0.12, true, true);
-    this._addWoodenCrate(cx - hw + 1.6, 1.05, cz - hd + 3.05, 0.92, 0.85, 0.92, -0.18, false);
-    this._addCardboardBox(cx - hw + 2.75, 0, cz - hd + 2.85, 0.72, 0.58, 0.64, 0.24);
-    this._addCardboardBox(cx - hw + 2.75, 0.58, cz - hd + 2.88, 0.58, 0.48, 0.54, -0.35);
+    this._addCardboardBox(cx - hw + 1.5, 1.05, cz - hd + 3.0, 0.62, 0.52, 0.58, -0.2);
+    this._addPropBarrel(cx + hw - 1.6, cz - hd + 2.8, 0x2c4b6e, true);
+    this._addBoxElev(2.2, 0.92, 1.0, cx + faceDir * 1.8, 0.46, cz - hd + 3.4, this.matSteel, true, true);
 
-    this._addWoodenCrate(cx + hw - 1.55, 0, cz + hd - 2.9, 1.2, 1.05, 1.1, -0.08, true, true);
-    this._addCardboardBox(cx + hw - 1.55, 1.05, cz + hd - 2.9, 0.66, 0.52, 0.62, 0.42);
-    this._addCardboardBox(cx + hw - 2.7, 0, cz + hd - 2.5, 0.75, 0.62, 0.68, 0.14);
-
-    // 3. Industrial 55-Gallon Barrels (blue/olive/yellow) + Workbench Counter
-    this._addPropBarrel(cx - hw + 1.45, cz + hd - 2.2, 0x2c4b6e, true);
-    this._addPropBarrel(cx - hw + 2.35, cz + hd - 2.55, 0x4b5c3b, true);
-    this._addPropBarrel(cx - hw + 1.65, cz + hd - 3.2, 0xb88622, true);
-
-    // Workbench table with stacked boxes on top
-    this._addBox(2.4, 0.92, 1.1, cx + hw - 2.2, 0.46, cz - hd + 3.2, this.matSteel, true, true);
-    this._addCardboardBox(cx + hw - 2.6, 0.92, cz - hd + 3.1, 0.52, 0.42, 0.48, 0.18);
-    this._addCardboardBox(cx + hw - 1.8, 0.92, cz - hd + 3.25, 0.46, 0.36, 0.44, -0.22);
-
-    // Interior Pickups
-    if (lootA) this._addPickup(lootA, cx + faceDir * 1.4, cz - 0.6);
-    if (lootB) this._addPickup(lootB, cx - faceDir * 1.6, cz + 1.1);
+    // Ground-floor & 2nd-floor tactical pickups!
+    if (lootA) this._addPickup(lootA, cx + faceDir * 1.4, cz - 0.5, 0);
+    if (lootB) this._addPickup(lootB, cx + faceDir * 2.2, cz - 1.2, y2);
   }
 
   _buildAshStreets(def) {
-    this.worldBounds = { minX: -41.5, maxX: 41.5, minZ: -def.length + 11, maxZ: 10.5 };
+    this.worldBounds = { minX: -45.5, maxX: 45.5, minZ: -def.length + 10, maxZ: 10.5 };
 
-    // Wide grounded asphalt & outer volcanic apron so ZERO void edges ever appear!
     this.matAsphalt.roughness = 0.56;
     this.matAsphalt.metalness = 0.14;
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(240, def.length + 120), this.matAsphalt);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(260, def.length + 140), this.matAsphalt);
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(0, 0, -def.length / 2 + 10);
     this.group.add(floor);
 
-    // Crisp painted avenue lane stripes & 5 cross-street intersections
+    // Crisp painted avenue lane stripes & 8 cross-street intersections
     const stripeMat = new THREE.MeshBasicMaterial({ color: 0xdcb448, transparent: true, opacity: 0.62 });
     for (let sz = 4; sz > -def.length + 14; sz -= 8) {
       const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 3.6), stripeMat);
@@ -1595,7 +2028,7 @@ export class LevelBuilder {
       this.group.add(dash);
     }
     const crossMat = new THREE.MeshBasicMaterial({ color: 0xd8d8d0, transparent: true, opacity: 0.36 });
-    for (const cz of [-38, -78, -124, -172, -222]) {
+    for (const cz of [-48, -100, -152, -204, -256, -308, -360, -404]) {
       for (let cx = -8; cx <= 8; cx += 2.2) {
         const bar = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 3.4), crossMat);
         bar.rotation.x = -Math.PI / 2;
@@ -1604,150 +2037,296 @@ export class LevelBuilder {
       }
     }
 
-    // 10 WALK-IN FURNISHED 3D BUILDINGS (5 West Block, 5 East Block — Expanded World!)
-    this._addEnterableBuilding(-20.5,  -20, 12.0, 15.0, 5.2, 'MERCY CLINIC',      '#46f0a8', 'medkit',  'ammo');
-    this._addEnterableBuilding( 20.5,  -20, 12.0, 15.0, 5.2, 'IRONWORKS SUPPLY',  '#ff9b38', 'grenade', 'ammo');
-    this._addEnterableBuilding(-20.5,  -58, 12.0, 16.0, 5.2, 'ASHFALL DINER',     '#ff5c48', 'medkit',  'grenade');
-    this._addEnterableBuilding( 20.5,  -58, 12.0, 16.0, 5.2, 'TRANSIT PRECINCT',  '#52b8ff', 'ammo',    'grenade');
-    this._addEnterableBuilding(-20.5, -100, 12.0, 16.0, 5.4, 'CINDER GARAGE',     '#ffaa30', 'ammo',    'medkit');
-    this._addEnterableBuilding( 20.5, -100, 12.0, 16.0, 5.4, 'RAIL DISPATCH',     '#62f2b4', 'medkit',  'grenade');
-    this._addEnterableBuilding(-20.5, -148, 12.0, 16.0, 5.4, 'CALDERA WAREHOUSE', '#ff9436', 'ammo',    'grenade');
-    this._addEnterableBuilding( 20.5, -148, 12.0, 16.0, 5.4, 'FOUNDRY DEPOT',     '#ff5a42', 'medkit',  'ammo');
-    this._addEnterableBuilding(-20.5, -198, 12.0, 16.0, 5.4, 'UNION HARDWARE',    '#58c8ff', 'grenade', 'medkit');
-    this._addEnterableBuilding( 20.5, -198, 12.0, 16.0, 5.4, 'FREIGHT OFFICE',    '#62f2b4', 'ammo',    'medkit');
-
-    // Continuous Chain-Link Perimeter Fence sealing ALL open world edges (player CANNOT walk past edge!)
-    this._addPerimeterFence(-42.5,  11.5, -42.5, -def.length + 10, 4.0); // West Perimeter Fence
-    this._addPerimeterFence( 42.5,  11.5,  42.5, -def.length + 10, 4.0); // East Perimeter Fence
-    this._addPerimeterFence(-42.5,  11.5,  42.5,  11.5,            4.0); // South Perimeter Fence
-
-    // Outer Grounded Skyline City Towers behind the perimeter fences (X = ±52)
-    for (let z = 6; z > -def.length; z -= 20) {
-      const hL = 16 + ((Math.abs(z) * 7) % 14);
-      const hR = 17 + ((Math.abs(z) * 13) % 13);
-      this._addCityBuilding(-52.0, z, 10.0, hL, 17.0,  1);
-      this._addCityBuilding( 52.0, z, 10.0, hR, 17.0, -1);
+    // 14 MULTI-LEVEL ENTERABLE BUILDINGS (7 West Block, 7 East Block — 2nd Floor Balconies & Rooftop Terraces!)
+    const bldgs = [
+      [-21.5,  -22, 'MERCY CLINIC',      '#46f0a8', 'medkit',  'ammo',    false],
+      [ 21.5,  -22, 'IRONWORKS SUPPLY',  '#ff9b38', 'grenade', 'ammo',    false],
+      [-21.5,  -74, 'ASHFALL DINER',     '#ff5c48', 'medkit',  'grenade', true],
+      [ 21.5,  -74, 'TRANSIT PRECINCT',  '#52b8ff', 'ammo',    'grenade', false],
+      [-21.5, -126, 'CINDER GARAGE',     '#ffaa30', 'ammo',    'medkit',  false],
+      [ 21.5, -126, 'RAIL DISPATCH',     '#62f2b4', 'medkit',  'grenade', true],
+      [-21.5, -178, 'CALDERA WAREHOUSE', '#ff9436', 'ammo',    'grenade', false],
+      [ 21.5, -178, 'FOUNDRY DEPOT',     '#ff5a42', 'medkit',  'ammo',    true],
+      [-21.5, -230, 'UNION HARDWARE',    '#58c8ff', 'grenade', 'medkit',  false],
+      [ 21.5, -230, 'FREIGHT OFFICE',    '#62f2b4', 'ammo',    'medkit',  false],
+      [-21.5, -282, 'APEX GARAGE',       '#ff9b38', 'medkit',  'ammo',    true],
+      [ 21.5, -282, 'CALDERA ARMORY',    '#ff5c48', 'grenade', 'ammo',    false],
+      [-21.5, -334, 'YARD CONTROL',      '#52b8ff', 'ammo',    'medkit',  false],
+      [ 21.5, -334, 'EXPRESS DEPOT',     '#46f0a8', 'medkit',  'grenade', true],
+    ];
+    for (const [bx, bz, lbl, col, lA, lB, roof] of bldgs) {
+      this._addEnterableBuilding(bx, bz, 13.0, 17.0, 3.9, lbl, col, lA, lB, roof);
     }
 
-    // Streetlamps at Cross-Streets & Flanking Alleys
-    for (const z of [-34, -74, -120, -168, -218]) {
+    // v9.0: Expand playable bounds so players can go around the BACK of buildings right to the cliff-edge fence!
+    this.worldBounds = { minX: -62.5, maxX: 62.5, minZ: -def.length + 12, maxZ: 10.5 };
+
+    // Outer Industrial Brick & Corrugated Warehouses (FENCE IS NOW ON THE OPPOSITE/CLIFF SIDE!)
+    for (let z = -12; z > -def.length + 20; z -= 44) {
+      const hL = 14 + ((Math.abs(z) * 7) % 10);
+      const hR = 15 + ((Math.abs(z) * 11) % 10);
+      const bL = new THREE.Mesh(new THREE.BoxGeometry(10.0, hL, 22.0), (Math.abs(z) % 88 === 12) ? this.matBrick : this.matCorrugated);
+      bL.position.set(-48.0, hL / 2, z);
+      this.group.add(bL);
+      this.colliders.push({ minX: -53.2, maxX: -42.8, minZ: z - 11.2, maxZ: z + 11.2, maxY: hL });
+
+      const bR = new THREE.Mesh(new THREE.BoxGeometry(10.0, hR, 22.0), (Math.abs(z) % 88 === 12) ? this.matCorrugated : this.matBrick);
+      bR.position.set(48.0, hR / 2, z);
+      this.group.add(bR);
+      this.colliders.push({ minX: 42.8, maxX: 53.2, minZ: z - 11.2, maxZ: z + 11.2, maxY: hR });
+    }
+
+    // v9.0: Real Barbed-Wire Chain-Link Fence moved to the OPPOSITE (CLIFF) SIDE of the buildings blocking off the cliff edge!
+    this._addPerimeterFence(-63.5,  11.5, -63.5, -def.length + 10, 4.4);
+    this._addPerimeterFence( 63.5,  11.5,  63.5, -def.length + 10, 4.4);
+    this._addPerimeterFence(-63.5,  11.5,  63.5,  11.5,            4.4);
+    this._addCliffDropEdge(-63.8, 12, -def.length + 10, -1);
+    this._addCliffDropEdge( 63.8, 12, -def.length + 10,  1);
+
+    // v9.0: Wet reflective puddles & industrial factory props throughout the district
+    for (const [px, pz, rx, rz] of [
+      [-3.5, -24, 3.8, 2.5], [4.2, -58, 3.4, 2.2], [-2.8, -104, 4.4, 2.8], [3.6, -158, 3.6, 2.4],
+      [-4.0, -212, 4.0, 2.6], [3.2, -268, 3.8, 2.5], [-3.4, -326, 4.2, 2.8], [2.6, -384, 3.8, 2.4],
+    ]) {
+      this._addWetPuddle(px, pz, rx, rz, pz * 0.1);
+    }
+    this._addIndustrialProp('prop_steam_chimney.png', -34.0, 0, -48,  6.5, 14.0, 0.2, true);
+    this._addIndustrialProp('prop_coal_chute.png',     34.5, 0, -98,  6.8,  8.5, -0.3, true);
+    this._addIndustrialProp('prop_fuel_pump.png',     -34.0, 0, -162, 5.2,  6.0, 0.1, true);
+    this._addIndustrialProp('prop_switch_tower.png',   34.0, 0, -236, 6.2,  9.5, -0.2, true);
+    this._addIndustrialProp('prop_steam_chimney.png', -34.0, 0, -310, 6.5, 14.0, 0.3, true);
+    this._addIndustrialProp('prop_flak_crate.png',     12.2, 0, -184, 2.6,  2.2, 0.4, true);
+
+    // Streetlamps along intersections & alleys (using additive halos — zero extra PointLights!)
+    for (const z of [-44, -96, -148, -200, -252, -304, -356, -400]) {
       this._addStreetLamp(-11.4, z,  1);
       this._addStreetLamp( 11.4, z - 8, -1);
-      this._addStreetLamp(-37.0, z - 4, 1);
-      this._addStreetLamp( 37.0, z - 10, -1);
+      this._addStreetLamp(-38.5, z - 4, 1);
+      this._addStreetLamp( 38.5, z - 10, -1);
     }
 
     // Photorealistic trees lining intersections
     const treeSpecies = ['tree_oak_real.png', 'tree_birch_real.png', 'tree_willow_real.png'];
-    const treeCoords = [
-      [-12, -38, 0], [12, -38, 1], [-12, -78, 2], [12, -78, 0],
-      [-12, -124, 1], [12, -124, 2], [-12, -172, 0], [12, -172, 1], [-12, -222, 2], [12, -222, 0],
-    ];
-    for (const [tx, tz, idx] of treeCoords) {
-      this._addFoliageTree(treeSpecies[idx], tx, tz, 9.2);
+    for (let i = 0, tz = -48; tz >= -398; tz -= 52, i++) {
+      this._addFoliageTree(treeSpecies[i % 3], -11.8, tz, 9.2);
+      this._addFoliageTree(treeSpecies[(i + 1) % 3], 11.8, tz, 9.2);
     }
 
-    // Arched Armored Rail Yard Entrance Gate at Z = -270
-    const gateZ = -def.length + 10;
-    this._addCylinder(1.1, 1.3, 8.5, -6.4, 4.25, gateZ, this.matSteel, true, false, 20);
-    this._addCylinder(1.1, 1.3, 8.5,  6.4, 4.25, gateZ, this.matSteel, true, false, 20);
-    this._addBox(38, 7.5, 2.4, -25.4, 3.75, gateZ, this.matSteel, true);
-    this._addBox(38, 7.5, 2.4,  25.4, 3.75, gateZ, this.matSteel, true);
-    const arch = new THREE.Mesh(new THREE.TorusGeometry(6.4, 0.95, 14, 28, Math.PI), this.matSteel);
-    arch.position.set(0, 7.2, gateZ);
+    // --- BREACHED ARMORED RAIL YARD GATE AT Z = -426 (Replaces Blue Glowing Cylinder!) ---
+    const gateZ = -def.length + 12;
+    this._addCylinder(1.1, 1.3, 9.0, -6.6, 4.5, gateZ, this.matSteel, true, false, 20);
+    this._addCylinder(1.1, 1.3, 9.0,  6.6, 4.5, gateZ, this.matSteel, true, false, 20);
+    this._addBox(42, 7.8, 2.4, -27.6, 3.9, gateZ, this.matSteel, true);
+    this._addBox(42, 7.8, 2.4,  27.6, 3.9, gateZ, this.matSteel, true);
+    const arch = new THREE.Mesh(new THREE.TorusGeometry(6.6, 0.95, 14, 28, Math.PI), this.matSteel);
+    arch.position.set(0, 7.5, gateZ);
     this.group.add(arch);
+    const gateSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(9.2, 1.8),
+      new THREE.MeshBasicMaterial({ map: this._makeNeonSignTex('RAIL YARD GATE • BREACH', '#46f0a8'), side: THREE.DoubleSide })
+    );
+    gateSign.position.set(0, 6.2, gateZ + 0.95);
+    this.group.add(gateSign);
+    // Warm gate flood halo + 1 key PointLight (keeps Stage 1 total PointLights <= 2!)
+    const gateLight = new THREE.PointLight(0x46f0a8, 7.5, 28, 1.4);
+    gateLight.position.set(0, 4.6, gateZ + 2.5);
+    this.group.add(gateLight);
 
-    // Sculpted 3D Street Vehicles across the full 270m District!
-    this._addRoundedVehicle(-4.6,  -18,  0.24, 0, true);
-    this._addRoundedVehicle( 4.8,  -36, -0.28, 1, false);
-    this._addRoundedVehicle(-32.0, -36,  1.45, 2, true);
-    this._addRoundedVehicle(-5.2,  -64,  0.16, 4, true);
-    this._addRoundedVehicle( 32.0, -78, -1.52, 3, true);
-    this._addRoundedVehicle( 4.4,  -92, -0.20, 3, false);
-    this._addRoundedVehicle(-31.5, -118, 0.42, 1, true);
-    this._addRoundedVehicle(-4.4,  -122, 0.30, 1, false);
-    this._addRoundedVehicle( 4.8,  -146, -0.18, 0, true);
-    this._addRoundedVehicle(-5.0,  -176,  0.22, 4, false);
-    this._addRoundedVehicle( 31.0, -172, -1.35, 2, true);
-    this._addRoundedVehicle( 4.5,  -204, -0.25, 1, true);
-    this._addRoundedVehicle(-4.8,  -232,  0.18, 3, false);
-    this._addRoundedVehicle( 4.2,  -252, -0.15, 0, true);
+    // --- 22 PHOTOREALISTIC 360-DEGREE VEHICLES (Police, Rescue 4x4, Civilian Sedan + 5 Fury War-Rigs!) ---
+    const vehicles = [
+      [-4.6,  -16,  0.22, 0, false], // Police Interceptor Cruiser right ahead at start!
+      [ 4.8,  -34, -0.26, 1, false], // Emergency Rescue 4x4 Pickup Truck
+      [-4.8,  -56,  0.18, 2, false], // Civilian Slate-Blue Sedan
+      [ 4.6,  -84, -0.22, 3, true],  // Fury War-Rig #0 (burning!)
+      [-34.0, -48,  1.48, 2, false], // Alley Civilian Sedan
+      [ 34.0, -96, -1.52, 4, true],  // Alley Fury War-Rig #1
+      [-4.8, -114,  0.24, 5, false], // Fury War-Rig #2
+      [ 4.8, -142, -0.18, 0, true],  // Police Interceptor Cruiser
+      [-4.6, -170,  0.20, 6, false], // Fury War-Rig #3
+      [ 4.8, -198, -0.25, 1, false], // Rescue 4x4 Pickup
+      [-34.0,-152,  0.42, 7, true],  // Alley Fury War-Rig #4
+      [ 34.0,-204, -1.35, 0, false], // Alley Police Cruiser
+      [-4.8, -226,  0.18, 7, true],  // Fury War-Rig #4
+      [ 4.8, -254, -0.22, 2, false], // Civilian Sedan
+      [-4.6, -282,  0.25, 3, false], // Fury War-Rig #0
+      [ 4.8, -310, -0.18, 1, true],  // Rescue 4x4 Pickup
+      [-34.0,-256,  1.40, 5, false], // Alley Fury War-Rig #2
+      [ 34.0,-312, -1.45, 6, true],  // Alley Fury War-Rig #3
+      [-4.8, -338,  0.20, 0, false], // Police Interceptor Cruiser
+      [ 4.8, -366, -0.24, 4, true],  // Fury War-Rig #1
+      [-4.6, -392,  0.16, 2, false], // Civilian Sedan
+      [ 4.6, -408, -0.18, 7, true],  // Fury War-Rig #4 guarding the Rail Yard Gate!
+    ];
+    for (const [vx, vz, vr, vIdx, vBurn] of vehicles) {
+      this._addRoundedVehicle(vx, vz, vr, vIdx, vBurn);
+    }
 
-    // Freight Plaza Crate & Barrel Clusters (Z = -220..-255)
-    this._addWoodenCrate(-8.5, 0, -230, 1.3, 1.2, 1.3, 0.15, true, true);
-    this._addWoodenCrate(-8.5, 1.2, -230, 1.0, 0.9, 1.0, -0.2, false);
-    this._addPropBarrel(-6.8, -231, 0x2c4b6e, true);
-    this._addWoodenCrate( 8.2, 0, -242, 1.4, 1.2, 1.2, -0.1, true, true);
-    this._addPropBarrel( 6.6, -241, 0x4b5c3b, true);
+    // Freight Plaza Crate & Barrel Clusters (Z = -370..-416)
+    this._addWoodenCrate(-8.5, 0, -378, 1.3, 1.2, 1.3, 0.15, true, true);
+    this._addWoodenCrate(-8.5, 1.2, -378, 1.0, 0.9, 1.0, -0.2, false);
+    this._addPropBarrel(-6.8, -380, 0x2c4b6e, true);
+    this._addWoodenCrate( 8.2, 0, -396, 1.4, 1.2, 1.2, -0.1, true, true);
+    this._addPropBarrel( 6.6, -395, 0x4b5c3b, true);
 
     // Concrete Jersey Barriers
     for (const [bx, bz, bl, br] of [
-      [ 3.6, -24, 4.0,  0.12], [-0.8, -48, 4.4, -0.08], [ 4.2, -74, 4.2,  0.15],
-      [-2.6, -104, 4.4, -0.10], [ 2.2, -134, 4.0,  0.08], [-3.2, -162, 4.2, -0.12],
-      [ 3.0, -188, 4.2,  0.10], [-2.0, -218, 4.4, -0.08], [ 2.4, -244, 4.0,  0.06],
-      [-32.5, -58, 3.8, 0.25], [32.5, -44, 3.8, -0.22], [33.0, -108, 3.8, 0.18], [-32.0, -168, 3.8, -0.18],
+      [ 3.6, -24, 4.0,  0.12], [-0.8, -66, 4.4, -0.08], [ 4.2, -104, 4.2,  0.15],
+      [-2.6, -156, 4.4, -0.10], [ 2.2, -210, 4.0,  0.08], [-3.2, -264, 4.2, -0.12],
+      [ 3.0, -322, 4.2,  0.10], [-2.0, -376, 4.4, -0.08], [ 2.4, -412, 4.0,  0.06],
+      [-34.5, -72, 3.8, 0.25], [34.5, -124, 3.8, -0.22], [34.5, -236, 3.8, 0.18], [-34.5, -330, 3.8, -0.18],
     ]) {
       this._addJerseyBarrier(bx, bz, bl, br);
     }
 
     // Shootable Red Fuel Barrels
     for (const [fx, fz] of [
-      [2.4, -27], [-3.8, -44], [-30.5, -32], [31.0, -50], [3.2, -64], [-1.8, -77],
-      [-31.0, -84], [30.5, -96], [4.0, -100], [-3.2, -118], [2.6, -142],
-      [-3.4, -170], [3.8, -196], [-2.6, -224], [3.0, -248],
+      [2.4, -27], [-3.8, -46], [-32.5, -36], [32.5, -62], [3.2, -92], [-1.8, -128],
+      [-32.5, -138], [32.5, -172], [4.0, -186], [-3.2, -218], [2.6, -258],
+      [-3.4, -296], [3.8, -334], [-2.6, -372], [3.0, -404],
     ]) {
       this._addFuelBarrel(fx, fz);
     }
 
     // Burning street fires
-    this._addFirePlume( -8.4, 0.3,  -50, 2.8, 10);
-    this._addFirePlume(  8.4, 0.3, -110, 2.9, 10);
-    this._addFirePlume( -8.2, 0.3, -184, 2.8, 10);
-    this._addFirePlume(  8.6, 0.3, -238, 2.8, 10);
+    for (const [fx, fz] of [[-8.4, -50], [8.4, -132], [-8.2, -214], [8.6, -298], [-8.4, -382]]) {
+      this._addFirePlume(fx, 0.0, fz, 2.9, 10);
+    }
 
     // Street & Alley Pickups
-    this._addPickup('ammo',    -6.8,  -32);
-    this._addPickup('grenade',  6.4,  -52);
-    this._addPickup('medkit',   6.5,  -82);
-    this._addPickup('ammo',   -33.5,  -70);
-    this._addPickup('grenade', 33.5,  -88);
-    this._addPickup('ammo',    -6.2, -114);
-    this._addPickup('medkit',   6.0, -144);
-    this._addPickup('grenade', -6.4, -176);
-    this._addPickup('ammo',     6.2, -206);
-    this._addPickup('medkit',  -5.6, -236);
-    this._addPickup('grenade',  5.8, -256);
+    for (const [pt, px, pz] of [
+      ['ammo', -6.8, -36], ['grenade', 6.4, -68], ['medkit', 6.5, -112],
+      ['ammo', -35.5, -88], ['grenade', 35.5, -134], ['ammo', -6.2, -164],
+      ['medkit', 6.0, -214], ['grenade', -6.4, -264], ['ammo', 6.2, -314],
+      ['medkit', -5.6, -364], ['grenade', 5.8, -408],
+    ]) {
+      this._addPickup(pt, px, pz, 0);
+    }
   }
 
-  _buildRailYard(def) {
-    this.worldBounds = { minX: -15.8, maxX: 15.8, minZ: -def.length + 10, maxZ: 10.2 };
-
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(180, def.length + 100), this.matAsphalt);
+  // v9.0 NEW ACT 2: SMELTER & FOUNDRY YARDS
+  _buildFoundryDistrict(def) {
+    this.worldBounds = { minX: -46.0, maxX: 46.0, minZ: -def.length + 12, maxZ: 10.5 };
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(140, def.length + 100), this.matAsphalt);
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(0, 0, -def.length / 2 + 10);
     this.group.add(floor);
 
-    // Chain-link perimeter fencing sealing West, East, South & North edges of the Rail Yard
-    this._addPerimeterFence(-16.5,  11.0, -16.5, -def.length + 8, 4.2);
-    this._addPerimeterFence( 16.5,  11.0,  16.5, -def.length + 8, 4.2);
-    this._addPerimeterFence(-16.5,  11.0,  16.5,  11.0,           4.2);
-    this._addPerimeterFence(-16.5, -def.length + 8, 16.5, -def.length + 8, 4.2);
+    for (let z = -22; z > -def.length + 28; z -= 42) {
+      const bL = new THREE.Mesh(new THREE.BoxGeometry(12, 11.5, 24), (Math.abs(z) % 84 === 22) ? this.matBrick : this.matCorrugated);
+      bL.position.set(-28, 5.75, z);
+      this.group.add(bL);
+      this.colliders.push({ minX: -34.2, maxX: -21.8, minZ: z - 12.2, maxZ: z + 12.2, maxY: 11.5 });
 
-    // Grounded outer freight sheds beyond the west fence
-    for (let z = -16; z > -def.length; z -= 36) {
-      this._addCityBuilding(-26.0, z, 11.0, 12.0, 26.0, 1);
+      const bR = new THREE.Mesh(new THREE.BoxGeometry(12, 12.5, 24), (Math.abs(z) % 84 === 22) ? this.matCorrugated : this.matBrick);
+      bR.position.set(28, 6.25, z);
+      this.group.add(bR);
+      this.colliders.push({ minX: 21.8, maxX: 34.2, minZ: z - 12.2, maxZ: z + 12.2, maxY: 12.5 });
     }
 
-    // --- v7.0 REALISTIC EXTERIOR ASHFALL EXPRESS TRAIN (Track Ballast, Sleepers, Bogies, Corrugated Cars & Sculpted Locomotive!) ---
+    // Real barbed-wire fence on the OPPOSITE (cliff) side of the smelter halls!
+    this._addPerimeterFence(-47.0, 11.5, -47.0, -def.length + 10, 4.4);
+    this._addPerimeterFence( 47.0, 11.5,  47.0, -def.length + 10, 4.4);
+    this._addPerimeterFence(-47.0, 11.5,  47.0,  11.5,            4.4);
+    this._addCliffDropEdge(-47.5, 12, -def.length + 10, -1);
+    this._addCliffDropEdge( 47.5, 12, -def.length + 10,  1);
+
+    for (const [px, pz] of [[-14, -40], [14, -92], [-14, -150], [14, -210], [-14, -270], [14, -330]]) {
+      this._addIndustrialProp(px < 0 ? 'prop_steam_chimney.png' : 'prop_coal_chute.png', px, 0, pz, 6.4, 12.5, px < 0 ? 0.2 : -0.2, true);
+    }
+    this._addIndustrialProp('prop_fuel_pump.png',    -12, 0, -118, 5.2, 6.0, 0.2, true);
+    this._addIndustrialProp('prop_switch_tower.png',  13, 0, -245, 6.0, 9.2, -0.2, true);
+    this._addIndustrialProp('prop_flak_crate.png',    -7, 0, -195, 2.8, 2.2, 0.3, true);
+    this._addIndustrialProp('prop_flak_crate.png',     7, 0, -310, 2.8, 2.2, -0.4, true);
+
+    for (let z = -30; z > -def.length + 30; z -= 48) {
+      this._addWetPuddle((z % 96 === 0) ? -3.2 : 3.4, z, 4.2, 2.8, z * 0.05);
+      this._addJerseyBarrier((z % 96 === 0) ? 4.5 : -4.5, z - 12, 4.2, 0.12);
+      this._addFuelBarrel((z % 96 === 0) ? -5.0 : 5.0, z - 20);
+      this._addFirePlume((z % 96 === 0) ? -9.5 : 9.5, 0.0, z - 8, 2.7, 10);
+      this._addStreetLamp(-11.8, z, 1);
+      this._addStreetLamp( 11.8, z - 14, -1);
+    }
+    this._addRoundedVehicle(-3.2, -68,  0.22, 3, true);
+    this._addRoundedVehicle( 3.6, -158, -0.18, 0, false);
+    this._addRoundedVehicle(-3.0, -252,  0.25, 5, true);
+    this._addRoundedVehicle( 3.4, -342, -0.20, 1, false);
+
+    const gateFrameL = new THREE.Mesh(new THREE.BoxGeometry(1.4, 7.2, 1.4), this.matRustyRiveted);
+    gateFrameL.position.set(-5.2, 3.6, def.goalZ);
+    const gateFrameR = gateFrameL.clone(); gateFrameR.position.x = 5.2;
+    const gateTop = new THREE.Mesh(new THREE.BoxGeometry(12.2, 1.4, 1.6), this.matDarkSteel);
+    gateTop.position.set(0, 7.1, def.goalZ);
+    const gateSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(8.6, 1.3),
+      new THREE.MeshBasicMaterial({ map: this._makeNeonSignTex('CALDERA RAIL YARD • EXPRESS GATE', '#46f0a8'), side: THREE.DoubleSide })
+    );
+    gateSign.position.set(0, 7.1, def.goalZ + 0.9);
+    this.group.add(gateFrameL, gateFrameR, gateTop, gateSign);
+  }
+
+  _buildRailYard(def) {
+    // v9.0: Playable Rail Yard expanded around brick/corrugated warehouses; fence moved to OPPOSITE (CLIFF) SIDE!
+    this.worldBounds = { minX: -36.5, maxX: 20.5, minZ: -def.length + 10, maxZ: 10.2 };
+
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(180, def.length + 120), this.matAsphalt);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(-8, 0, -def.length / 2 + 10);
+    this.group.add(floor);
+
+    for (let z = -22; z > -def.length + 16; z -= 42) {
+      const wh = new THREE.Mesh(new THREE.BoxGeometry(10.5, 11.0, 24.0), (Math.abs(z) % 84 === 22) ? this.matBrick : this.matCorrugated);
+      wh.position.set(-24.5, 5.5, z);
+      this.group.add(wh);
+      this.colliders.push({ minX: -29.8, maxX: -19.2, minZ: z - 12.2, maxZ: z + 12.2, maxY: 11.0 });
+    }
+
+    // Real barbed-wire chain-link fence on the OPPOSITE (CLIFF) SIDE of the warehouses & east cliff drop!
+    this._addPerimeterFence(-37.2,  11.0, -37.2, -def.length + 8, 4.4);
+    this._addPerimeterFence( 21.2,  11.0,  21.2, -def.length + 8, 4.4);
+    this._addPerimeterFence(-37.2,  11.0,  21.2,  11.0,           4.4);
+    this._addPerimeterFence(-37.2, -def.length + 8, 21.2, -def.length + 8, 4.4);
+    this._addCliffDropEdge(-37.8, 12, -def.length + 8, -1);
+    this._addCliffDropEdge( 21.8, 12, -def.length + 8,  1);
+
+    // v9.0: ICONIC OLD RAILROAD YARD WATER TOWER (Brick foundation + Timber trestle + Wood-stave tank + Corrugated metal roof!)
+    this._buildOldWaterTower(3.2, -52);
+
+    this._addIndustrialProp('prop_switch_tower.png',  -14.5, 0, -38,  5.8, 9.2, 0.25, true);
+    this._addIndustrialProp('prop_coal_chute.png',     15.8, 0, -96,  6.2, 8.8, -0.2, true);
+    this._addIndustrialProp('prop_fuel_pump.png',     -14.2, 0, -148, 4.8, 5.8, 0.15, true);
+    this._addIndustrialProp('prop_steam_chimney.png', -15.5, 0, -206, 6.0, 13.5, 0.1, true);
+    this._addIndustrialProp('prop_rail_semaphore.png',  6.8, 0, -24,  2.6, 8.5, 0, false);
+    this._addIndustrialProp('prop_rail_semaphore.png',  6.8, 0, -168, 2.6, 8.5, 0, false);
+    this._addIndustrialProp('prop_rail_bumper.png',    10.6, 0,  6.5, 4.2, 2.6, 0, true);
+    for (const [px, pz] of [[-1.5, -28], [2.4, -76], [-2.2, -126], [1.8, -176], [-2.6, -226], [1.6, -268]]) {
+      this._addWetPuddle(px, pz, 3.8, 2.4, pz * 0.08);
+    }
+    this._addFirePlume(-5.2, 0.0, -44, 2.4, 9);
+    this._addFirePlume( 4.0, 0.0, -152, 2.5, 9);
+
+    // --- ELEVATED RAIL YARD CATWALK / CONTROL OVERPASS (y = 3.8m, walkable with ramps on both ends!) ---
+    this._addRampMesh(-11.4, -7.6, -70, -56, 3.8, 0, 'z', this.matDarkSteel, true);
+    this._addBoxElev(4.0, 0.34, 162, -9.5, 3.63, -151, this.matDarkSteel, false);
+    this._addWalkSurface(-11.5, -7.5, -232, -70, 3.8);
+    this._addRampMesh(-11.4, -7.6, -246, -232, 0, 3.8, 'z', this.matDarkSteel, true);
+    // Support steel columns & waist-high cover along catwalk
+    for (let cz = -74; cz >= -228; cz -= 22) {
+      this._addCylinder(0.28, 0.32, 3.7, -11.2, 1.85, cz, this.matDarkSteel, true, false, 10);
+      this._addCylinder(0.28, 0.32, 3.7,  -7.8, 1.85, cz, this.matDarkSteel, true, false, 10);
+      this._addBoxElev(0.22, 1.05, 8.0, -7.6, 4.32, cz, this.matSteel, true);
+    }
+    this._addPickup('medkit', -9.5, -118, 3.8);
+    this._addPickup('ammo', -9.5, -182, 3.8);
+
+    // --- EXTERIOR ASHFALL EXPRESS TRAIN WITH REAL OPEN BOARDING DOORWAY AT Z = -286! ---
     const trainX = 10.6;
-    // Crushed gravel ballast embankment
-    const ballast = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.24, def.length + 6), this.matConcreteLight);
-    ballast.position.set(trainX, 0.08, -def.length / 2 + 8);
+    const ballast = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.26, def.length + 6), this.matRailBallast);
+    ballast.position.set(trainX, 0.09, -def.length / 2 + 8);
     this.group.add(ballast);
 
-    for (let rz = -def.length + 10; rz <= 8; rz += 1.6) {
-      const tie = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.14, 0.34), this.matCharred);
-      tie.position.set(trainX, 0.22, rz);
+    for (let rz = -def.length + 10; rz <= 8; rz += 1.55) {
+      const tie = new THREE.Mesh(new THREE.BoxGeometry(4.3, 0.15, 0.36), this.matTimber);
+      tie.position.set(trainX, 0.23, rz);
       this.group.add(tie);
     }
     for (const rx of [trainX - 1.35, trainX + 1.35]) {
@@ -1760,9 +2339,10 @@ export class LevelBuilder {
     const flangeGeo = new THREE.CylinderGeometry(0.64, 0.64, 0.06, 22);
     const springGeo = new THREE.CylinderGeometry(0.16, 0.16, 0.42, 10);
 
-    for (let idx = 0, z = -34; z >= -200; z -= 17.5, idx++) {
-      const isLoco = z <= -186;
-      // Heavy steel chassis + detailed dual bogie trucks with coil springs & flanged wheels
+    for (let idx = 0, z = -34; z >= -288; z -= 17.5, idx++) {
+      const isBoardingCar = (z <= -276);
+      const isLoco = (idx === 0); // Lead locomotive sits ahead at north end or rear; put loco at north (-288) or boarding at -286!
+      // Actually place the open boarding car RIGHT at z = -286 (goalZ = -286) so player boards the rear open door!
       this._addBox(4.3, 0.52, 15.6, trainX, 0.98, z, this.matDarkSteel, false);
       for (const bogZ of [-4.6, 4.6]) {
         const bogFrame = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.38, 3.2), this.matDarkSteel);
@@ -1784,13 +2364,40 @@ export class LevelBuilder {
         }
       }
 
-      // Riveted armored car body with corrugated armor belt & hazard stripe
-      this._addBox(4.5, 3.35, 15.8, trainX, 2.86, z, this.matSteel, true);
-      this._addBox(4.66, 0.30, 15.85, trainX, 1.72, z, this.matDarkSteel, false);
-      this._addBox(4.62, 0.18, 15.82, trainX, 4.02, z, this.matHazardStripe, false);
+      if (isBoardingCar) {
+        // REAL OPEN TRAIN CAR DOORWAY! Split the car body around z = -286 so the player physically walks INSIDE!
+        const doorCenterZ = -286;
+        // North & South closed halves of the boarding car
+        this._addBox(4.5, 3.35, 6.2, trainX, 2.86, doorCenterZ - 4.8, this.matSteel, true);
+        this._addBox(4.5, 3.35, 6.2, trainX, 2.86, doorCenterZ + 4.8, this.matSteel, true);
+        // Back (East) wall behind the open doorway + roof over the doorway
+        this._addBox(0.55, 3.35, 3.4, trainX + 2.0, 2.86, doorCenterZ, this.matTrainBulkhead, true);
+        this._addBox(4.5, 0.65, 3.4, trainX, 4.22, doorCenterZ, this.matDarkSteel, false);
+        // Illuminated interior vestibule floor & glowing warm interior light
+        this._addBox(4.2, 0.25, 3.4, trainX, 1.08, doorCenterZ, this.matTrainAisle, false);
+        this._addWalkSurface(trainX - 2.3, trainX + 1.7, doorCenterZ - 1.6, doorCenterZ + 1.6, 1.2);
+        // Walkable steel boarding ramp rising from the platform (x=4.4, y=0) directly into the open train door (x=8.4, y=1.2)!
+        this._addRampMesh(4.4, 8.4, doorCenterZ - 1.55, doorCenterZ + 1.55, 0, 1.2, 'x', this.matDarkSteel, true);
+        // Glowing green overhead industrial sign: "OPEN DOOR • BOARD EXPRESS"
+        const boardSign = new THREE.Mesh(
+          new THREE.PlaneGeometry(4.4, 0.95),
+          new THREE.MeshBasicMaterial({ map: this._makeNeonSignTex('OPEN DOOR • BOARD TRAIN', '#46f0a8'), side: THREE.DoubleSide })
+        );
+        boardSign.position.set(trainX - 2.36, 4.18, doorCenterZ);
+        boardSign.rotation.y = -Math.PI / 2;
+        this.group.add(boardSign);
+        const doorLight = new THREE.PointLight(0x46f0a8, 8.5, 22, 1.4);
+        doorLight.position.set(trainX - 0.8, 3.4, doorCenterZ);
+        this.group.add(doorLight);
+      } else {
+        this._addBox(4.5, 3.35, 15.8, trainX, 2.86, z, this.matRustyRiveted, true);
+        this._addBox(4.62, 0.55, 15.2, trainX, 2.25, z, this.matCorrugated, false);
+      }
 
-      // Aerodynamic arched roof + HVAC turbine units + comms antenna
-      const roofCowl = new THREE.Mesh(new THREE.CylinderGeometry(2.25, 2.25, 15.8, 20, 1, false, 0, Math.PI), this.matDarkSteel);
+      this._addBox(4.68, 0.32, 15.88, trainX, 1.66, z, this.matDarkSteel, false);
+      this._addBox(4.64, 0.18, 15.84, trainX, 4.04, z, this.matHazardStripe, false);
+
+      const roofCowl = new THREE.Mesh(new THREE.CylinderGeometry(2.26, 2.26, 15.85, 20, 1, false, 0, Math.PI), this.matCorrugated);
       roofCowl.rotation.z = Math.PI / 2; roofCowl.rotation.y = Math.PI / 2;
       roofCowl.scale.set(1.0, 0.34, 1.0);
       roofCowl.position.set(trainX, 4.50, z);
@@ -1798,136 +2405,146 @@ export class LevelBuilder {
       this._addCylinder(0.65, 0.72, 0.55, trainX, 5.18, z - 3.6, this.matSteel, false, false, 14);
       this._addCylinder(0.65, 0.72, 0.55, trainX, 5.18, z + 3.6, this.matSteel, false, false, 14);
 
-      // Framed passenger windows with lit warm interior + sliding boarding door & handrails
-      for (let wz = -5.6; wz <= 5.6; wz += 2.8) {
-        const winFrame = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.22, 1.65), this.matDarkSteel);
-        winFrame.position.set(trainX - 2.28, 3.12, z + wz);
-        const winGlass = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.96, 1.38), this.matWinWarm);
-        winGlass.position.set(trainX - 2.30, 3.12, z + wz);
-        const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.98, 0.08), this.matDarkSteel);
-        mullion.position.set(trainX - 2.31, 3.12, z + wz);
-        this.group.add(winFrame, winGlass, mullion);
-      }
-      // Boarding Door with steps & yellow grab bars
-      const door = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.45, 1.35), this.matDarkSteel);
-      door.position.set(trainX - 2.28, 2.45, z + 6.5);
-      const step = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.14, 1.45), this.matGalvSteel);
-      step.position.set(trainX - 2.52, 0.85, z + 6.5);
-      this.group.add(door, step);
-
-      if (!isLoco) {
-        // Articulated rubber gangway bellows between cars
-        this._addBox(3.0, 2.75, 1.75, trainX, 2.65, z - 8.75, this.matCharred, false);
-      } else {
-        // LEAD LOCOMOTIVE: Sloped Armored Nose, Ribbed Cowcatcher Plow, Cab Windshield, Dual Headlights & Twin Stacks!
-        const noseShape = new THREE.Shape();
-        noseShape.moveTo(0, 0);
-        noseShape.lineTo(3.4, 0.25);
-        noseShape.lineTo(2.8, 1.85);
-        noseShape.lineTo(1.2, 3.25);
-        noseShape.lineTo(0, 3.25);
-        noseShape.closePath();
-        const noseGeo = new THREE.ExtrudeGeometry(noseShape, { depth: 4.2, bevelEnabled: true, bevelThickness: 0.14, bevelSize: 0.1, bevelSegments: 2 });
-        noseGeo.rotateY(Math.PI / 2);
-        noseGeo.translate(-2.1, 1.15, -7.8);
-        const nose = new THREE.Mesh(noseGeo, this.matDarkSteel);
-        nose.position.set(trainX, 0, z);
-        this.group.add(nose);
-
-        // Ribbed Steel Cowcatcher Snowplow
-        const plow = new THREE.Mesh(new THREE.ConeGeometry(2.5, 3.4, 4), this.matSteel);
-        plow.rotation.x = -Math.PI / 2; plow.rotation.z = Math.PI / 4;
-        plow.position.set(trainX, 1.25, z - 10.2);
-        this.group.add(plow);
-
-        // Twin Blazing LED Headlamps + Number Board
-        for (const hx of [trainX - 1.15, trainX + 1.15]) {
-          const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), new THREE.MeshBasicMaterial({ color: 0xfff4c8 }));
-          lamp.position.set(hx, 3.05, z - 9.2);
-          this.group.add(lamp);
+      if (!isBoardingCar) {
+        for (let wz = -5.6; wz <= 5.6; wz += 2.8) {
+          const winFrame = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.22, 1.65), this.matDarkSteel);
+          winFrame.position.set(trainX - 2.28, 3.12, z + wz);
+          const winGlass = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.96, 1.38), this.matWinWarm);
+          winGlass.position.set(trainX - 2.30, 3.12, z + wz);
+          this.group.add(winFrame, winGlass);
         }
-        const locoLight = new THREE.PointLight(0xffefc0, 16, 42, 1.4);
-        locoLight.position.set(trainX, 3.2, z - 11.0);
-        this.group.add(locoLight);
-        this._addCylinder(0.38, 0.48, 1.8, trainX - 0.8, 5.5, z - 4.2, this.matCharred, false, false, 14);
-        this._addCylinder(0.38, 0.48, 1.8, trainX + 0.8, 5.5, z - 4.2, this.matCharred, false, false, 14);
+        this._addBox(3.0, 2.75, 1.75, trainX, 2.65, z - 8.75, this.matCharred, false);
+      }
+      if (isLoco) {
+        const plow = new THREE.Mesh(new THREE.ConeGeometry(2.55, 2.4, 4), this.matRustyRiveted);
+        plow.rotation.x = Math.PI / 2;
+        plow.rotation.y = Math.PI / 4;
+        plow.scale.set(1.0, 0.65, 0.85);
+        plow.position.set(trainX, 1.05, z + 8.9);
+        this.group.add(plow);
+        this._addCylinder(0.38, 0.48, 1.8, trainX - 0.8, 5.5, z + 4.2, this.matDarkSteel, false, false, 14);
+        this._addCylinder(0.38, 0.48, 1.8, trainX + 0.8, 5.5, z + 4.2, this.matDarkSteel, false, false, 14);
+        const lampHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.5, 16), this.matGalvSteel);
+        lampHousing.rotation.x = Math.PI / 2;
+        lampHousing.position.set(trainX, 3.85, z + 8.05);
+        this.group.add(lampHousing);
+        const lampGlare = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: this.warmHaloTex, color: 0xfff0cc, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false,
+        }));
+        lampGlare.position.set(trainX, 3.85, z + 8.45);
+        lampGlare.scale.set(5.5, 4.2, 1);
+        this.group.add(lampGlare);
       }
     }
-    this._addFirePlume(trainX, 6.0, -190, 2.8, 11);
+    this._addFirePlume(trainX, 6.25, -29.8, 1.8, 9);
 
-    // Loading Dock Cargo Shelves, Wooden Crates, Cardboard Boxes & Industrial Barrels along West Platform
-    this._addWarehouseShelf(-12.5, -32, Math.PI / 2, 4.0);
-    this._addWarehouseShelf(-12.5, -76, Math.PI / 2, 4.0);
-    this._addWarehouseShelf(-12.5, -132, Math.PI / 2, 4.0);
-    for (const cz of [-24, -64, -108, -152, -182]) {
-      this._addWoodenCrate(-8.5, 0, cz, 1.35, 1.25, 1.35, 0.14, true, true);
-      this._addWoodenCrate(-8.5, 1.25, cz, 1.0, 0.9, 1.0, -0.22, false);
-      this._addCardboardBox(-6.9, 0, cz + 0.4, 0.72, 0.6, 0.65, 0.3);
-      this._addPropBarrel(-10.2, cz - 1.2, 0x2c4b6e, true);
+    // Loading Dock Cargo Shelves, Wooden Crates & Barrels along West Platform
+    for (const sz of [-32, -88, -148, -212, -264]) {
+      this._addWarehouseShelf(-15.5, sz, Math.PI / 2, 4.0);
+      this._addWoodenCrate(-13.8, 0, sz + 8, 1.35, 1.25, 1.35, 0.14, true, true);
+      this._addCardboardBox(-12.2, 0, sz + 8.4, 0.72, 0.6, 0.65, 0.3);
+      this._addPropBarrel(-14.6, sz - 5, 0x2c4b6e, true);
     }
 
-    // Industrial Fuel Tanks, Sculpted Vehicles, Barriers & Fuel Barrels
-    for (const tz of [-22, -62, -104, -148]) {
-      this._addCylinder(1.6, 1.6, 4.8, -11.2, 2.4, tz, this.matSteel, true, true, 22);
-    }
-    this._addRoundedVehicle(1.8, -36, -0.22, 2, false);
-    this._addRoundedVehicle(-3.2, -78, 0.25, 0, true);
-    this._addRoundedVehicle(2.2, -124, -0.18, 4, false);
-    this._addRoundedVehicle(-2.8, -168, 0.22, 1, true);
+    // Photorealistic 360° Vehicles parked in the Rail Yard (Police, Rescue 4x4, Sedan & Fury War-Rigs!)
+    this._addRoundedVehicle( 1.8,  -38, -0.22, 0, false); // Police Interceptor
+    this._addRoundedVehicle(-2.6,  -84,  0.24, 3, true);  // Fury War-Rig #0
+    this._addRoundedVehicle( 2.2, -134, -0.18, 1, false); // Rescue 4x4 Pickup
+    this._addRoundedVehicle(-2.8, -184,  0.22, 5, true);  // Fury War-Rig #2
+    this._addRoundedVehicle( 2.0, -234, -0.20, 2, false); // Civilian Sedan
+    this._addRoundedVehicle(-2.4, -266,  0.18, 7, true);  // Fury War-Rig #4
 
-    for (const [bx, bz, br] of [[1.6, -54, 0.05], [1.2, -94, -0.08], [-1.2, -138, 0.1], [1.5, -184, -0.06]]) {
+    for (const [bx, bz, br] of [[1.6, -58, 0.05], [1.2, -108, -0.08], [-1.2, -158, 0.1], [1.5, -208, -0.06], [-1.4, -252, 0.08]]) {
       this._addJerseyBarrier(bx, bz, 4.2, br);
     }
-    for (const [fx, fz] of [[-4.6, -24], [3.2, -50], [-4.4, -72], [2.6, -102], [-3.8, -134], [2.8, -166], [-2.2, -190]]) {
+    for (const [fx, fz] of [[-4.6, -24], [3.2, -52], [-4.4, -96], [2.6, -144], [-3.8, -196], [2.8, -244], [-2.2, -276]]) {
       this._addFuelBarrel(fx, fz);
     }
 
-    // Arched Steel Gantry Trusses Overhead
-    [-28, -70, -112, -154, -192].forEach((z, gi) => {
-      this._addCylinder(0.45, 0.52, 9.2, -14.2, 4.6, z, this.matDarkSteel, true, false, 14);
-      this._addCylinder(0.45, 0.52, 9.2,  14.2, 4.6, z, this.matDarkSteel, true, false, 14);
-      this._addBox(29.5, 0.85, 1.1, 0, 9.0, z, this.matDarkSteel, false);
+    // Overhead Steel Gantry Trusses
+    [-28, -76, -124, -172, -220, -268].forEach((z, gi) => {
+      this._addCylinder(0.45, 0.52, 9.2, -16.8, 4.6, z, this.matDarkSteel, true, false, 14);
+      this._addCylinder(0.45, 0.52, 9.2,  16.8, 4.6, z, this.matDarkSteel, true, false, 14);
+      this._addBox(34.5, 0.85, 1.1, 0, 9.0, z, this.matDarkSteel, false);
       const gh = new THREE.Sprite(new THREE.SpriteMaterial({
         map: this.warmHaloTex, color: 0xffa048, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false,
       }));
       gh.position.set(0, 8.2, z); gh.scale.set(6.5, 5.0, 1);
       this.group.add(gh);
-      if (gi === 1 || gi === 3) {
-        const l = new THREE.PointLight(0xff8838, 9.5, 42, 1.4);
+      if (gi === 1 || gi === 4) {
+        const l = new THREE.PointLight(0xff8838, 9.0, 44, 1.4);
         l.position.set(0, 8.1, z);
         this.group.add(l);
-        this.flickerLights.push({ light: l, base: 9.5, phase: z });
+        this.flickerLights.push({ light: l, base: 9.0, phase: z });
       }
     });
 
-    this._addPickup('medkit', -8.6, -42);
-    this._addPickup('grenade', 2.4, -68);
-    this._addPickup('ammo', -4.2, -98);
-    this._addPickup('medkit', -4.6, -142);
-    this._addPickup('grenade', 2.6, -174);
+    this._addPickup('medkit', -5.6, -42, 0);
+    this._addPickup('grenade', 2.4, -92, 0);
+    this._addPickup('ammo', -4.2, -142, 0);
+    this._addPickup('medkit', -4.6, -198, 0);
+    this._addPickup('grenade', 2.6, -252, 0);
   }
 
-  // --- v7.5 REAL PHOTOREALISTIC TRAIN BENCH SEATS & INTERIOR PROPS ---
+  // --- v8.0 FIXED TRAIN BENCH SEATS: Single Grounded 3D Riveted Steel & Tufted Leather Bench (ZERO stacked sprites!) ---
+  _getLeatherSeatMat() {
+    if (!this._matTuftedLeather) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const g = c.getContext('2d');
+      const gr = g.createLinearGradient(0, 0, 0, 256);
+      gr.addColorStop(0, '#6a4028');
+      gr.addColorStop(0.5, '#54301c');
+      gr.addColorStop(1, '#3b2012');
+      g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+      // Tufted cushion seams & brass buttons
+      g.strokeStyle = 'rgba(20,10,6,0.65)'; g.lineWidth = 4;
+      g.strokeRect(8, 8, 114, 240);
+      g.strokeRect(134, 8, 114, 240);
+      g.fillStyle = '#26140b';
+      for (const bx of [65, 191]) {
+        for (const by of [76, 180]) {
+          g.beginPath(); g.arc(bx, by, 7, 0, Math.PI * 2); g.fill();
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      this._matTuftedLeather = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.58, metalness: 0.10 });
+    }
+    return this._matTuftedLeather;
+  }
+
   _addTrainPassengerSeat(x, z, facingSign = 1) {
     const grp = new THREE.Group();
-    const core = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.56, 0.26), this.matDarkSteel);
-    core.position.set(0, 0.34, -0.06 * facingSign);
-    grp.add(core);
+    const leatherMat = this._getLeatherSeatMat();
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xb89448, roughness: 0.34, metalness: 0.78 });
 
-    const seatMat = new THREE.MeshStandardMaterial({
-      map: this.texTrainSeat, transparent: true, alphaTest: 0.25, roughness: 0.62, metalness: 0.18, side: THREE.DoubleSide,
-    });
-    const frontCard = new THREE.Mesh(new THREE.PlaneGeometry(1.46, 1.42), seatMat);
-    frontCard.position.set(0, 0.70, 0.10 * facingSign);
-    if (facingSign < 0) frontCard.rotation.y = Math.PI;
-    const backCard = new THREE.Mesh(new THREE.PlaneGeometry(1.46, 1.42), seatMat);
-    backCard.position.set(0, 0.70, -0.22 * facingSign);
-    if (facingSign > 0) backCard.rotation.y = Math.PI;
-    grp.add(frontCard, backCard);
+    // Grounded riveted steel legs & armrests (sitting cleanly on y = 0!)
+    for (const ox of [-0.60, 0.60]) {
+      const legF = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.44, 0.10), this.matDarkSteel);
+      legF.position.set(ox, 0.22, 0.22 * facingSign);
+      const legB = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.92, 0.10), this.matDarkSteel);
+      legB.position.set(ox, 0.46, -0.24 * facingSign);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.08, 0.58), this.matDarkSteel);
+      arm.position.set(ox, 0.66, 0.0);
+      grp.add(legF, legB, arm);
+    }
+    // Single padded seat cushion (y = 0.44)
+    const cushion = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.16, 0.54), leatherMat);
+    cushion.position.set(0, 0.44, 0.02 * facingSign);
+    // Single angled backrest cushion (y = 0.82)
+    const back = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.62, 0.16), leatherMat);
+    back.position.set(0, 0.82, -0.22 * facingSign);
+    back.rotation.x = -0.14 * facingSign;
+    // Top brass grab rail
+    const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1.24, 10), brassMat);
+    rail.rotation.z = Math.PI / 2;
+    rail.position.set(0, 1.15, -0.26 * facingSign);
+    grp.add(cushion, back, rail);
 
     grp.position.set(x, 0, z);
     this.group.add(grp);
-    this.colliders.push({ minX: x - 0.62, maxX: x + 0.62, minZ: z - 0.42, maxZ: z + 0.42, maxY: 1.35 });
+    this.colliders.push({ minX: x - 0.64, maxX: x + 0.64, minZ: z - 0.36, maxZ: z + 0.36, minY: 0, maxY: 1.18 });
   }
 
   _addTrainPropCard(tex, x, y, z, w, h, rotY = 0, addCollider = false) {
@@ -1939,15 +2556,16 @@ export class LevelBuilder {
     m.rotation.y = rotY;
     this.group.add(m);
     if (addCollider) {
-      this.colliders.push({ minX: x - w * 0.35, maxX: x + w * 0.35, minZ: z - 0.45, maxZ: z + 0.45, maxY: y + h * 0.5 });
+      this.colliders.push({ minX: x - w * 0.35, maxX: x + w * 0.35, minZ: z - 0.45, maxZ: z + 0.45, minY: 0, maxY: y + h * 0.5 });
     }
     return m;
   }
 
-  _buildTrainCarShell(def) {
-    this.worldBounds = { minX: -def.width / 2 + 0.45, maxX: def.width / 2 - 0.45, minZ: -def.length + 6, maxZ: 6.8 };
+  // Builds the train shell with optional roof hatch cutouts ([zMin, zMax] pairs) so players can climb onto the exterior train roof!
+  _buildTrainCarShell(def, roofOpenings = []) {
+    this.worldBounds = { minX: -def.width / 2 + 0.42, maxX: def.width / 2 - 0.42, minZ: -def.length + 6, maxZ: 6.8 };
+    const roofY = 4.48;
 
-    // v7.5: Real Photorealistic PBR Railcar Rubber Matting Floor + Worn Steel Aisle Tread Plate
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(def.width, def.length + 14), this.matTrainRubber);
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(0, 0, -def.length / 2 + 6);
@@ -1959,158 +2577,233 @@ export class LevelBuilder {
     this.group.add(runner);
 
     const wallX = def.width / 2 + 0.3;
-    // Real Vintage Brass & Wood Wainscoting lower walls + Riveted Olive Bulkhead upper valence + Steel Ceiling Ribs
-    this._addBox(0.6, 1.18, def.length + 14, -wallX, 0.59, -def.length / 2 + 6, this.matTrainWainscot, true);
-    this._addBox(0.6, 1.18, def.length + 14,  wallX, 0.59, -def.length / 2 + 6, this.matTrainWainscot, true);
-    this._addBox(0.6, 1.05, def.length + 14, -wallX, 3.60, -def.length / 2 + 6, this.matTrainBulkhead, false);
-    this._addBox(0.6, 1.05, def.length + 14,  wallX, 3.60, -def.length / 2 + 6, this.matTrainBulkhead, false);
-    this._addBox(def.width + 1.2, 0.5, def.length + 14, 0, 4.25, -def.length / 2 + 6, this.matTrainCeiling, false);
-    this._addBox(def.width + 1, 4.4, 0.8, 0, 2.2, 8, this.matTrainBulkhead, true);
+    // Lower wainscoting & upper valence walls (elevation-bound to interior y = 0..4.35 so roof is open air!)
+    this._addBoxElev(0.6, 1.18, def.length + 14, -wallX, 0.59, -def.length / 2 + 6, this.matTrainWainscot, true);
+    this._addBoxElev(0.6, 1.18, def.length + 14,  wallX, 0.59, -def.length / 2 + 6, this.matTrainWainscot, true);
+    this._addBoxElev(0.6, 1.05, def.length + 14, -wallX, 3.60, -def.length / 2 + 6, this.matTrainBulkhead, false);
+    this._addBoxElev(0.6, 1.05, def.length + 14,  wallX, 3.60, -def.length / 2 + 6, this.matTrainBulkhead, false);
+    this._addBoxElev(def.width + 1, 4.4, 0.8, 0, 2.2, 8, this.matTrainBulkhead, true);
 
-    // Framed panoramic windows (steel sills, mullions, subtle glass panes) + overhead luggage racks & ceiling lights!
+    // Segmented ceiling / exterior roof deck (leaving open roof hatches where specified!)
+    const sortedOpen = [...roofOpenings].sort((a, b) => b[1] - a[1]); // high Z to low Z
+    let curZ = 8;
+    const minRoofZ = -def.length + 2;
+    const addRoofSpan = (zHigh, zLow) => {
+      const span = zHigh - zLow;
+      if (span < 0.4) return;
+      const cz = (zHigh + zLow) * 0.5;
+      this._addBoxElev(def.width + 1.1, 0.36, span, 0, roofY - 0.18, cz, this.matTrainCeiling, false);
+      // Corrugated dark steel exterior roof surface on top
+      const topDeck = new THREE.Mesh(new THREE.PlaneGeometry(def.width + 0.8, span), this.matTrainAisle);
+      topDeck.rotation.x = -Math.PI / 2;
+      topDeck.position.set(0, roofY + 0.02, cz);
+      this.group.add(topDeck);
+    };
+    for (const [oMin, oMax] of sortedOpen) {
+      addRoofSpan(curZ, oMax);
+      // Side framing rails around the open hatch
+      const hSpan = oMax - oMin;
+      const hCZ = (oMin + oMax) * 0.5;
+      this._addBoxElev(1.65, 0.36, hSpan, -def.width / 2 + 0.65, roofY - 0.18, hCZ, this.matHazardStripe, false);
+      this._addBoxElev(1.65, 0.36, hSpan,  def.width / 2 - 0.65, roofY - 0.18, hCZ, this.matHazardStripe, false);
+      curZ = oMin;
+    }
+    addRoofSpan(curZ, minRoofZ);
+
+    // Framed panoramic windows + luggage racks + ceiling ribs (skip ribs over open hatches)
     for (let z = 3; z > -def.length + 8; z -= 4.5) {
+      const inHatch = roofOpenings.some(([oMin, oMax]) => z >= oMin - 1 && z <= oMax + 1);
       for (const side of [-1, 1]) {
-        // Window mullion pillar
-        this._addBox(0.28, 2.0, 0.34, side * (wallX - 0.1), 2.15, z, this.matDarkSteel, false);
-        // Window sill ledge
-        this._addBox(0.32, 0.10, 4.2, side * (wallX - 0.2), 1.20, z - 2.25, this.matGalvSteel, false);
-        // Tinted window glass pane
+        this._addBoxElev(0.28, 2.0, 0.34, side * (wallX - 0.1), 2.15, z, this.matDarkSteel, false);
+        this._addBoxElev(0.32, 0.10, 4.2, side * (wallX - 0.2), 1.20, z - 2.25, this.matGalvSteel, false);
         const pane = new THREE.Mesh(new THREE.PlaneGeometry(4.15, 1.88), this.matGlass);
         pane.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
         pane.position.set(side * (wallX - 0.22), 2.16, z - 2.25);
         this.group.add(pane);
-        // Overhead luggage rack shelf
-        const rack = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.06, 4.1), this.matGalvSteel);
-        rack.position.set(side * (def.width / 2 - 0.42), 2.95, z - 2.25);
-        this.group.add(rack);
-        if (Math.abs(Math.round(z)) % 2 === 0) {
-          const bag = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.32, 0.72), this.matCardboard);
-          bag.position.set(side * (def.width / 2 - 0.42), 3.14, z - 2.2);
-          this.group.add(bag);
+        if (!inHatch) {
+          const rack = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.06, 4.1), this.matGalvSteel);
+          rack.position.set(side * (def.width / 2 - 0.42), 2.95, z - 2.25);
+          this.group.add(rack);
         }
       }
-      // Overhead arched ceiling rib + warm strip light
-      if (Math.abs(Math.round(z)) % 9 === 0) {
+      if (!inHatch && Math.abs(Math.round(z)) % 9 === 0) {
         const rib = new THREE.Mesh(new THREE.TorusGeometry(def.width * 0.49, 0.14, 8, 20, Math.PI), this.matDarkSteel);
         rib.position.set(0, 3.15, z);
         const strip = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.08, 2.6), new THREE.MeshBasicMaterial({ color: 0xffe4b8 }));
         strip.position.set(0, 3.96, z - 2.2);
         this.group.add(rib, strip);
-        this._addTrainPropCard(this.texTrainLantern, 0, 3.55, z, 0.72, 0.90, 0, false);
       }
     }
   }
 
   _buildArmoredCars(def) {
-    this._buildTrainCarShell(def);
-    this._addBox(def.width + 1, 4.4, 0.8, 0, 2.2, -def.length + 4, this.matSteel, true);
+    const roofY = 4.48;
+    // Open two large roof hatches: Ascent Hatch at Car 2 (-52..-43) & Descent Hatch at Car 4 (-125..-115)
+    this._buildTrainCarShell(def, [[-53, -43], [-125, -115]]);
+    this._addBoxElev(def.width + 1, 4.4, 0.8, 0, 2.2, -def.length + 4, this.matSteel, true);
 
-    // Bulkhead doorway partitions with glowing status beacons between railcars
-    [-34, -70, -106].forEach((z) => {
-      this._addBox(1.85, 4.0, 0.7, -2.45, 2.0, z, this.matTrainBulkhead, true);
-      this._addBox(1.85, 4.0, 0.7,  2.45, 2.0, z, this.matTrainBulkhead, true);
+    // Bulkhead doorway partitions between railcars (elevation-bound to y = 0..4.2 so they NEVER block the roof!)
+    [-34, -78, -126, -166].forEach((z, bi) => {
+      this._addBoxElev(1.85, 4.1, 0.7, -2.45, 2.05, z, this.matTrainBulkhead, true);
+      this._addBoxElev(1.85, 4.1, 0.7,  2.45, 2.05, z, this.matTrainBulkhead, true);
       this._addTrainPropCard(this.texTrainDoor, -1.95, 1.75, z + 0.39, 1.85, 3.25, 0, false);
       this._addTrainPropCard(this.texTrainDoor,  1.95, 1.75, z + 0.39, 1.85, 3.25, 0, false);
       const status = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.18, 0.12), new THREE.MeshBasicMaterial({ color: 0x38ff9c }));
       status.position.set(0, 3.55, z + 0.42);
       this.group.add(status);
-      const l = new THREE.PointLight(0xff843a, 7.2, 26, 1.5);
-      l.position.set(0, 3.5, z);
-      this.group.add(l);
-      this.flickerLights.push({ light: l, base: 7.2, phase: z });
+      if (bi === 0 || bi === 2) {
+        const l = new THREE.PointLight(0xff843a, 7.2, 32, 1.5);
+        l.position.set(0, 3.5, z);
+        this.group.add(l);
+        this.flickerLights.push({ light: l, base: 7.2, phase: z });
+      }
     });
 
-    // Car 1 (Z = -6..-30): Realistic Passenger Coach with padded seats!
+    // --- CAR 1 (Z = -6..-30): Passenger Coach with FIXED Single Grounded 3D Leather Benches! ---
     for (const sz of [-10, -16, -22, -28]) {
       this._addTrainPassengerSeat(-2.15, sz, 1);
       this._addTrainPassengerSeat( 2.15, sz, 1);
     }
 
-    // Car 2 (Z = -38..-66): Freight & Supply Car with wooden crates, boxes, shelves & barrels!
-    this._addWarehouseShelf(-2.5, -46, Math.PI / 2, 3.2);
-    this._addWarehouseShelf( 2.5, -58, Math.PI / 2, 3.2);
-    this._addWoodenCrate( 2.0, 0, -44, 1.15, 1.05, 1.15, 0.12, true, true);
-    this._addCardboardBox(2.0, 1.05, -44, 0.62, 0.50, 0.58, -0.2);
-    this._addWoodenCrate(-2.0, 0, -56, 1.15, 1.05, 1.15, -0.1, true, true);
-    this._addPropBarrel( 1.9, -63, 0x2c4b6e, true);
-    this._addFuelBarrel( 1.5, -40);
+    // --- CAR 2 (Z = -38..-76): COLLAPSED WRECKAGE BLOCKING THE MIDDLE + CLIMBABLE ROOF LADDER RAMP! ---
+    // Physical blockage sealing the interior aisle at Z = -56..-66 (minY: 0, maxY: 4.1 -> MUST climb onto roof!)
+    this._addBoxElev(6.2, 3.8, 7.2, 0, 1.9, -60, this.matRuin, true);
+    this._addBoxElev(2.8, 1.8, 4.2, -1.2, 1.4, -55.2, this.matCharred, true);
+    this._addBoxElev(2.6, 2.2, 3.8,  1.4, 1.6, -55.8, this.matDarkSteel, true);
+    this._addFirePlume(-0.9, 1.2, -55.5, 2.4, 8);
+    this._addFirePlume( 1.2, 1.6, -57.0, 2.2, 8);
 
-    // Car 3 (Z = -74..-102): Armored Passenger & Security Car
-    for (const sz of [-78, -86, -94]) {
+    // Bright overhead sign & Yellow Steel Ladder-Ramp climbing from y=0 to EXTERIOR TRAIN ROOF (y=4.48)!
+    const climbSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.2, 0.9),
+      new THREE.MeshBasicMaterial({ map: this._makeNeonSignTex('BLOCKED • CLIMB TO ROOF', '#ffaa30'), side: THREE.DoubleSide })
+    );
+    climbSign.position.set(0, 3.65, -42.5);
+    this.group.add(climbSign);
+    this._addRampMesh(-1.55, 1.55, -53.5, -42.5, roofY, 0, 'z', this.matDarkSteel, true);
+
+    // --- EXTERIOR TRAIN ROOF COMBAT DECK (Z = -52..-116, Y = 4.48!) ---
+    this._addWalkSurface(-3.1, 3.1, -116, -52.5, roofY);
+    // Low exterior roof safety rails along both edges (minY: roofY, maxY: roofY + 0.85)
+    this._addBoxElev(0.18, 0.78, 66, -3.15, roofY + 0.39, -84, this.matHazardStripe, true);
+    this._addBoxElev(0.18, 0.78, 66,  3.15, roofY + 0.39, -84, this.matHazardStripe, true);
+    // Armored Rooftop HVAC Units & Exhaust Vents for Rooftop Cover Firefights!
+    for (const [hx, hz] of [[-1.5, -64], [1.5, -76], [-1.4, -90], [1.6, -102]]) {
+      this._addBoxElev(1.7, 1.15, 2.2, hx, roofY + 0.58, hz, this.matSteel, true, true);
+    }
+    this._addPickup('medkit', -1.8, -68, roofY);
+    this._addPickup('ammo', 1.8, -94, roofY);
+    this._addPickup('grenade', 0.0, -108, roofY);
+
+    // --- FORWARD ROOF HATCH & DESCENT RAMP (Z = -115..-125) dropping cleanly into CAR 4! ---
+    const dropSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.0, 0.88),
+      new THREE.MeshBasicMaterial({ map: this._makeNeonSignTex('DROP TO CAR 4', '#46f0a8'), side: THREE.DoubleSide })
+    );
+    dropSign.position.set(0, roofY + 1.55, -115.5);
+    this.group.add(dropSign);
+    this._addRampMesh(-1.55, 1.55, -125.5, -115.0, 0, roofY, 'z', this.matDarkSteel, true);
+
+    // --- CAR 4 (Z = -130..-162): Armored Security Coach with FIXED 3D Leather Benches ---
+    for (const sz of [-134, -142, -150, -158]) {
       this._addTrainPassengerSeat(-2.15, sz, 1);
       this._addTrainPassengerSeat( 2.15, sz, 1);
     }
-    this._addFuelBarrel(-1.5, -76);
-    this._addWoodenCrate( 1.8, 0, -98, 1.1, 1.0, 1.1, 0.08, true, true);
+    this._addFuelBarrel(-1.5, -138);
+    this._addWoodenCrate( 1.8, 0, -160, 1.1, 1.0, 1.1, 0.08, true, true);
 
-    // Car 4 (Z = -110..-136): Munitions & Armory Car with Real Weapon Racks, Crew Lockers & Map Table!
-    this._addTrainPropCard(this.texTrainWeaponRack, -2.85, 1.15, -116, 1.75, 2.15, Math.PI / 2, false);
-    this._addTrainPropCard(this.texTrainWeaponRack,  2.85, 1.15, -124, 1.75, 2.15, -Math.PI / 2, false);
-    this._addTrainPropCard(this.texTrainLocker,     -2.88, 1.15, -128, 1.05, 2.20, Math.PI / 2, false);
-    this._addTrainPropCard(this.texTrainMapTable,    2.15, 0.72, -132, 1.45, 1.30, 0, true);
-    this._addWoodenCrate( 2.0, 0, -116, 1.2, 1.05, 1.1, 0.05, true, true);
-    this._addPropBarrel(-2.0, -126, 0x4b5c3b, true);
-    this._addFuelBarrel( 1.5, -112);
+    // --- CAR 5 (Z = -168..-198): Munitions & Armory Car -> Open Locomotive Bulkhead Doorway! ---
+    this._addTrainPropCard(this.texTrainWeaponRack, -2.85, 1.15, -174, 1.75, 2.15, Math.PI / 2, false);
+    this._addTrainPropCard(this.texTrainWeaponRack,  2.85, 1.15, -182, 1.75, 2.15, -Math.PI / 2, false);
+    this._addTrainPropCard(this.texTrainLocker,     -2.88, 1.15, -188, 1.05, 2.20, Math.PI / 2, false);
+    this._addTrainPropCard(this.texTrainMapTable,    2.15, 0.72, -191, 1.45, 1.30, 0, true);
+    this._addFuelBarrel( 1.5, -172);
+    // Open Locomotive Bulkhead Doorway Sign (Replaces Blue Cylinder!)
+    const locoDoorSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.2, 0.9),
+      new THREE.MeshBasicMaterial({ map: this._makeNeonSignTex('LOCOMOTIVE CAB • BREACH', '#46f0a8'), side: THREE.DoubleSide })
+    );
+    locoDoorSign.position.set(0, 3.45, -197.5);
+    this.group.add(locoDoorSign);
 
-    this._addPickup('ammo', -1.8, -36);
-    this._addPickup('grenade', 1.8, -60);
-    this._addPickup('medkit', 1.8, -82);
-    this._addPickup('ammo', -1.8, -114);
+    this._addPickup('ammo', -1.8, -36, 0);
+    this._addPickup('medkit', 1.8, -146, 0);
+    this._addPickup('ammo', -1.8, -176, 0);
     this._spawnSpeedingVolcanicScenery();
   }
 
   _buildLocomotive(def) {
-    this._buildTrainCarShell(def);
-    this._addBox(def.width + 1, 1.4, 0.8, 0, 0.7, -80, this.matSteel, true);
+    const roofY = 4.48;
+    // Open roof hatches for Turbine Roof Bypass (-28..-18 climb, -52..-43 drop)
+    this._buildTrainCarShell(def, [[-28, -18], [-52, -43]]);
+    this._addBoxElev(def.width + 1, 4.4, 0.8, 0, 2.2, -101, this.matSteel, true);
 
-    // Turbine engine cores, cargo crates & fuel barrels
-    [[-2.2, -18], [2.2, -28], [-2.2, -40], [2.2, -50]].forEach(([x, z]) => {
+    // Blocked burning turbine aisle (-30..-42) -> forces climb over upper engine roof!
+    this._addBoxElev(6.6, 3.8, 9.0, 0, 1.9, -35.5, this.matDarkSteel, true);
+    this._addFirePlume(0, 1.6, -30.5, 2.5, 9);
+    const turbSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.2, 0.88),
+      new THREE.MeshBasicMaterial({ map: this._makeNeonSignTex('TURBINE FIRE • ROOF BYPASS', '#ffaa30'), side: THREE.DoubleSide })
+    );
+    turbSign.position.set(0, 3.6, -17.5);
+    this.group.add(turbSign);
+    this._addRampMesh(-1.55, 1.55, -28.5, -18.0, roofY, 0, 'z', this.matDarkSteel, true);
+    this._addWalkSurface(-3.3, 3.3, -43.5, -27.5, roofY);
+    this._addBoxElev(0.18, 0.78, 22, -3.35, roofY + 0.39, -35.5, this.matHazardStripe, true);
+    this._addBoxElev(0.18, 0.78, 22,  3.35, roofY + 0.39, -35.5, this.matHazardStripe, true);
+    this._addBoxElev(1.6, 1.1, 2.0, -1.5, roofY + 0.55, -34, this.matSteel, true, true);
+    this._addRampMesh(-1.55, 1.55, -52.5, -42.5, 0, roofY, 'z', this.matDarkSteel, true);
+
+    // Boss Arena Turbine Cores, Crates & Fuel Barrels (Z = -54..-96)
+    [[-2.2, -60], [2.2, -68], [-2.2, -78], [2.2, -84]].forEach(([x, z]) => {
       this._addCylinder(0.85, 0.90, 1.5, x, 0.75, z, this.matSteel, true, true, 20);
     });
-    this._addTrainPropCard(this.texTrainLocker, -2.88, 1.15, -24, 1.05, 2.20, Math.PI / 2, false);
-    this._addTrainPropCard(this.texTrainWeaponRack, 2.85, 1.15, -42, 1.75, 2.15, -Math.PI / 2, false);
-    this._addTrainPropCard(this.texTrainMapTable, -2.1, 0.72, -64, 1.45, 1.30, 0, true);
-    this._addWoodenCrate(-2.4, 0, -12, 1.1, 1.0, 1.1, 0.1, true, true);
-    this._addPropBarrel( 2.4, -14, 0x2c4b6e, true);
-    this._addFuelBarrel(-1.8, -32);
-    this._addFuelBarrel( 1.8, -56);
+    this._addTrainPropCard(this.texTrainLocker, -2.95, 1.15, -58, 1.05, 2.20, Math.PI / 2, false);
+    this._addTrainPropCard(this.texTrainWeaponRack, 2.95, 1.15, -72, 1.75, 2.15, -Math.PI / 2, false);
+    this._addFuelBarrel(-1.8, -64);
+    this._addFuelBarrel( 1.8, -80);
 
-    // v7.0 DETAILED LOCOMOTIVE CONTROL CAB (Telemetry Console, Engineer Chairs & Overdrive Throttle)
-    this._addBox(5.8, 1.12, 1.8, 0, 0.56, -77.4, this.matDarkSteel, true);
+    // LOCOMOTIVE CONTROL CAB & OVERDRIVE THROTTLE (Z = -96)
+    this._addBoxElev(6.0, 1.12, 1.8, 0, 0.56, -97.4, this.matDarkSteel, true);
     const consoleScreen = new THREE.Mesh(
       new THREE.PlaneGeometry(4.8, 1.15),
       new THREE.MeshBasicMaterial({ map: this._makeLocoConsoleTex() })
     );
-    consoleScreen.position.set(0, 1.38, -76.55);
+    consoleScreen.position.set(0, 1.38, -96.55);
     consoleScreen.rotation.x = -0.52;
     this.group.add(consoleScreen);
 
-    // Twin Engineer Seats
-    this._addTrainPassengerSeat(-1.9, -74.6, -1);
-    this._addTrainPassengerSeat( 1.9, -74.6, -1);
+    this._addTrainPassengerSeat(-1.9, -94.2, -1);
+    this._addTrainPassengerSeat( 1.9, -94.2, -1);
 
-    // Brass & crimson Overdrive Throttle Lever
     const leverBase = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.25, 14), this.matRim);
-    leverBase.position.set(0, 1.25, -76.6);
+    leverBase.position.set(0, 1.25, -96.6);
     const leverRod = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.72, 10), this.matRim);
-    leverRod.position.set(0, 1.56, -76.6); leverRod.rotation.x = -0.35;
+    leverRod.position.set(0, 1.56, -96.6); leverRod.rotation.x = -0.35;
     const leverKnob = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), this.matBarrelRed);
-    leverKnob.position.set(0, 1.88, -76.74);
+    leverKnob.position.set(0, 1.88, -96.74);
     this.group.add(leverBase, leverRod, leverKnob);
 
-    for (const cz of [-22, -58]) {
+    const overSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.4, 0.9),
+      new THREE.MeshBasicMaterial({ map: this._makeNeonSignTex('OVERDRIVE THROTTLE', '#46f0a8'), side: THREE.DoubleSide })
+    );
+    overSign.position.set(0, 3.25, -98.2);
+    this.group.add(overSign);
+
+    for (const cz of [-62, -92]) {
       const cabLight = new THREE.PointLight(0xff9244, 7.2, 34, 1.4);
       cabLight.position.set(0, 3.7, cz);
       this.group.add(cabLight);
       this.flickerLights.push({ light: cabLight, base: 7.2, phase: cz });
     }
 
-    this._addFirePlume(-2.9, 0.4, -74, 2.3, 9);
-    this._addFirePlume( 2.9, 0.4, -74, 2.3, 9);
+    this._addFirePlume(-2.9, 0.4, -93, 2.3, 9);
+    this._addFirePlume( 2.9, 0.4, -93, 2.3, 9);
 
-    this._addPickup('medkit', -2.3, -34);
-    this._addPickup('grenade', 0.0, -38);
-    this._addPickup('ammo', 2.3, -36);
+    this._addPickup('medkit', -2.3, -58, 0);
+    this._addPickup('grenade', 0.0, -64, 0);
+    this._addPickup('ammo', 2.3, -60, 0);
     this._spawnSpeedingVolcanicScenery();
   }
 
@@ -2219,15 +2912,35 @@ export class LevelBuilder {
       fl.light.intensity = fl.base * (0.82 + 0.28 * Math.sin(time * 10.5 + fl.phase) * Math.cos(time * 4.7 + fl.phase));
     }
     for (const fp of this.firePlumes) {
-      const sy = 0.92 + 0.14 * Math.sin(time * 13.0 + fp.phase);
-      const sx = 0.96 + 0.08 * Math.cos(time * 9.0 + fp.phase);
+      const t1 = Math.sin(time * 14.5 + fp.phase);
+      const t2 = Math.cos(time * 22.0 + fp.phase * 1.7);
+      const sy = 0.88 + 0.22 * t1 + 0.09 * t2;
+      const sx = 0.94 + 0.10 * Math.cos(time * 10.5 + fp.phase);
       fp.grp.scale.set(sx, sy, sx);
+      fp.grp.rotation.z = 0.075 * Math.sin(time * 8.2 + fp.phase);
+      fp.grp.rotation.x = 0.055 * Math.cos(time * 6.8 + fp.phase);
+      if (fp.coreGrp) {
+        const csy = 0.84 + 0.28 * Math.sin(time * 19.0 + fp.phase * 2.1);
+        fp.coreGrp.scale.set(0.95 + 0.1 * t2, csy, 0.95 + 0.1 * t2);
+      }
+      if (fp.halo) {
+        const hPulse = 0.90 + 0.16 * t1 + 0.06 * t2;
+        fp.halo.scale.set(fp.baseHaloX * hPulse, fp.baseHaloY * hPulse, 1);
+        fp.halo.material.opacity = 0.58 + 0.20 * (0.5 + 0.5 * t1);
+      }
+    }
+    if (this.fogBanks) {
+      for (const fb of this.fogBanks) {
+        fb.sp.position.x = fb.baseX + Math.sin(time * 0.22 + fb.phase) * fb.amp;
+        fb.sp.position.y = fb.baseY + Math.cos(time * 0.18 + fb.phase) * 0.45;
+        fb.sp.material.rotation += dt * 0.035;
+      }
     }
 
     for (const p of this.pickups) {
       if (!p.collected) {
         p.mesh.rotation.y += dt * 2.2;
-        p.mesh.position.y = 0.48 + Math.sin(time * 3.5 + p.z) * 0.09;
+        p.mesh.position.y = (p.y || 0) + 0.48 + Math.sin(time * 3.5 + p.z) * 0.09;
       }
     }
     if (this.goalBeacon) {
@@ -2256,8 +2969,11 @@ export class LevelBuilder {
     }
   }
 
-  resolvePlayerCollision(pos, radius = 0.55) {
+  resolvePlayerCollision(pos, radius = 0.55, feetY = 0) {
     for (const c of this.colliders) {
+      const cMinY = c.minY || 0;
+      // Elevation-aware: skip lower-floor walls when standing above them, and skip upper-floor walls when walking beneath!
+      if (feetY >= c.maxY - 0.18 || feetY + 1.62 <= cMinY) continue;
       const closestX = Math.max(c.minX, Math.min(pos.x, c.maxX));
       const closestZ = Math.max(c.minZ, Math.min(pos.z, c.maxZ));
       const dx = pos.x - closestX;
@@ -2270,7 +2986,6 @@ export class LevelBuilder {
         pos.z += (dz / dist) * push;
       }
     }
-    // Hard perimeter fence clamping so player can NEVER walk past world edge!
     if (this.worldBounds) {
       pos.x = THREE.MathUtils.clamp(pos.x, this.worldBounds.minX, this.worldBounds.maxX);
       pos.z = THREE.MathUtils.clamp(pos.z, this.worldBounds.minZ, this.worldBounds.maxZ);
@@ -2290,7 +3005,7 @@ export class LevelBuilder {
       if (c.maxY < 0.85) continue;
       const t1 = (c.minX - o.x) * invX, t2 = (c.maxX - o.x) * invX;
       let tmin = Math.min(t1, t2), tmax = Math.max(t1, t2);
-      const ty1 = (0.0 - o.y) * invY, ty2 = (c.maxY - o.y) * invY;
+      const ty1 = ((c.minY || 0) - o.y) * invY, ty2 = (c.maxY - o.y) * invY;
       tmin = Math.max(tmin, Math.min(ty1, ty2));
       tmax = Math.min(tmax, Math.max(ty1, ty2));
       const tz1 = (c.minZ - o.z) * invZ, tz2 = (c.maxZ - o.z) * invZ;
@@ -2307,19 +3022,24 @@ export class LevelBuilder {
     return { distance: bestT, point };
   }
 
-  hasLineOfSight(ax, az, bx, bz) {
+  hasLineOfSight(ax, az, bx, bz, ay = 1.4, by = 1.4) {
     const dx = bx - ax;
     const dz = bz - az;
     const invX = Math.abs(dx) > 1e-6 ? 1 / dx : 1e9;
     const invZ = Math.abs(dz) > 1e-6 ? 1 / dz : 1e9;
     for (const c of this.colliders) {
-      if (c.maxY < 1.65) continue;
+      const cMinY = c.minY || 0;
+      if (c.maxY - cMinY < 1.25) continue;
       const tx1 = (c.minX - ax) * invX, tx2 = (c.maxX - ax) * invX;
       let tmin = Math.min(tx1, tx2), tmax = Math.max(tx1, tx2);
       const tz1 = (c.minZ - az) * invZ, tz2 = (c.maxZ - az) * invZ;
       tmin = Math.max(tmin, Math.min(tz1, tz2));
       tmax = Math.min(tmax, Math.max(tz1, tz2));
-      if (tmax >= Math.max(0.02, tmin) && tmin <= 0.98) return false;
+      if (tmax >= Math.max(0.02, tmin) && tmin <= 0.98) {
+        const hitT = Math.max(0.02, tmin);
+        const rayY = ay + (by - ay) * hitT;
+        if (rayY >= cMinY && rayY <= c.maxY) return false;
+      }
     }
     return true;
   }

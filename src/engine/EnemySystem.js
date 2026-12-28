@@ -55,7 +55,8 @@ export class EnemySystem {
     for (const s of specs) {
       const cfg = ENEMY_CONFIGS[s.type] || ENEMY_CONFIGS.rifle;
       const root = new THREE.Group();
-      root.position.set(s.x, 0, s.z);
+      const baseY = Number.isFinite(s.y) ? s.y : 0;
+      root.position.set(s.x, baseY, s.z);
 
       const mat = new THREE.MeshStandardMaterial({
         map: this.textures[cfg.standTex],
@@ -117,6 +118,9 @@ export class EnemySystem {
         aiState: 'PATROL', // PATROL | RUN_COVER | CROUCH | PEEK_FIRE | FLANK | SCATTER
         stateTimer: 1.0 + Math.random() * 1.4,
         coverNode: null,
+        homeY: baseY,
+        elevated: baseY > 0.5,
+        moveSpeedSmooth: 0,
         targetX: s.x,
         targetZ: s.z,
         burstLeft: 0,
@@ -421,8 +425,7 @@ export class EnemySystem {
           e.root.position.x = Math.max(-halfW, Math.min(halfW, e.root.position.x + (tx / td) * e.cfg.speed * 1.35 * dt));
           e.root.position.z += (tz / td) * e.cfg.speed * 1.1 * dt;
           e.stridePhase += dt * 14.5;
-          e.mesh.position.y = e.curPosY + Math.abs(Math.sin(e.stridePhase)) * 0.095;
-          e.leanTarget = Math.sin(e.stridePhase) * 0.065 + (tx > 0 ? -0.05 : 0.05);
+          // unified stride in v8.0 walk block
         } else {
           e.aiState = 'PEEK_FIRE';
           e.burstLeft = e.cfg.burstCount;
@@ -438,8 +441,7 @@ export class EnemySystem {
           e.root.position.x += (tx / td) * e.cfg.speed * dt;
           e.root.position.z += (tz / td) * e.cfg.speed * dt;
           e.stridePhase += dt * 12.2;
-          e.mesh.position.y = e.curPosY + Math.abs(Math.sin(e.stridePhase)) * 0.085;
-          e.leanTarget = Math.sin(e.stridePhase) * 0.055 + (tx > 0 ? -0.04 : 0.04);
+          // unified stride in v8.0 walk block
         } else {
           e.aiState = 'CROUCH';
           e.stateTimer = 1.0 + Math.random() * 1.0;
@@ -462,8 +464,7 @@ export class EnemySystem {
           e.root.position.x = Math.max(-halfW, Math.min(halfW, e.root.position.x + (tx / td) * e.cfg.speed * dt));
           e.root.position.z += (tz / td) * e.cfg.speed * 0.55 * dt;
           e.stridePhase += dt * 11.8;
-          e.mesh.position.y = e.curPosY + Math.abs(Math.sin(e.stridePhase)) * 0.08;
-          e.leanTarget = Math.sin(e.stridePhase) * 0.055 + (tx > 0 ? -0.04 : 0.04);
+          // unified stride in v8.0 walk block
         } else {
           e.aiState = 'PEEK_FIRE';
           e.burstLeft = e.cfg.burstCount;
@@ -473,7 +474,7 @@ export class EnemySystem {
       } else if (e.aiState === 'PEEK_FIRE') {
         this._setPose(e, 'stand');
         e.mesh.position.y = e.curPosY + Math.sin(time * 3.6 + e.homeX) * 0.016;
-        const hasLOS = level.hasLineOfSight(e.root.position.x, e.root.position.z, playerPos.x, playerPos.z);
+        const hasLOS = level.hasLineOfSight(e.root.position.x, e.root.position.z, playerPos.x, playerPos.z, e.root.position.y + 1.35, playerPos.y);
 
         e.shotTimer -= dt;
         if (e.burstLeft > 0 && e.shotTimer <= 0 && hasLOS) {
@@ -484,7 +485,7 @@ export class EnemySystem {
           e.staggerTilt = 0.05;
           this.audio.playSfx(e.cfg.isBoss || e.type === 'heavy' ? 'shotgun' : 'pistol', 0.30, 0.14, 0.28);
 
-          const start = new THREE.Vector3(e.root.position.x, e.cfg.height * 0.65, e.root.position.z);
+          const start = new THREE.Vector3(e.root.position.x, e.root.position.y + e.cfg.height * 0.65, e.root.position.z);
           const end = new THREE.Vector3(
             playerPos.x + (Math.random() - 0.5) * 0.85,
             playerPos.y - 0.15 + (Math.random() - 0.5) * 0.55,
@@ -512,26 +513,37 @@ export class EnemySystem {
         }
       }
 
-      // v6.0 Dynamic Character Actions: athletic sprint stride, cover crouch-peek, reload duck, firing recoil & hit flinch
-      e.walkPhase = (e.walkPhase || 0) + dt * (e.aiState === 'SCATTER' ? 14.5 : (e.aiState === 'ADVANCE' || e.aiState === 'FLANK' ? 10.2 : 2.6));
-      if (e.aiState === 'CROUCH' || e.aiState === 'COVER_HIDE' || (e.burstCdTimer > 0.72 && e.burstRemaining <= 0)) {
-        e.targetScaleY = 0.76;
+      // v8.0 Grounded Multi-Level Elevation & Natural Stride Animation (fixes drunken double-wobble!)
+      if (e.elevated) {
+        // Keep balcony / rooftop / train-roof defenders tethered to their elevated platform
+        e.root.position.x = THREE.MathUtils.clamp(e.root.position.x, e.homeX - 2.4, e.homeX + 2.4);
+        e.root.position.z = THREE.MathUtils.clamp(e.root.position.z, e.homeZ - 3.6, e.homeZ + 3.6);
+      }
+      if (typeof level.getFloorHeight === 'function') {
+        const floorY = level.getFloorHeight(e.root.position.x, e.root.position.z, e.root.position.y);
+        if (!e.elevated || floorY >= e.homeY - 0.6) {
+          e.root.position.y += (floorY - e.root.position.y) * Math.min(1, dt * 12);
+        }
+      }
+      const isMoving = (e.aiState === 'FLANK' || e.aiState === 'SCATTER' || e.aiState === 'RUN_COVER');
+      e.moveSpeedSmooth += ((isMoving ? 1.0 : 0.0) - e.moveSpeedSmooth) * Math.min(1, dt * 9);
+      e.walkPhase = (e.walkPhase || 0) + dt * (isMoving ? (e.aiState === 'SCATTER' ? 11.0 : 8.6) : 2.2);
+      if (e.aiState === 'CROUCH') {
+        e.targetScaleY = 0.78;
         e.targetPosY = e.cfg.height * 0.39;
-      } else if (e.aiState === 'COVER_PEEK' || e.aiState === 'PEEK') {
-        e.targetScaleY = 1.02;
+      } else {
+        e.targetScaleY = 1.0;
         e.targetPosY = e.cfg.height * 0.50;
-        e.leanTarget = (e.homeX >= 0 ? -0.22 : 0.22);
       }
-      const isMoving = (e.aiState === 'ADVANCE' || e.aiState === 'FLANK' || e.aiState === 'SCATTER');
-      if (isMoving) {
-        e.leanTarget += Math.sin(e.walkPhase) * 0.095;
-      }
-      const fireKick = e.flash.intensity > 0.5 ? (e.flash.intensity / 8.5) * 0.095 : 0;
-      e.curLean += (e.leanTarget - e.curLean) * Math.min(1, dt * 11);
+      // Single clean stride cycle: subtle 2.8cm grounded bob + gentle 1.6deg athletic stride shift (zero waddle!)
+      const strideBob = Math.abs(Math.sin(e.walkPhase)) * (0.028 * e.moveSpeedSmooth + 0.008 * (1 - e.moveSpeedSmooth));
+      const cleanLean = Math.sin(e.walkPhase) * 0.026 * e.moveSpeedSmooth;
+      const fireKick = e.flash.intensity > 0.5 ? (e.flash.intensity / 8.5) * 0.075 : 0;
+      e.curLean += (cleanLean - e.curLean) * Math.min(1, dt * 12);
       e.mesh.rotation.z = e.curLean + e.staggerTilt;
       e.mesh.rotation.x = -fireKick;
-      e.mesh.position.y = e.curPosY + Math.abs(Math.sin(e.walkPhase)) * (isMoving ? 0.11 : 0.018);
-      e.sh.scale.setScalar(0.92 + (e.curScaleX - 1.0) * 0.35);
+      e.mesh.position.y = e.curPosY + strideBob;
+      e.sh.scale.setScalar(0.94 + Math.sin(e.walkPhase * 2) * 0.04 * e.moveSpeedSmooth);
     }
   }
 }

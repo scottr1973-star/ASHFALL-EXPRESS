@@ -46,7 +46,14 @@ export class AudioDirector {
         'vo_bark_08_rogue_m1_loot.mp3',
         'vo_bark_04_raider_f1_breach.mp3',
       ],
+      yell: [
+        'vo_yell_1.wav',
+        'vo_yell_2.wav',
+        'vo_yell_3.wav',
+        'vo_yell_4.wav',
+      ],
     };
+    this.industrialTimer = null;
     this.barkBags = {};
   }
 
@@ -73,6 +80,9 @@ export class AudioDirector {
       ['shotgun', './assets/audio/sfx/sfx_shotgun_hd.wav'],
       ['pistol', './assets/audio/sfx/sfx_pistol_hd.wav'],
       ['explosion', './assets/audio/sfx/sfx_explosion.wav'],
+      ['explosion_heavy', './assets/audio/sfx/sfx_explosion_heavy.wav'],
+      ['crash_impact', './assets/audio/sfx/sfx_crash_impact.wav'],
+      ['glass_shatter', './assets/audio/sfx/sfx_glass_shatter.wav'],
       ['metal_hit', './assets/audio/sfx/sfx_metal_hit.wav'],
       ['step_walk', './assets/audio/sfx/sfx_step_walk.wav'],
       ['step_run', './assets/audio/sfx/sfx_step_run.wav'],
@@ -120,6 +130,73 @@ export class AudioDirector {
       this.trainSource.connect(this.trainGain).connect(this.ctx.destination);
       this.trainSource.start();
     }
+    if (!this.industrialTimer) {
+      this.industrialTimer = setInterval(() => this._playIndustrialAccent(), 9500);
+    }
+  }
+
+  _playIndustrialAccent() {
+    if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+    const roll = Math.random();
+    try {
+      const now = this.ctx.currentTime;
+      if (roll < 0.34) {
+        // Distant pressurized steam vent hiss
+        const len = Math.floor(this.ctx.sampleRate * 1.4);
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const flt = this.ctx.createBiquadFilter();
+        flt.type = 'bandpass'; flt.frequency.value = 1800 + Math.random() * 900; flt.Q.value = 1.6;
+        const g = this.ctx.createGain(); g.gain.value = 0.08;
+        src.connect(flt).connect(g).connect(this.ctx.destination);
+        src.start(now);
+      } else if (roll < 0.62) {
+        // Distant industrial steel clang / rail yard crane groan
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(165 + Math.random() * 95, now);
+        osc.frequency.exponentialRampToValueAtTime(52, now + 0.9);
+        g.gain.setValueAtTime(0.09, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
+        osc.connect(g).connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 1.0);
+      } else if (roll < 0.82) {
+        // Distant people yelling in chaos across the district
+        this.playBark('yell');
+      } else {
+        // Far-off volcanic / factory demolition boom
+        this.playSfx('explosion_heavy', 0.22, 0.14, 2.2);
+      }
+    } catch {}
+  }
+
+  playExplosion(intensity = 1.0) {
+    if (this.muted || !this.ctx) return;
+    const v = Math.min(1.0, 0.65 * intensity);
+    this.playSfx('explosion', v, 0.10);
+    if (this.sfxBuffers.has('explosion_heavy')) {
+      this.playSfx('explosion_heavy', Math.min(0.95, 0.58 * intensity), 0.12, 2.8);
+    }
+    if (intensity >= 1.15 && this.sfxBuffers.has('crash_impact')) {
+      setTimeout(() => this.playSfx('crash_impact', 0.34, 0.12, 1.4), 90);
+    }
+    // Synthesized sub-bass chest-thump shockwave
+    try {
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(98, now);
+      osc.frequency.exponentialRampToValueAtTime(24, now + 0.42);
+      g.gain.setValueAtTime(Math.min(0.45, 0.30 * intensity), now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+      osc.connect(g).connect(this.ctx.destination);
+      osc.start(now); osc.stop(now + 0.5);
+    } catch {}
   }
 
   setOnTrain(onTrain) {
@@ -172,7 +249,7 @@ export class AudioDirector {
     if (this.muted) return;
     const now = performance.now();
     if (this.voEl && !this.voEl.paused) return;
-    if (now - this.lastBarkTime < 9200) return;
+    if (now - this.lastBarkTime < 14500) return;
 
     let file = categoryOrFile;
     if (this.barkDecks[categoryOrFile]) {
@@ -197,6 +274,24 @@ export class AudioDirector {
     b.play().catch(() => {});
   }
 
+  playRadioChime(isHostile = false) {
+    if (this.muted || !this.ctx) return;
+    try {
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = isHostile ? 'sawtooth' : 'sine';
+      osc.frequency.setValueAtTime(isHostile ? 520 : 880, now);
+      osc.frequency.exponentialRampToValueAtTime(isHostile ? 360 : 1240, now + 0.09);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.09, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      osc.connect(gain).connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.15);
+    } catch {}
+  }
+
   playVO(voFile, speaker, subtitleText, onSubtitle) {
     if (this.voEl) {
       this.voEl.pause();
@@ -205,16 +300,25 @@ export class AudioDirector {
     if (this.voTimeout) clearTimeout(this.voTimeout);
 
     if (onSubtitle) onSubtitle(speaker, subtitleText, true);
-    if (this.musicEl && !this.muted) this.musicEl.volume = 0.12;
-
-    const el = new Audio(`./assets/audio/vo/${voFile}`);
-    el.volume = this.muted ? 0 : 0.96;
-    this.voEl = el;
+    if (this.musicEl && !this.muted) this.musicEl.volume = 0.14;
 
     const finish = () => {
       if (this.musicEl && !this.muted) this.musicEl.volume = 0.28;
       if (onSubtitle) onSubtitle('', '', false);
     };
+
+    if (!voFile) {
+      // v8.0 Expanded story/radio dialogue beat with tactical radio squelch chime
+      const hostile = /KRAG|IRONJAW|RAIDER|SNIPER|GUARD/i.test(speaker || '');
+      this.playRadioChime(hostile);
+      const durMs = Math.max(5200, Math.min(8200, 2600 + (subtitleText ? subtitleText.length * 36 : 3000)));
+      this.voTimeout = setTimeout(finish, durMs);
+      return;
+    }
+
+    const el = new Audio(`./assets/audio/vo/${voFile}`);
+    el.volume = this.muted ? 0 : 0.96;
+    this.voEl = el;
     el.addEventListener('ended', finish, { once: true });
     el.play().catch(() => {
       this.voTimeout = setTimeout(finish, 6500);

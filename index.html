@@ -10,7 +10,7 @@
   <link rel="icon" href="./favicon.ico" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./assets/icons/icon-192.png" />
-  <title>ASHFALL EXPRESS v9.5 — Industrial Cliff Fence, Old Water Tower & 6-Act Campaign</title>
+  <title>ASHFALL EXPRESS v9.7 — Industrial Cliff Fence, Old Water Tower & 6-Act Campaign</title>
   <link rel="stylesheet" href="./src/styles/hud.css?v=7.5" />
   <script type="importmap">
   {
@@ -48,12 +48,16 @@
   </div>
 
   <!-- TOP BAR — PHOTON-RACER-STYLE CLEAN LOGICAL LAYOUT -->
-  <!-- TOP-LEFT: Title Badge + Stage Subtitle + Compact Radar -->
+  <!-- TOP-LEFT: Gun Selector + Stage Subtitle + Compact Radar (unobstructed 1st-person gun view!) -->
   <div id="topLeftCluster">
     <div class="title-stack">
-      <div class="game-badge">
-        <span class="badge-title">ASHFALL EXPRESS</span>
-        <span class="badge-stripe"></span>
+      <div class="weapon-bar">
+        <button id="btnPrevWeapon" class="wb-arrow" type="button" aria-label="Previous Weapon">◀</button>
+        <div class="wb-center">
+          <span id="weaponName" class="wb-name">M4 CARBINE</span>
+          <span id="reloadHint" class="wb-sub">READY</span>
+        </div>
+        <button id="btnNextWeapon" class="wb-arrow" type="button" aria-label="Next Weapon">▶</button>
       </div>
       <div id="stageLabel" class="stage-sub">01 • Ash Streets</div>
     </div>
@@ -109,17 +113,9 @@
     <div class="comms-text" id="commsText"></div>
   </div>
 
-  <!-- BOTTOM-CENTER: Contextual Interact Prompt + Slim Weapon Switcher Bar -->
+  <!-- BOTTOM-CENTER: Contextual Interact Prompt Only (Weapon Selector moved to Top-Left!) -->
   <div id="bottomCenterCluster">
     <button id="promptBanner" class="interact-pill hidden" type="button">E / ENGAGE OVERDRIVE</button>
-    <div class="weapon-bar">
-      <button id="btnPrevWeapon" class="wb-arrow" type="button" aria-label="Previous Weapon">◀</button>
-      <div class="wb-center">
-        <span id="weaponName" class="wb-name">M4 CARBINE</span>
-        <span id="reloadHint" class="wb-sub">READY</span>
-      </div>
-      <button id="btnNextWeapon" class="wb-arrow" type="button" aria-label="Next Weapon">▶</button>
-    </div>
   </div>
 
   <!-- SYMMETRIC DUAL-STICK HEX CLUSTERS (DUAL LEFT + RIGHT FIRE BUTTONS!) -->
@@ -198,7 +194,7 @@
   <!-- Cinematic Title / Pause / End Overlay -->
   <div id="overlay">
     <div class="cine-card">
-      <div class="brand-kicker">ASHFALL EXPRESS • v9.5 INDUSTRIAL WORLD, CLIFF FENCE & WATER TOWER</div>
+      <div class="brand-kicker">ASHFALL EXPRESS • v9.7 INDUSTRIAL WORLD, CLIFF FENCE & WATER TOWER</div>
       <h1 id="ovTitle">ASHFALL EXPRESS</h1>
       <p id="ovSub" class="ov-sub">
         Mount Cinder has erupted. Battle through the burning downtown streets to Caldera Rail Yard,

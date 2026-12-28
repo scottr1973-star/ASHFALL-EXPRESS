@@ -226,8 +226,8 @@ html, body, #host {
   box-shadow: 0 0 20px rgba(255, 130, 36, 0.45); cursor: pointer;
 }
 .weapon-bar {
-  display: flex; align-items: center; justify-content: space-between;
-  min-width: clamp(190px, 26vw, 270px); height: 38px; padding: 0 12px;
+  display: flex; align-items: center; justify-content: space-between; pointer-events: auto;
+  min-width: clamp(168px, 21vw, 232px); height: 34px; padding: 0 10px;
   background: linear-gradient(180deg, rgba(16,13,12,0.92), rgba(8,6,5,0.90));
   border: 1.5px solid rgba(255, 148, 76, 0.72);
   clip-path: polygon(16px 0%, calc(100% - 16px) 0%, 100% 50%, calc(100% - 16px) 100%, 16px 100%, 0% 50%);

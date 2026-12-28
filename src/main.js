@@ -965,27 +965,44 @@ function animate(now) {
     const targetEye = state.crouched ? 1.08 : 1.75;
     state.eyeHeight += (targetEye - state.eyeHeight) * Math.min(1, dt * 12);
 
-    if (state.keys['Space'] && state.grounded) {
+    const curFeetY = Math.max(0, camera.position.y - state.eyeHeight);
+    const climbZone = level.getClimbZone ? level.getClimbZone(camera.position.x, camera.position.z, curFeetY) : null;
+    const climbing = Boolean(climbZone && (moveF > 0.18 || moveF < -0.18 || state.keys['Space']));
+
+    if (climbing) {
+      // v9.7: Smooth Ladder & Chain-Link Fence Climbing!
       state.crouched = false;
       tCrouch.classList.remove('active');
-      state.velY = 6.3;
-      state.grounded = false;
-    }
-    const curFeetY = Math.max(0, camera.position.y - state.eyeHeight);
-    const floorY = level.getFloorHeight(camera.position.x, camera.position.z, curFeetY);
-    state.velY -= 16.5 * dt;
-    camera.position.y += state.velY * dt;
-    const minCamY = floorY + state.eyeHeight;
-    if (camera.position.y <= minCamY) {
-      camera.position.y = minCamY;
+      const climbDir = (state.keys['Space'] || moveF > 0.18) ? 1 : -1;
+      const climbSpeed = climbZone.kind === 'ladder' ? 5.2 : 4.2;
       state.velY = 0;
+      camera.position.y = Math.max(
+        climbZone.minY + state.eyeHeight,
+        Math.min(climbZone.maxY + state.eyeHeight, camera.position.y + climbDir * climbSpeed * dt)
+      );
       state.grounded = true;
-    } else if (state.grounded && camera.position.y - minCamY < 0.45 && state.velY <= 0) {
-      // Smoothly stick to downward ramps/stairs without bouncing
-      camera.position.y = minCamY;
-      state.velY = 0;
     } else {
-      state.grounded = false;
+      if (state.keys['Space'] && state.grounded) {
+        state.crouched = false;
+        tCrouch.classList.remove('active');
+        state.velY = 6.3;
+        state.grounded = false;
+      }
+      const floorY = level.getFloorHeight(camera.position.x, camera.position.z, curFeetY);
+      state.velY -= 16.5 * dt;
+      camera.position.y += state.velY * dt;
+      const minCamY = floorY + state.eyeHeight;
+      if (camera.position.y <= minCamY) {
+        camera.position.y = minCamY;
+        state.velY = 0;
+        state.grounded = true;
+      } else if (state.grounded && camera.position.y - minCamY < 0.45 && state.velY <= 0) {
+        // Smoothly stick to downward ramps/stairs without bouncing
+        camera.position.y = minCamY;
+        state.velY = 0;
+      } else {
+        state.grounded = false;
+      }
     }
 
     const finalFeetY = Math.max(0, camera.position.y - state.eyeHeight);

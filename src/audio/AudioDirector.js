@@ -30,7 +30,6 @@ export class AudioDirector {
         'vo_bark_02_raider_m1_flank.mp3',
         'vo_bark_03_raider_m2_search.mp3',
         'vo_bark_06_raider_f2_taunt.mp3',
-        'vo_bark_12_rogue_f2_taunt.mp3',
       ],
       hurt: [
         'vo_bark_05_raider_f1_hurt.mp3',
@@ -44,7 +43,6 @@ export class AudioDirector {
       ],
       taunt: [
         'vo_bark_06_raider_f2_taunt.mp3',
-        'vo_bark_12_rogue_f2_taunt.mp3',
         'vo_bark_08_rogue_m1_loot.mp3',
         'vo_bark_04_raider_f1_breach.mp3',
       ],

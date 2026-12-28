@@ -304,6 +304,8 @@ export class LevelBuilder {
     this.scene.add(this.group);
     this.colliders = [];
     this.walkSurfaces = [];
+    this.ladders = [];
+    this.climbFences = [];
     this.coverNodes = [];
     this.pickups = [];
     this.explodables = [];
@@ -618,6 +620,8 @@ export class LevelBuilder {
   _initSkybox() {
     const skyTex = this.loader.load('./assets/textures/sky_ashfall_volcano.jpg');
     skyTex.colorSpace = THREE.SRGBColorSpace;
+    skyTex.wrapS = THREE.RepeatWrapping;
+    skyTex.wrapT = THREE.ClampToEdgeWrapping;
     const skyGeo = new THREE.SphereGeometry(360, 40, 24);
     const skyMat = new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false });
     this.skyMesh = new THREE.Mesh(skyGeo, skyMat);
@@ -948,6 +952,7 @@ export class LevelBuilder {
     const hw = Math.abs(dx) * 0.5 + 0.35;
     const hd = Math.abs(dz) * 0.5 + 0.35;
     this.colliders.push({ minX: mx - hw, maxX: mx + hw, minZ: mz - hd, maxZ: mz + hd, maxY: height + 0.4 });
+    this.climbFences.push({ minX: mx - hw, maxX: mx + hw, minZ: mz - hd, maxZ: mz + hd, topY: height + 0.55 });
   }
 
   _addJerseyBarrier(x, z, len = 3.8, rotY = 0) {
@@ -982,15 +987,63 @@ export class LevelBuilder {
     const barrierMesh = new THREE.Mesh(geo, this.matJerseyBarrier);
     grp.add(barrierMesh);
 
-    // Steel interlocking pin lugs & reflective amber road-work beacons on top
-    const beaconMat = new THREE.MeshStandardMaterial({ color: 0xff981a, emissive: 0xff6a00, emissiveIntensity: 1.5, roughness: 0.22, metalness: 0.2 });
-    const bracketGeo = new THREE.BoxGeometry(0.16, 0.18, 0.12);
+    // v9.7: Real Industrial Type-A Roadside Barricade Flasher Lamps (bolted battery box + round ribbed Fresnel lens + bezel + soft amber glow!)
+    if (!this._barricadeLampAssets) {
+      const cLens = document.createElement('canvas'); cLens.width = 128; cLens.height = 128;
+      const gL = cLens.getContext('2d');
+      const radG = gL.createRadialGradient(64, 64, 6, 64, 64, 60);
+      radG.addColorStop(0.0, '#fff7cc'); radG.addColorStop(0.28, '#ffb326');
+      radG.addColorStop(0.68, '#d95800'); radG.addColorStop(1.0, '#4a1800');
+      gL.fillStyle = radG; gL.fillRect(0, 0, 128, 128);
+      // Concentric Fresnel prism rings + subtle vertical flutes
+      for (let r = 10; r <= 56; r += 7) {
+        gL.strokeStyle = 'rgba(255,235,175,0.42)'; gL.lineWidth = 1.6;
+        gL.beginPath(); gL.arc(64, 64, r, 0, Math.PI * 2); gL.stroke();
+      }
+      const lensTex = new THREE.CanvasTexture(cLens);
+      lensTex.colorSpace = THREE.SRGBColorSpace;
+
+      const cHalo = document.createElement('canvas'); cHalo.width = 128; cHalo.height = 128;
+      const gH = cHalo.getContext('2d');
+      const hG = gH.createRadialGradient(64, 64, 2, 64, 64, 62);
+      hG.addColorStop(0.0, 'rgba(255,220,120,0.85)');
+      hG.addColorStop(0.30, 'rgba(255,140,28,0.42)');
+      hG.addColorStop(0.65, 'rgba(220,82,12,0.12)');
+      hG.addColorStop(1.0, 'rgba(0,0,0,0.0)');
+      gH.fillStyle = hG; gH.fillRect(0, 0, 128, 128);
+      const haloTex = new THREE.CanvasTexture(cHalo);
+      haloTex.colorSpace = THREE.SRGBColorSpace;
+
+      this._barricadeLampAssets = {
+        lensMat: new THREE.MeshPhysicalMaterial({
+          map: lensTex, emissiveMap: lensTex, emissive: 0xff8814, emissiveIntensity: 1.35,
+          roughness: 0.12, metalness: 0.08, clearcoat: 1.0, clearcoatRoughness: 0.05
+        }),
+        housingMat: new THREE.MeshStandardMaterial({ color: 0x22252a, roughness: 0.62, metalness: 0.58 }),
+        haloMat: new THREE.SpriteMaterial({
+          map: haloTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.72
+        }),
+        clampGeo: new THREE.BoxGeometry(0.16, 0.06, 0.18),
+        boxGeo: new THREE.BoxGeometry(0.14, 0.13, 0.10),
+        lensGeo: new THREE.CylinderGeometry(0.088, 0.088, 0.048, 16),
+        bezelGeo: new THREE.TorusGeometry(0.090, 0.014, 6, 16),
+      };
+      this._barricadeLampAssets.lensGeo.rotateX(Math.PI * 0.5);
+    }
+    const la = this._barricadeLampAssets;
     for (const bx of [-len * 0.38, len * 0.38]) {
-      const br = new THREE.Mesh(bracketGeo, this.matDarkSteel);
-      br.position.set(bx, 1.18, 0);
-      const lens = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.10, 0.14), beaconMat);
-      lens.position.set(bx, 1.29, 0);
-      grp.add(br, lens);
+      const clamp = new THREE.Mesh(la.clampGeo, la.housingMat);
+      clamp.position.set(bx, 1.14, 0);
+      const battBox = new THREE.Mesh(la.boxGeo, la.housingMat);
+      battBox.position.set(bx, 1.22, 0);
+      const lens = new THREE.Mesh(la.lensGeo, la.lensMat);
+      lens.position.set(bx, 1.35, 0);
+      const bezel = new THREE.Mesh(la.bezelGeo, la.housingMat);
+      bezel.position.set(bx, 1.35, 0);
+      const halo = new THREE.Sprite(la.haloMat);
+      halo.position.set(bx, 1.35, 0);
+      halo.scale.set(0.68, 0.68, 1);
+      grp.add(clamp, battBox, lens, bezel, halo);
     }
 
     grp.position.set(x, 0, z);
@@ -1061,6 +1114,7 @@ export class LevelBuilder {
   }
 
   _addRampMesh(minX, maxX, minZ, maxZ, yA, yB, slopeAxis, mat, railing = true) {
+    // v9.6: Realistic Architectural Industrial Staircase (solid stepped treads & risers, side stringer beams, steel handrails & balusters!)
     this._addWalkSurface(minX, maxX, minZ, maxZ, yA, yB, slopeAxis);
     const w = maxX - minX;
     const d = maxZ - minZ;
@@ -1068,56 +1122,175 @@ export class LevelBuilder {
     const cz = (minZ + maxZ) * 0.5;
     const midY = (yA + yB) * 0.5;
     const dy = yB - yA;
+    const rise = Math.abs(dy);
+    const steps = Math.max(7, Math.min(26, Math.round(rise / 0.22)));
+    const railMat = this.matSteel || mat;
+    const treadMat = this.matConcrete || mat;
+    const stringerMat = this.matDarkSteel || mat;
+
     if (slopeAxis === 'z') {
       const len = Math.hypot(d, dy);
       const pitch = Math.atan2(dy, d);
-      const ramp = new THREE.Mesh(new THREE.BoxGeometry(w, 0.22, len), mat);
-      ramp.position.set(cx, midY - 0.11, cz);
-      ramp.rotation.x = -pitch;
-      this.group.add(ramp);
-      // Yellow hazard tread steps for instant visual readability
-      const steps = Math.max(6, Math.round(len * 1.6));
-      for (let i = 1; i < steps; i++) {
-        const t = i / steps;
-        const sz = minZ + d * t;
-        const sy = yA + dy * t;
-        const tread = new THREE.Mesh(new THREE.BoxGeometry(w - 0.14, 0.05, 0.14), this.matHazardStripe);
-        tread.position.set(cx, sy + 0.02, sz);
-        this.group.add(tread);
+      const stepRun = d / steps;
+      const stepRise = rise / steps;
+      // Solid stepped treads + closed risers + subtle front anti-slip safety nosing
+      for (let i = 0; i < steps; i++) {
+        const t0 = i / steps;
+        const t1 = (i + 1) / steps;
+        const sz = minZ + d * ((t0 + t1) * 0.5);
+        const syTop = Math.max(yA + dy * t0, yA + dy * t1);
+        const stepH = Math.max(0.18, stepRise + 0.06);
+        const stepMesh = new THREE.Mesh(new THREE.BoxGeometry(w - 0.18, stepH, stepRun + 0.04), treadMat);
+        stepMesh.position.set(cx, syTop - stepH * 0.5, sz);
+        this.group.add(stepMesh);
+        // Subtle brushed-yellow front nosing lip
+        const noseZ = dy >= 0 ? (sz - stepRun * 0.48) : (sz + stepRun * 0.48);
+        const nosing = new THREE.Mesh(new THREE.BoxGeometry(w - 0.22, 0.032, 0.055), this.matHazardStripe);
+        nosing.position.set(cx, syTop + 0.008, noseZ);
+        this.group.add(nosing);
       }
-      if (railing) {
-        for (const side of [-1, 1]) {
-          const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.10, len), this.matHazardStripe);
-          rail.position.set(cx + side * (w * 0.5 - 0.06), midY + 0.85, cz);
-          rail.rotation.x = -pitch;
-          this.group.add(rail);
+      // Twin structural steel side stringer beams
+      for (const side of [-1, 1]) {
+        const sx = cx + side * (w * 0.5 - 0.07);
+        const stringer = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.34, len + 0.18), stringerMat);
+        stringer.position.set(sx, midY - 0.14, cz);
+        stringer.rotation.x = -pitch;
+        this.group.add(stringer);
+        if (railing) {
+          // Tubular top handrail + mid-rail
+          const topRail = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, len + 0.12, 8), railMat);
+          topRail.rotation.x = Math.PI * 0.5 - pitch;
+          topRail.position.set(sx, midY + 0.94, cz);
+          this.group.add(topRail);
+          const midRail = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, len + 0.06, 6), railMat);
+          midRail.rotation.x = Math.PI * 0.5 - pitch;
+          midRail.position.set(sx, midY + 0.50, cz);
+          this.group.add(midRail);
+          // Vertical steel baluster posts anchored into the stringer
+          const posts = Math.max(3, Math.round(len / 1.45));
+          for (let p = 0; p <= posts; p++) {
+            const pt = p / posts;
+            const pz = minZ + d * pt;
+            const py = yA + dy * pt;
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.030, 0.98, 6), railMat);
+            post.position.set(sx, py + 0.47, pz);
+            this.group.add(post);
+          }
         }
       }
     } else if (slopeAxis === 'x') {
       const len = Math.hypot(w, dy);
       const roll = Math.atan2(dy, w);
-      const ramp = new THREE.Mesh(new THREE.BoxGeometry(len, 0.22, d), mat);
-      ramp.position.set(cx, midY - 0.11, cz);
-      ramp.rotation.z = roll;
-      this.group.add(ramp);
-      const steps = Math.max(6, Math.round(len * 1.6));
-      for (let i = 1; i < steps; i++) {
-        const t = i / steps;
-        const sx = minX + w * t;
-        const sy = yA + dy * t;
-        const tread = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.05, d - 0.14), this.matHazardStripe);
-        tread.position.set(sx, sy + 0.02, cz);
-        this.group.add(tread);
+      const stepRun = w / steps;
+      const stepRise = rise / steps;
+      for (let i = 0; i < steps; i++) {
+        const t0 = i / steps;
+        const t1 = (i + 1) / steps;
+        const sx = minX + w * ((t0 + t1) * 0.5);
+        const syTop = Math.max(yA + dy * t0, yA + dy * t1);
+        const stepH = Math.max(0.18, stepRise + 0.06);
+        const stepMesh = new THREE.Mesh(new THREE.BoxGeometry(stepRun + 0.04, stepH, d - 0.18), treadMat);
+        stepMesh.position.set(sx, syTop - stepH * 0.5, cz);
+        this.group.add(stepMesh);
+        const noseX = dy >= 0 ? (sx - stepRun * 0.48) : (sx + stepRun * 0.48);
+        const nosing = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.032, d - 0.22), this.matHazardStripe);
+        nosing.position.set(noseX, syTop + 0.008, cz);
+        this.group.add(nosing);
       }
-      if (railing) {
-        for (const side of [-1, 1]) {
-          const rail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.10, 0.08), this.matHazardStripe);
-          rail.position.set(cx, midY + 0.85, cz + side * (d * 0.5 - 0.06));
-          rail.rotation.z = roll;
-          this.group.add(rail);
+      for (const side of [-1, 1]) {
+        const sz = cz + side * (d * 0.5 - 0.07);
+        const stringer = new THREE.Mesh(new THREE.BoxGeometry(len + 0.18, 0.34, 0.14), stringerMat);
+        stringer.position.set(cx, midY - 0.14, sz);
+        stringer.rotation.z = roll;
+        this.group.add(stringer);
+        if (railing) {
+          const topRail = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, len + 0.12, 8), railMat);
+          topRail.rotation.z = Math.PI * 0.5 + roll;
+          topRail.position.set(cx, midY + 0.94, sz);
+          this.group.add(topRail);
+          const midRail = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, len + 0.06, 6), railMat);
+          midRail.rotation.z = Math.PI * 0.5 + roll;
+          midRail.position.set(cx, midY + 0.50, sz);
+          this.group.add(midRail);
+          const posts = Math.max(3, Math.round(len / 1.45));
+          for (let p = 0; p <= posts; p++) {
+            const pt = p / posts;
+            const px = minX + w * pt;
+            const py = yA + dy * pt;
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.030, 0.98, 6), railMat);
+            post.position.set(px, py + 0.47, sz);
+            this.group.add(post);
+          }
         }
       }
     }
+  }
+
+
+  // v9.7: Real Climbable 3D Industrial Steel Ladder (twin side rails, rungs, standoffs & top grab loops!)
+  _addLadder(x, z, minY, maxY, facingAxis = 'x', dir = 1) {
+    const h = Math.max(1.5, maxY - minY);
+    const grp = new THREE.Group();
+    const railMat = this.matSteel || this.matDarkSteel;
+    const rungMat = this.matHazardStripe || railMat;
+    const w = 0.62;
+    // Twin vertical tubular steel side rails (extending 0.85m above ledge as safety grab handles)
+    const railGeo = new THREE.CylinderGeometry(0.032, 0.032, h + 0.85, 8);
+    for (const s of [-1, 1]) {
+      const rail = new THREE.Mesh(railGeo, railMat);
+      rail.position.set(s * (w * 0.5), minY + (h + 0.85) * 0.5, 0);
+      grp.add(rail);
+    }
+    // Horizontal steel rungs every 0.34m
+    const rungCount = Math.max(4, Math.floor(h / 0.34));
+    const rungGeo = new THREE.CylinderGeometry(0.020, 0.020, w, 8);
+    rungGeo.rotateZ(Math.PI * 0.5);
+    for (let i = 1; i <= rungCount; i++) {
+      const ry = minY + (i / (rungCount + 0.5)) * h;
+      const rung = new THREE.Mesh(rungGeo, i === rungCount ? rungMat : railMat);
+      rung.position.set(0, ry, 0);
+      grp.add(rung);
+    }
+    // Wall standoff brackets at top & bottom
+    const brGeo = new THREE.BoxGeometry(0.06, 0.06, 0.24);
+    for (const by of [minY + 0.45, maxY - 0.35]) {
+      for (const s of [-1, 1]) {
+        const br = new THREE.Mesh(brGeo, this.matDarkSteel);
+        br.position.set(s * (w * 0.5), by, -0.12);
+        grp.add(br);
+      }
+    }
+    grp.position.set(x, 0, z);
+    if (facingAxis === 'x') {
+      grp.rotation.y = dir > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+    } else {
+      grp.rotation.y = dir > 0 ? 0 : Math.PI;
+    }
+    this.group.add(grp);
+    this.ladders.push({ x, z, minY, maxY: maxY + 0.35, r: 1.30 });
+  }
+
+  // v9.7: Check if player is adjacent to a climbable ladder or chain-link fence
+  getClimbZone(x, z, feetY) {
+    for (let i = 0; i < this.ladders.length; i++) {
+      const ld = this.ladders[i];
+      if (feetY >= ld.minY - 0.6 && feetY <= ld.maxY + 0.25) {
+        if (Math.hypot(x - ld.x, z - ld.z) <= ld.r) {
+          return { kind: 'ladder', minY: ld.minY, maxY: ld.maxY };
+        }
+      }
+    }
+    for (let i = 0; i < this.climbFences.length; i++) {
+      const fn = this.climbFences[i];
+      if (feetY <= fn.topY + 0.25) {
+        const cx = Math.max(fn.minX, Math.min(x, fn.maxX));
+        const cz = Math.max(fn.minZ, Math.min(z, fn.maxZ));
+        if (Math.hypot(x - cx, z - cz) <= 1.10) {
+          return { kind: 'fence', minY: 0, maxY: fn.topY };
+        }
+      }
+    }
+    return null;
   }
 
   _addBoxElev(w, h, d, x, y, z, mat, collide = true, isCover = false) {
@@ -1312,58 +1485,62 @@ export class LevelBuilder {
         uv.setXY(i, sU1 - tx * (sU1 - sU0), sV0 + ay * (sV1 - sV0));
       }
 
-      // 2. Smooth-curved 3D automotive body sculpting (tires stay planted at y=0, smooth hood/windshield/roof/fenders!)
+      // 2. v9.6 Full-Bodied 3-Box Automotive Sculpting (distinct hood/windshield/roof/trunk + rounded protruding front & rear bumpers!)
       let topProfile = 1.0;
       if (isPickup) {
-        // Crew-cab pickup: sloped front hood -> full-height cab -> slightly lower rear cargo rack/bed
-        if (ax > 0.30) {
-          const t = smoothstep(0.30, 0.98, ax);
-          topProfile = 1.0 - 0.33 * Math.pow(t, 0.95);
+        // Crew-cab pickup: distinct windshield slope (0.28..0.54) -> level muscular hood (0.54..1.0) -> crisp bed deck (-0.24..-1.0)
+        if (ax > 0.28) {
+          const wSlope = smoothstep(0.28, 0.56, ax);
+          const hoodDrop = smoothstep(0.56, 1.0, ax) * 0.05;
+          topProfile = 1.0 - 0.24 * wSlope - hoodDrop;
         } else if (ax < -0.22) {
-          const t = smoothstep(-0.22, -0.52, ax);
-          topProfile = 1.0 - 0.22 * t;
+          const bedDrop = smoothstep(-0.22, -0.46, ax);
+          topProfile = 1.0 - 0.18 * bedDrop;
         }
       } else if (isFury) {
-        // Aggressive fastback muscle / war-rig profile
-        if (ax > 0.20) {
-          const t = smoothstep(0.20, 0.98, ax);
-          topProfile = 1.0 - 0.36 * Math.pow(t, 0.92);
-        } else if (ax < -0.32) {
-          const t = smoothstep(-0.32, -0.98, ax);
-          topProfile = 1.0 - 0.28 * Math.pow(t, 1.05);
+        // Muscle / war-rig: raked windshield -> muscular flat-crowned hood -> fastback rear deck with full-height tail fascia
+        if (ax > 0.18) {
+          const wSlope = smoothstep(0.18, 0.52, ax);
+          const hoodDrop = smoothstep(0.52, 1.0, ax) * 0.06;
+          topProfile = 1.0 - 0.26 * wSlope - hoodDrop;
+        } else if (ax < -0.30) {
+          const rSlope = smoothstep(-0.30, -0.68, ax);
+          topProfile = 1.0 - 0.21 * rSlope;
         }
       } else {
-        // Sleek curved sedan / police interceptor profile
-        if (ax > 0.22) {
-          const t = smoothstep(0.22, 0.98, ax);
-          topProfile = 1.0 - 0.38 * Math.pow(t, 0.88);
-        } else if (ax < -0.36) {
-          const t = smoothstep(-0.36, -0.98, ax);
-          topProfile = 1.0 - 0.32 * Math.pow(t, 0.95);
+        // Classic 3-box sedan / police interceptor: clean windshield -> full-height hood -> crisp trunk deck (never smooshed!)
+        if (ax > 0.20) {
+          const wSlope = smoothstep(0.20, 0.54, ax);
+          const hoodDrop = smoothstep(0.54, 1.0, ax) * 0.06;
+          topProfile = 1.0 - 0.27 * wSlope - hoodDrop;
+        } else if (ax < -0.34) {
+          const rSlope = smoothstep(-0.34, -0.68, ax);
+          topProfile = 1.0 - 0.22 * rSlope;
         }
       }
 
-      // Gentle roof/hood lateral crown so light rolls smoothly across the top
-      const crown = (1.0 - az * az) * 0.045 * Math.pow(ay, 1.4);
+      // Smooth roof/hood lateral crown
+      const crown = (1.0 - az * az) * 0.048 * Math.pow(ay, 1.3);
 
-      // Apply height curve strictly above tire/beltline so the photographic wheels stay round & undistorted!
-      const beltT = smoothstep(0.46, 1.0, ay);
+      // Apply height curve strictly above beltline so front grille, headlights, taillights & wheels stay full-height and undistorted!
+      const beltT = smoothstep(0.54, 1.0, ay);
       const sculptedAy = ay * (1.0 - beltT + beltT * topProfile) + crown;
       const newY = sculptedAy * H; // Grounded at y = 0 .. H
 
-      // Smooth tumblehome (curved side windows + rounded roof shoulders)
-      const cabinNarrow = Math.pow(smoothstep(0.48, 1.0, ay), 1.35) * (isPickup ? 0.13 : 0.19);
-      // Rounded nose & tail bumper corners (no sharp 90-degree box edges!)
-      const endRound = Math.pow(Math.max(0, Math.abs(ax) - 0.62) / 0.38, 2.2) * 0.11;
-      // Subtle lower rocker tuck
-      const rockerTuck = Math.pow(Math.max(0, 0.12 - ay) / 0.12, 1.8) * 0.035;
-      const zScale = Math.max(0.70, 1.0 - cabinNarrow - endRound - rockerTuck);
+      // Smooth tumblehome (curved side windows + rounded roof shoulders) + subtle door barrel curvature
+      const cabinNarrow = Math.pow(smoothstep(0.56, 1.0, ay), 1.35) * (isPickup ? 0.12 : 0.18);
+      const doorBarrel = Math.sin(ay * Math.PI) * 0.028 * (1.0 - Math.pow(Math.abs(ax), 3.0));
+      // Gentle wraparound bumper corners (preserves full grille/taillight width!)
+      const endRound = Math.pow(Math.max(0, Math.abs(ax) - 0.72) / 0.28, 2.2) * 0.075;
+      const rockerTuck = Math.pow(Math.max(0, 0.10 - ay) / 0.10, 1.8) * 0.032;
+      const zScale = Math.max(0.74, 1.0 + doorBarrel - cabinNarrow - endRound - rockerTuck);
       const newZ = oz * zScale;
 
-      // Subtle aerodynamic nose & rear bumper wraparound curve in X
-      const sideCurve = Math.pow(Math.abs(az), 2.2) * 0.045;
-      const topSlopeX = (ax > 0 ? 1 : -1) * Math.pow(smoothstep(0.60, 1.0, ay), 1.5) * 0.025;
-      const xScale = 1.0 - sideCurve * Math.pow(Math.abs(ax), 2.0) - Math.abs(topSlopeX);
+      // Protruding curved front & rear bumper arc (bulges smoothly OUTWARD at center grille/bumper so ends look plump & 3D, never flat!)
+      const endZone = Math.pow(Math.max(0, Math.abs(ax) - 0.58) / 0.42, 1.8);
+      const bumperCrown = (1.0 - az * az) * 0.072 * Math.sin(Math.min(1, ay * 1.35) * Math.PI);
+      const cornerWrap = Math.pow(Math.abs(az), 2.4) * 0.042;
+      const xScale = 1.0 + endZone * (bumperCrown - cornerWrap);
       const newX = ox * xScale;
 
       pos.setXYZ(i, newX, newY, newZ);
@@ -2216,6 +2393,8 @@ export class LevelBuilder {
     while (this.group.children.length > 0) this.group.remove(this.group.children.pop());
     this.colliders = [];
     this.walkSurfaces = [];
+    this.ladders = [];
+    this.climbFences = [];
     this.coverNodes = [];
     this.pickups = [];
     this.explodables = [];
@@ -2337,8 +2516,8 @@ export class LevelBuilder {
     // --- INTERIOR STEEL STAIRCASE: Ground (y=0) -> 2nd Floor (y=y2) along South Wall ---
     const stairZMin = cz + hd - 2.95;
     const stairZMax = cz + hd - 0.55;
-    const stairXMin = cx - hw + 1.4;
-    const stairXMax = cx + hw - 1.4;
+    const stairXMin = cx - hw + 0.45;
+    const stairXMax = cx + hw - 0.45;
     // Ramp climbs toward the street-facing side (so you arrive right near the balcony!)
     if (faceDir > 0) {
       this._addRampMesh(stairXMin, stairXMax, stairZMin, stairZMax, 0, y2, 'x', this.matDarkSteel, true);
@@ -2358,6 +2537,12 @@ export class LevelBuilder {
     const landXMax = faceDir > 0 ? (cx + hw - 0.2) : (stairXMin + 0.2);
     this._addBoxElev(Math.max(1.4, landXMax - landXMin), 0.34, 2.6, (landXMin + landXMax) * 0.5, y2 - 0.17, cz + hd - 1.75, this.matConcreteLight, false);
     this._addWalkSurface(landXMin, landXMax, cz + hd - 3.1, cz + hd - 0.4, y2);
+
+    // v9.7: Exterior climbable steel ladder right on the street-facing wall climbing up to the 2nd-floor balcony!
+    this._addLadder(cx + faceDir * (hw + 0.22), cz - hd + 1.15, 0, y2, 'x', faceDir);
+    if (floors >= 3) {
+      this._addLadder(cx + faceDir * (hw + 0.22), cz + hd - 1.15, y2, y3, 'x', faceDir);
+    }
 
     // Street-facing open Tactical Balcony extending 2.4m toward the avenue!
     const balcW = 2.4;
@@ -2793,10 +2978,13 @@ export class LevelBuilder {
     this._addFirePlume( 4.0, 0.0, -152, 2.5, 9);
 
     // --- ELEVATED RAIL YARD CATWALK / CONTROL OVERPASS (y = 3.8m, walkable with ramps on both ends!) ---
-    this._addRampMesh(-11.4, -7.6, -70, -56, 3.8, 0, 'z', this.matDarkSteel, true);
+    this._addRampMesh(-11.4, -7.6, -70, -51, 3.8, 0, 'z', this.matDarkSteel, true);
     this._addBoxElev(4.0, 0.34, 162, -9.5, 3.63, -151, this.matDarkSteel, false);
     this._addWalkSurface(-11.5, -7.5, -232, -70, 3.8);
-    this._addRampMesh(-11.4, -7.6, -246, -232, 0, 3.8, 'z', this.matDarkSteel, true);
+    // v9.7: Two tactical steel access ladders climbing directly up onto the elevated rail-yard catwalk!
+    this._addLadder(-7.38, -112, 0, 3.8, 'x', 1);
+    this._addLadder(-7.38, -184, 0, 3.8, 'x', 1);
+    this._addRampMesh(-11.4, -7.6, -251, -232, 0, 3.8, 'z', this.matDarkSteel, true);
     // Support steel columns & waist-high cover along catwalk
     for (let cz = -74; cz >= -228; cz -= 22) {
       this._addCylinder(0.28, 0.32, 3.7, -11.2, 1.85, cz, this.matDarkSteel, true, false, 10);

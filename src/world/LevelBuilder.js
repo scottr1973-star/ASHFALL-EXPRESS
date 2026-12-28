@@ -1107,24 +1107,99 @@ export class LevelBuilder {
 
   _getVehicleAtlasSpec(variantIdx) {
     if (!this._vehAtlasSpecs) {
+      // v9.4 PIXEL-EXACT UV BOUNDS per 1024x1024 4-quadrant vehicle atlas (zero studio-floor or dark-margin bleed!)
       const defs = [
-        { file: 'veh_police.jpg',  kind: 'police', lightbar: 'police', scaleL: 4.85, scaleW: 1.98, scaleH: 1.56 },
-        { file: 'veh_rescue.jpg',  kind: 'pickup', lightbar: 'amber',  scaleL: 5.20, scaleW: 2.12, scaleH: 1.88 },
-        { file: 'veh_sedan.jpg',   kind: 'sedan',  lightbar: null,     scaleL: 4.72, scaleW: 1.92, scaleH: 1.50 },
-        { file: 'veh_fury_0.jpg',  kind: 'fury',   lightbar: null,     scaleL: 4.95, scaleW: 2.08, scaleH: 1.56 },
-        { file: 'veh_fury_1.jpg',  kind: 'fury',   lightbar: null,     scaleL: 5.10, scaleW: 2.14, scaleH: 1.72 },
-        { file: 'veh_fury_2.jpg',  kind: 'fury',   lightbar: null,     scaleL: 4.75, scaleW: 2.04, scaleH: 1.54 },
-        { file: 'veh_fury_3.jpg',  kind: 'fury',   lightbar: null,     scaleL: 4.95, scaleW: 2.06, scaleH: 1.52 },
-        { file: 'veh_fury_4.jpg',  kind: 'fury',   lightbar: null,     scaleL: 5.05, scaleW: 2.10, scaleH: 1.60 },
+        {
+          file: 'veh_police.jpg', kind: 'police', lightbar: 'police',
+          scaleL: 4.92, scaleW: 1.98, scaleH: 1.54,
+          uv: {
+            top:   [0.015, 0.012, 0.490, 0.988],
+            side:  [0.504, 0.602, 0.994, 0.986],
+            front: [0.532, 0.005, 0.726, 0.354],
+            rear:  [0.774, 0.005, 0.968, 0.354],
+          },
+        },
+        {
+          file: 'veh_rescue.jpg', kind: 'pickup', lightbar: 'amber',
+          scaleL: 5.26, scaleW: 2.12, scaleH: 1.88,
+          uv: {
+            top:   [0.032, 0.010, 0.492, 0.988],
+            side:  [0.504, 0.592, 0.994, 0.872],
+            front: [0.556, 0.056, 0.694, 0.376],
+            rear:  [0.806, 0.056, 0.944, 0.374],
+          },
+        },
+        {
+          file: 'veh_sedan.jpg', kind: 'sedan', lightbar: null,
+          scaleL: 4.76, scaleW: 1.92, scaleH: 1.48,
+          uv: {
+            top:   [0.068, 0.016, 0.494, 0.984],
+            side:  [0.504, 0.614, 0.994, 0.990],
+            front: [0.556, 0.064, 0.694, 0.310],
+            rear:  [0.806, 0.064, 0.944, 0.310],
+          },
+        },
+        {
+          file: 'veh_fury_0.jpg', kind: 'fury', lightbar: null,
+          scaleL: 4.98, scaleW: 2.08, scaleH: 1.56,
+          uv: {
+            top:   [0.008, 0.008, 0.492, 0.992],
+            side:  [0.505, 0.576, 0.995, 0.992],
+            front: [0.525, 0.006, 0.725, 0.494],
+            rear:  [0.775, 0.006, 0.974, 0.494],
+          },
+        },
+        {
+          file: 'veh_fury_1.jpg', kind: 'fury', lightbar: null,
+          scaleL: 5.12, scaleW: 2.14, scaleH: 1.72,
+          uv: {
+            top:   [0.018, 0.008, 0.486, 0.992],
+            side:  [0.504, 0.578, 0.995, 0.986],
+            front: [0.528, 0.012, 0.722, 0.494],
+            rear:  [0.778, 0.006, 0.974, 0.494],
+          },
+        },
+        {
+          file: 'veh_fury_2.jpg', kind: 'fury', lightbar: null,
+          scaleL: 4.78, scaleW: 2.04, scaleH: 1.54,
+          uv: {
+            top:   [0.008, 0.010, 0.490, 0.992],
+            side:  [0.508, 0.574, 0.994, 0.992],
+            front: [0.522, 0.006, 0.728, 0.494],
+            rear:  [0.768, 0.006, 0.982, 0.494],
+          },
+        },
+        {
+          file: 'veh_fury_3.jpg', kind: 'fury', lightbar: null,
+          scaleL: 4.96, scaleW: 2.06, scaleH: 1.52,
+          uv: {
+            top:   [0.006, 0.008, 0.494, 0.992],
+            side:  [0.506, 0.552, 0.994, 0.994],
+            front: [0.524, 0.006, 0.716, 0.494],
+            rear:  [0.782, 0.006, 0.968, 0.494],
+          },
+        },
+        {
+          file: 'veh_fury_4.jpg', kind: 'fury', lightbar: null,
+          scaleL: 5.06, scaleW: 2.10, scaleH: 1.60,
+          uv: {
+            top:   [0.010, 0.008, 0.492, 0.992],
+            side:  [0.504, 0.548, 0.995, 0.988],
+            front: [0.530, 0.008, 0.718, 0.494],
+            rear:  [0.780, 0.006, 0.970, 0.494],
+          },
+        },
       ];
       this._vehAtlasSpecs = defs.map((d) => {
         const tex = this.loader.load(`./assets/textures/vehicles/${d.file}`);
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.anisotropy = 8;
-        const mat = new THREE.MeshStandardMaterial({
+        const mat = new THREE.MeshPhysicalMaterial({
           map: tex,
-          roughness: d.kind === 'fury' ? 0.44 : 0.28,
-          metalness: d.kind === 'fury' ? 0.34 : 0.24,
+          roughness: d.kind === 'fury' ? 0.42 : 0.24,
+          metalness: d.kind === 'fury' ? 0.36 : 0.28,
+          clearcoat: d.kind === 'fury' ? 0.18 : 0.65,
+          clearcoatRoughness: d.kind === 'fury' ? 0.48 : 0.16,
         });
         return { ...d, mat };
       });
@@ -1132,171 +1207,189 @@ export class LevelBuilder {
     return this._vehAtlasSpecs[((variantIdx % this._vehAtlasSpecs.length) + this._vehAtlasSpecs.length) % this._vehAtlasSpecs.length];
   }
 
-  // Maps a BoxGeometry's 6 faces (+X front, -X rear, +Y top, -Y bottom, +Z right side, -Z left side)
-  // onto the packed 1024x1024 4-quadrant 360-degree photographic vehicle atlas!
-  _makeAtlasMappedBox(lenX, hY, widZ, mat, uvOpts = {}) {
-    const geo = new THREE.BoxGeometry(lenX, hY, widZ);
-    const uv = geo.attributes.uv;
-    // BoxGeometry face order in Three.js: 0:+X(Front), 1:-X(Rear), 2:+Y(Top), 3:-Y(Bottom), 4:+Z(Right Side), 5:-Z(Left Side)
-    const setQuad = (faceIdx, u0, v0, u1, v1, rot90 = false, flipU = false) => {
-      const base = faceIdx * 4;
-      const a = flipU ? u1 : u0;
-      const b = flipU ? u0 : u1;
-      if (!rot90) {
-        // default vertex order: TL(0), TR(1), BL(2), BR(3)
-        uv.setXY(base + 0, a, v1);
-        uv.setXY(base + 1, b, v1);
-        uv.setXY(base + 2, a, v0);
-        uv.setXY(base + 3, b, v0);
-      } else {
-        // Rotate 90 deg so vehicle nose (+X) maps to top of atlas (v1)
-        uv.setXY(base + 0, u0, v0);
-        uv.setXY(base + 1, u0, v1);
-        uv.setXY(base + 2, u1, v0);
-        uv.setXY(base + 3, u1, v1);
-      }
-    };
-    const topV0 = uvOpts.topV0 ?? 0.02;
-    const topV1 = uvOpts.topV1 ?? 0.98;
-    const sideU0 = uvOpts.sideU0 ?? 0.515;
-    const sideU1 = uvOpts.sideU1 ?? 0.985;
-    const sideV0 = uvOpts.sideV0 ?? 0.53;
-    const sideV1 = uvOpts.sideV1 ?? 0.97;
-    // v9.1 PIXEL-EXACT UV ALIGNMENT for tightly packed 1024x1024 vehicle atlases!
-    // Side quadrant faces LEFT (nose at u=0.50, tail at u=1.00):
-    //   +Z face (+X is RIGHT) -> flipU = true so nose (+X) maps to u=0.50!
-    //   -Z face (+X is LEFT)  -> flipU = false so nose (+X) maps to u=0.50 ("POLICE 911" reads forward!)
-    // +X = Front Straight-On quadrant (u: 0.505..0.745, v: 0.01..0.49)
-    setQuad(0, 0.505, uvOpts.frontV0 ?? 0.02, 0.745, uvOpts.frontV1 ?? 0.48, false, false);
-    // -X = Rear Straight-On quadrant (u: 0.755..0.995, v: 0.01..0.49)
-    setQuad(1, 0.755, uvOpts.rearV0 ?? 0.02, 0.995, uvOpts.rearV1 ?? 0.48, false, false);
-    // +Y = Top-Down quadrant (u: 0.01..0.49, v: 0.01..0.99, nose at v=0.99 -> +X)
-    setQuad(2, 0.015, topV0, 0.485, topV1, true, false);
-    // -Y = dark underbody
-    setQuad(3, 0.01, 0.01, 0.04, 0.04, false, false);
-    // +Z = Right Side Profile (flipped so nose aligns with +X!)
-    setQuad(4, sideU0, sideV0, sideU1, sideV1, false, true);
-    // -Z = Left Side Profile (unflipped so nose aligns with +X & text reads forward!)
-    setQuad(5, sideU0, sideV0, sideU1, sideV1, false, false);
-    uv.needsUpdate = true;
-    return new THREE.Mesh(geo, mat);
+  _getVehicleShadowTex() {
+    if (!this._vehShadowTex) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 128;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(128, 64, 18, 128, 64, 122);
+      g.addColorStop(0.0, 'rgba(0,0,0,0.82)');
+      g.addColorStop(0.65, 'rgba(0,0,0,0.52)');
+      g.addColorStop(1.0, 'rgba(0,0,0,0.0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 128);
+      this._vehShadowTex = new THREE.CanvasTexture(c);
+    }
+    return this._vehShadowTex;
   }
 
-  // v8.0 PHOTOREALISTIC 360-DEGREE ATLAS VEHICLES (Police Interceptor, Rescue 4x4, Civilian Sedan + 5 Fury War-Rigs!)
+  // v9.4 UNIFIED SMOOTH-CURVED SCULPTED 360-DEGREE ATLAS VEHICLE GEOMETRY
+  // Single high-subdivision (24x10x14) curved body shell with zero leftover polygon boxes or duplicate cylinder wheels!
+  _makeSculptedAtlasVehicleGeo(L, H, W, kind, uvRects) {
+    const geo = new THREE.BoxGeometry(L, H, W, 24, 10, 14);
+    const pos = geo.attributes.position;
+    const nor = geo.attributes.normal;
+    const uv = geo.attributes.uv;
+    const halfL = L * 0.5;
+    const halfH = H * 0.5;
+    const halfW = W * 0.5;
+
+    const [tU0, tV0, tU1, tV1] = uvRects.top;
+    const [sU0, sV0, sU1, sV1] = uvRects.side;
+    const [fU0, fV0, fU1, fV1] = uvRects.front;
+    const [rU0, rV0, rU1, rV1] = uvRects.rear;
+
+    const isPickup = kind === 'pickup';
+    const isFury = kind === 'fury';
+    const smoothstep = (e0, e1, v) => {
+      const t = Math.max(0, Math.min(1, (v - e0) / (e1 - e0)));
+      return t * t * (3 - 2 * t);
+    };
+
+    for (let i = 0; i < pos.count; i++) {
+      const ox = pos.getX(i); // +halfL = nose/front, -halfL = tail/rear
+      const oy = pos.getY(i); // -halfH = tire ground, +halfH = roof peak
+      const oz = pos.getZ(i); // +halfW = right side, -halfW = left side
+
+      const nx = nor.getX(i);
+      const ny = nor.getY(i);
+      const nz = nor.getZ(i);
+
+      const ax = Math.max(-1, Math.min(1, ox / halfL));        // -1 (rear) .. +1 (front)
+      const ay = Math.max(0, Math.min(1, (oy + halfH) / H));   // 0 (ground) .. 1 (roof)
+      const az = Math.max(-1, Math.min(1, oz / halfW));        // -1 (left) .. +1 (right)
+      const tx = (ax + 1) * 0.5;                               // 0 (rear) .. 1 (front)
+      const tz = (az + 1) * 0.5;                               // 0 (left) .. 1 (right)
+
+      // 1. Exact interpolated UV per original face BEFORE sculpting vertices
+      if (nx > 0.5) {
+        // +X Front face: left-to-right across front bumper (az: +1 right -> -1 left)
+        uv.setXY(i, fU0 + (1 - tz) * (fU1 - fU0), fV0 + ay * (fV1 - fV0));
+      } else if (nx < -0.5) {
+        // -X Rear face: left-to-right across rear bumper (az: -1 left -> +1 right)
+        uv.setXY(i, rU0 + tz * (rU1 - rU0), rV0 + ay * (rV1 - rV0));
+      } else if (ny > 0.5) {
+        // +Y Top face: nose (+X, tx=1) at top of atlas (tV1), tail (-X, tx=0) at bottom (tV0)
+        uv.setXY(i, tU0 + tz * (tU1 - tU0), tV0 + tx * (tV1 - tV0));
+      } else if (ny < -0.5) {
+        // -Y Underbody (dark sample)
+        uv.setXY(i, 0.015, 0.015);
+      } else if (nz > 0.5) {
+        // +Z Right side profile (atlas faces LEFT: nose at sU0, tail at sU1 -> flip U so +X nose hits sU0)
+        uv.setXY(i, sU1 - tx * (sU1 - sU0), sV0 + ay * (sV1 - sV0));
+      } else {
+        // -Z Left side profile (atlas faces LEFT: nose at sU0, tail at sU1 -> +X nose hits sU0, "POLICE 911" reads forward)
+        uv.setXY(i, sU1 - tx * (sU1 - sU0), sV0 + ay * (sV1 - sV0));
+      }
+
+      // 2. Smooth-curved 3D automotive body sculpting (tires stay planted at y=0, smooth hood/windshield/roof/fenders!)
+      let topProfile = 1.0;
+      if (isPickup) {
+        // Crew-cab pickup: sloped front hood -> full-height cab -> slightly lower rear cargo rack/bed
+        if (ax > 0.30) {
+          const t = smoothstep(0.30, 0.98, ax);
+          topProfile = 1.0 - 0.33 * Math.pow(t, 0.95);
+        } else if (ax < -0.22) {
+          const t = smoothstep(-0.22, -0.52, ax);
+          topProfile = 1.0 - 0.22 * t;
+        }
+      } else if (isFury) {
+        // Aggressive fastback muscle / war-rig profile
+        if (ax > 0.20) {
+          const t = smoothstep(0.20, 0.98, ax);
+          topProfile = 1.0 - 0.36 * Math.pow(t, 0.92);
+        } else if (ax < -0.32) {
+          const t = smoothstep(-0.32, -0.98, ax);
+          topProfile = 1.0 - 0.28 * Math.pow(t, 1.05);
+        }
+      } else {
+        // Sleek curved sedan / police interceptor profile
+        if (ax > 0.22) {
+          const t = smoothstep(0.22, 0.98, ax);
+          topProfile = 1.0 - 0.38 * Math.pow(t, 0.88);
+        } else if (ax < -0.36) {
+          const t = smoothstep(-0.36, -0.98, ax);
+          topProfile = 1.0 - 0.32 * Math.pow(t, 0.95);
+        }
+      }
+
+      // Gentle roof/hood lateral crown so light rolls smoothly across the top
+      const crown = (1.0 - az * az) * 0.045 * Math.pow(ay, 1.4);
+
+      // Apply height curve strictly above tire/beltline so the photographic wheels stay round & undistorted!
+      const beltT = smoothstep(0.46, 1.0, ay);
+      const sculptedAy = ay * (1.0 - beltT + beltT * topProfile) + crown;
+      const newY = sculptedAy * H; // Grounded at y = 0 .. H
+
+      // Smooth tumblehome (curved side windows + rounded roof shoulders)
+      const cabinNarrow = Math.pow(smoothstep(0.48, 1.0, ay), 1.35) * (isPickup ? 0.13 : 0.19);
+      // Rounded nose & tail bumper corners (no sharp 90-degree box edges!)
+      const endRound = Math.pow(Math.max(0, Math.abs(ax) - 0.62) / 0.38, 2.2) * 0.11;
+      // Subtle lower rocker tuck
+      const rockerTuck = Math.pow(Math.max(0, 0.12 - ay) / 0.12, 1.8) * 0.035;
+      const zScale = Math.max(0.70, 1.0 - cabinNarrow - endRound - rockerTuck);
+      const newZ = oz * zScale;
+
+      // Subtle aerodynamic nose & rear bumper wraparound curve in X
+      const sideCurve = Math.pow(Math.abs(az), 2.2) * 0.045;
+      const topSlopeX = (ax > 0 ? 1 : -1) * Math.pow(smoothstep(0.60, 1.0, ay), 1.5) * 0.025;
+      const xScale = 1.0 - sideCurve * Math.pow(Math.abs(ax), 2.0) - Math.abs(topSlopeX);
+      const newX = ox * xScale;
+
+      pos.setXYZ(i, newX, newY, newZ);
+    }
+
+    pos.needsUpdate = true;
+    uv.needsUpdate = true;
+    geo.computeVertexNormals();
+    geo.computeBoundingSphere();
+    return geo;
+  }
+
+  // v9.4 CLEAN SCULPTED 360-DEGREE ATLAS VEHICLES — ZERO LEFTOVER POLYGON WHEELS, BUMPERS, OR BLOCKS!
   _addRoundedVehicle(x, z, rotY = 0.2, variantIdx = 0, burning = false) {
     const grp = new THREE.Group();
     const spec = this._getVehicleAtlasSpec(variantIdx);
     const L = spec.scaleL;
     const W = spec.scaleW;
     const H = spec.scaleH;
-    const isPickup = spec.kind === 'pickup';
 
-    const trimMat = new THREE.MeshStandardMaterial({ color: 0x1a1c20, roughness: 0.65, metalness: 0.28 });
-    const alloyMat = new THREE.MeshStandardMaterial({ color: 0xd6dde4, roughness: 0.22, metalness: 0.85 });
-
-    // 1. Lower sculpted body hull (strictly beltline-to-rocker panel so wheels & doors align 1:1 with ZERO studio bleed!)
-    const lowerH = H * 0.56;
-    const hull = this._makeAtlasMappedBox(L, lowerH, W, spec.mat, {
-      sideU0: 0.505, sideU1: 0.995,
-      sideV0: 0.54,  sideV1: 0.77,
-      frontV0: 0.05, frontV1: 0.28,
-      rearV0: 0.05,  rearV1: 0.28,
-      topV0: 0.015,  topV1: 0.985,
-    });
-    hull.position.set(0, 0.32 + lowerH * 0.5, 0);
+    // 1. Single unified smooth-curved sculpted 3D vehicle body (grounded flush at y = 0)
+    const bodyGeo = this._makeSculptedAtlasVehicleGeo(L, H, W, spec.kind, spec.uv);
+    const hull = new THREE.Mesh(bodyGeo, spec.mat);
+    hull.castShadow = true;
+    hull.receiveShadow = true;
     grp.add(hull);
 
-    // 2. Sculpted sloped-windshield upper cabin greenhouse (tapered roof so it reads like a real car silhouette!)
-    const cabL = isPickup ? L * 0.42 : L * 0.52;
-    const cabX = isPickup ? L * 0.04 : -L * 0.07;
-    const cabH = H * 0.42;
-    const cabW = W * 0.86;
-    const cabin = this._makeAtlasMappedBox(cabL, cabH, cabW, spec.mat, {
-      sideU0: isPickup ? 0.65 : 0.63,
-      sideU1: isPickup ? 0.87 : 0.89,
-      sideV0: 0.77, sideV1: 0.985,
-      frontV0: 0.27, frontV1: 0.47,
-      rearV0: 0.27,  rearV1: 0.47,
-      topV0: isPickup ? 0.36 : 0.24,
-      topV1: isPickup ? 0.72 : 0.76,
+    // 2. Soft grounded contact shadow underneath tires so vehicle sits solidly on wet asphalt
+    const shadowMat = new THREE.MeshBasicMaterial({
+      map: this._getVehicleShadowTex(),
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.85,
     });
-    // Taper top vertices of cabin inward (sloped windshield, rear glass, and tumblehome side windows!)
-    const cPos = cabin.geometry.attributes.position;
-    for (let i = 0; i < cPos.count; i++) {
-      if (cPos.getY(i) > 0) {
-        cPos.setX(i, cPos.getX(i) * 0.74);
-        cPos.setZ(i, cPos.getZ(i) * 0.84);
-      }
-    }
-    cPos.needsUpdate = true;
-    cabin.geometry.computeVertexNormals();
-    cabin.position.set(cabX, 0.32 + lowerH + cabH * 0.46, 0);
-    grp.add(cabin);
+    const shadowPlane = new THREE.Mesh(new THREE.PlaneGeometry(L * 1.08, W * 1.18), shadowMat);
+    shadowPlane.rotation.x = -Math.PI / 2;
+    shadowPlane.position.set(0, 0.016, 0);
+    grp.add(shadowPlane);
 
-    // 3. Heavy dark undercarriage skidplate & bumpers
-    const under = new THREE.Mesh(new THREE.BoxGeometry(L * 0.92, 0.14, W * 0.82), trimMat);
-    under.position.set(0, 0.28, 0);
-    const bumpF = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, W * 0.96), trimMat);
-    bumpF.position.set(L * 0.50 + 0.04, 0.44, 0);
-    const bumpR = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, W * 0.96), trimMat);
-    bumpR.position.set(-L * 0.50 - 0.04, 0.44, 0);
-    grp.add(under, bumpF, bumpR);
-
-    // 4. Four 3D Tires + 5-Spoke Alloy Wheels
-    const wheelR = isPickup ? 0.44 : 0.39;
-    const axleX = L * 0.31;
-    const axleZ = W * 0.48;
-    const tireGeo = new THREE.CylinderGeometry(wheelR, wheelR, 0.28, 20);
-    const rimGeo = new THREE.CylinderGeometry(wheelR * 0.62, wheelR * 0.62, 0.30, 14);
-    for (const [wx, wz] of [[-axleX, axleZ], [axleX, axleZ], [-axleX, -axleZ], [axleX, -axleZ]]) {
-      const tire = new THREE.Mesh(tireGeo, this.matTire);
-      tire.rotation.x = Math.PI / 2; tire.position.set(wx, wheelR, wz);
-      const rim = new THREE.Mesh(rimGeo, alloyMat);
-      rim.rotation.x = Math.PI / 2; rim.position.set(wx, wheelR, wz);
-      grp.add(tire, rim);
-    }
-
-    // 5. Crisp Headlight & Taillight Glow Strips (Zero extra PointLights!)
-    const hlMat = new THREE.MeshBasicMaterial({ color: 0xfff6d8 });
-    const tlMat = new THREE.MeshBasicMaterial({ color: 0xff2618 });
-    for (const sz of [-W * 0.34, W * 0.34]) {
-      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.32), hlMat);
-      hl.position.set(L * 0.50 + 0.02, 0.72, sz);
-      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.34), tlMat);
-      tl.position.set(-L * 0.50 - 0.02, 0.74, sz);
-      grp.add(hl, tl);
-    }
-
-    // 6. Police / Rescue Lightbars + Push Bars (Additive glow halos — ZERO PointLights!)
-    const roofTopY = 0.34 + lowerH + cabH * 0.92;
+    // 3. Subtle additive glow halos ONLY over the photographic police/rescue roof lightbars (zero solid polygon cubes!)
     if (spec.lightbar === 'police') {
-      const barBase = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.07, 1.16), trimMat);
-      barBase.position.set(cabX, roofTopY + 0.04, 0);
-      const barRed = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.11, 0.46), new THREE.MeshBasicMaterial({ color: 0xff2222 }));
-      barRed.position.set(cabX, roofTopY + 0.11, -0.32);
-      const barBlue = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.11, 0.46), new THREE.MeshBasicMaterial({ color: 0x2288ff }));
-      barBlue.position.set(cabX, roofTopY + 0.11, 0.32);
-      const pushBar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.58, 0.96), trimMat);
-      pushBar.position.set(L * 0.50 + 0.14, 0.64, 0);
       const redHalo = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: this.warmHaloTex, color: 0xff2828, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false,
+        map: this.warmHaloTex, color: 0xff2828, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false,
       }));
-      redHalo.position.set(cabX, roofTopY + 0.22, -0.36); redHalo.scale.set(1.6, 1.2, 1);
+      redHalo.position.set(-L * 0.03, H + 0.14, -0.34); redHalo.scale.set(1.45, 1.05, 1);
       const blueHalo = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: this.warmHaloTex, color: 0x2a8cff, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false,
+        map: this.warmHaloTex, color: 0x2a8cff, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false,
       }));
-      blueHalo.position.set(cabX, roofTopY + 0.22, 0.36); blueHalo.scale.set(1.6, 1.2, 1);
-      grp.add(barBase, barRed, barBlue, pushBar, redHalo, blueHalo);
+      blueHalo.position.set(-L * 0.03, H + 0.14, 0.34); blueHalo.scale.set(1.45, 1.05, 1);
+      grp.add(redHalo, blueHalo);
     } else if (spec.lightbar === 'amber') {
-      const barBase = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.08, 1.20), trimMat);
-      barBase.position.set(cabX, roofTopY + 0.04, 0);
-      const barAmb = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.11, 1.06), new THREE.MeshBasicMaterial({ color: 0xff9a18 }));
-      barAmb.position.set(cabX, roofTopY + 0.11, 0);
       const ambHalo = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: this.warmHaloTex, color: 0xffa428, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false,
+        map: this.warmHaloTex, color: 0xffa428, transparent: true, opacity: 0.60, blending: THREE.AdditiveBlending, depthWrite: false,
       }));
-      ambHalo.position.set(cabX, roofTopY + 0.22, 0); ambHalo.scale.set(2.0, 1.3, 1);
-      grp.add(barBase, barAmb, ambHalo);
+      ambHalo.position.set(L * 0.04, H + 0.14, 0); ambHalo.scale.set(1.85, 1.15, 1);
+      grp.add(ambHalo);
     }
 
     grp.position.set(x, 0, z);
@@ -1310,7 +1403,10 @@ export class LevelBuilder {
     this.coverNodes.push({ x, z: z - halfZ - 0.9, occupied: false });
 
     if (burning) {
-      this._addFirePlume(x + 0.9, 1.15, z, 2.2, 8);
+      // Anchor fire directly on the sculpted front hood (zero floating flames!)
+      const hx = x + Math.cos(rotY) * (L * 0.28);
+      const hz = z - Math.sin(rotY) * (L * 0.28);
+      this._addFirePlume(hx, H * 0.56, hz, 2.0, 8);
     }
 
     this.explodables.push({
@@ -2372,7 +2468,7 @@ export class LevelBuilder {
       this._addDiversifiedStructure( 48.0, z, 11.0, hR, 22.0, s1Idx + 2);
     }
     // v9.3 Tactful Industrial Branding & Weathered Posters in Ash District (never cluttered)
-    this._addIndustrialSignage(-42.2, 6.4, -26, 7.2, 4.0, Math.PI * 0.5, './assets/textures/ads/moonskai_labs_industrial.jpg', { emissiveIntensity: 0.28 });
+    this._addIndustrialSignage(-42.2, 6.4, -26, 5.0, 5.0, Math.PI * 0.5, './assets/textures/ads/moonskai_labs_industrial.jpg', { emissiveIntensity: 0.28 });
     this._addIndustrialSignage( 42.2, 3.6, -54, 3.0, 4.4, -Math.PI * 0.5, './assets/textures/ads/ad_pronome_poster.jpg');
     this._addIndustrialSignage(-42.2, 3.6, -92, 3.0, 4.4, Math.PI * 0.5, './assets/textures/ads/ad_glass_labyrinth.jpg');
     this._addIndustrialSignage( 25.0, 8.6, -78, 9.2, 5.2, -0.28, './assets/textures/ads/ad_mge_billboard.jpg', { scaffold: true, emissiveIntensity: 0.30 });
@@ -2544,7 +2640,7 @@ export class LevelBuilder {
       this._addDiversifiedStructure( 28, z, 12, 11.5 + ((fIdx + 1) % 3) * 2.5, 24, fIdx + 1);
     }
     // v9.3 Tactful Foundry Yards Moonskai Labs Industrial Plaque & Weathered Posters
-    this._addIndustrialSignage(-21.8, 5.8, -46, 6.8, 3.8, Math.PI * 0.5, './assets/textures/ads/moonskai_labs_industrial.jpg', { emissiveIntensity: 0.26 });
+    this._addIndustrialSignage(-21.8, 5.8, -46, 4.8, 4.8, Math.PI * 0.5, './assets/textures/ads/moonskai_labs_industrial.jpg', { emissiveIntensity: 0.26 });
     this._addIndustrialSignage( 21.8, 3.5, -96, 3.0, 4.4, -Math.PI * 0.5, './assets/textures/ads/ad_photon_racer_poster.jpg');
     this._addIndustrialSignage(-21.8, 3.5, -152, 3.0, 4.4, Math.PI * 0.5, './assets/textures/ads/ad_pronome_poster.jpg');
     if (false) {
@@ -2619,7 +2715,7 @@ export class LevelBuilder {
       this._addDiversifiedStructure(-24.5, z, 10.8, 10.5 + (ryIdx % 3) * 2.2, 24.0, ryIdx);
     }
     // v9.3 Tactful Rail Yard Moonskai Labs Depot Sign & Weathered Photon Racer Billboard
-    this._addIndustrialSignage(-18.8, 5.6, -42, 6.4, 3.6, Math.PI * 0.5, './assets/textures/ads/moonskai_labs_industrial.jpg', { emissiveIntensity: 0.26 });
+    this._addIndustrialSignage(-18.8, 5.6, -42, 4.6, 4.6, Math.PI * 0.5, './assets/textures/ads/moonskai_labs_industrial.jpg', { emissiveIntensity: 0.26 });
     this._addIndustrialSignage( 15.5, 7.6, -98, 8.4, 4.7, -0.35, './assets/textures/ads/ad_photon_racer_bb.jpg', { scaffold: true, emissiveIntensity: 0.28 });
     // Diversified freight yard containers, silos, pallets, sandbags & utility boxes
     this._addShippingContainer(-14.2, -18, 0.08, 0xffffff, 6.2, 0);

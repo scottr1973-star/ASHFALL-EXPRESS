@@ -134,6 +134,7 @@ const state = {
   yaw: 0,
   pitch: 0,
   velY: 0,
+  vaultTimer: 0,
   grounded: true,
   crouched: false,
   eyeHeight: 1.75,
@@ -428,6 +429,7 @@ function loadStage(idx, resetTimer = false, silent = false) {
   state.yaw = 0;
   state.pitch = 0;
   state.velY = 0;
+  state.vaultTimer = 0;
   state.grounded = true;
   state.crouched = false;
   state.eyeHeight = 1.75;
@@ -967,7 +969,7 @@ function animate(now) {
 
     if (state.vaultTimer > 0) state.vaultTimer = Math.max(0, state.vaultTimer - dt);
     const curFeetY = Math.max(0, camera.position.y - state.eyeHeight);
-    const climbZone = (state.vaultTimer <= 0 && level.getClimbZone)
+    const climbZone = (!(state.vaultTimer > 0) && level.getClimbZone)
       ? level.getClimbZone(camera.position.x, camera.position.z, curFeetY)
       : null;
     const climbing = Boolean(climbZone && (moveF > 0.18 || moveF < -0.18 || state.keys['Space']));

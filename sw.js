@@ -1,5 +1,5 @@
 // Ashfall Express — PWA Offline Service Worker (v4.0)
-const CACHE_NAME = 'ashfall-express-v10-0-pro-polish';
+const CACHE_NAME = 'ashfall-express-v10-1-fence-los-fix';
 const CORE_ASSETS = [
   './',
   './index.html',

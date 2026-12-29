@@ -303,6 +303,7 @@ export class LevelBuilder {
     this.group = new THREE.Group();
     this.scene.add(this.group);
     this.colliders = [];
+    this.losBlockers = [];
     this.walkSurfaces = [];
     this.ladders = [];
     this.climbFences = [];
@@ -1524,7 +1525,7 @@ export class LevelBuilder {
       if (feetY <= fn.topY + 0.35) {
         const cx = Math.max(fn.minX, Math.min(x, fn.maxX));
         const cz = Math.max(fn.minZ, Math.min(z, fn.maxZ));
-        if (Math.hypot(x - cx, z - cz) <= 1.18) {
+        if (Math.hypot(x - cx, z - cz) <= 1.28) {
           return { kind: 'fence', minY: 0, maxY: fn.topY, cx: fn.cx, cz: fn.cz, crossAxis: fn.crossAxis };
         }
       }
@@ -1532,16 +1533,19 @@ export class LevelBuilder {
     return null;
   }
 
-  _addBoxElev(w, h, d, x, y, z, mat, collide = true, isCover = false) {
+  _addBoxElev(w, h, d, x, y, z, mat, collide = true, isCover = false, blocksLOS = true) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
     m.position.set(x, y, z);
     this.group.add(m);
+    const boxBounds = {
+      minX: x - w / 2, maxX: x + w / 2,
+      minZ: z - d / 2, maxZ: z + d / 2,
+      minY: y - h / 2, maxY: y + h / 2,
+    };
     if (collide) {
-      this.colliders.push({
-        minX: x - w / 2, maxX: x + w / 2,
-        minZ: z - d / 2, maxZ: z + d / 2,
-        minY: y - h / 2, maxY: y + h / 2,
-      });
+      this.colliders.push(boxBounds);
+    } else if (blocksLOS) {
+      this.losBlockers.push(boxBounds);
     }
     if (isCover) this.coverNodes.push({ x, z: z - d / 2 - 0.75, occupied: false });
     return m;
@@ -2766,6 +2770,7 @@ export class LevelBuilder {
   buildStage(stageIdx) {
     while (this.group.children.length > 0) this.group.remove(this.group.children.pop());
     this.colliders = [];
+    this.losBlockers = [];
     this.walkSurfaces = [];
     this.ladders = [];
     this.climbFences = [];
@@ -4100,46 +4105,67 @@ export class LevelBuilder {
     let bestT = maxDist;
     let hit = false;
 
-    for (const c of this.colliders) {
-      if (c.maxY < 0.85) continue;
-      const t1 = (c.minX - o.x) * invX, t2 = (c.maxX - o.x) * invX;
-      let tmin = Math.min(t1, t2), tmax = Math.max(t1, t2);
-      const ty1 = ((c.minY || 0) - o.y) * invY, ty2 = (c.maxY - o.y) * invY;
-      tmin = Math.max(tmin, Math.min(ty1, ty2));
-      tmax = Math.min(tmax, Math.max(ty1, ty2));
-      const tz1 = (c.minZ - o.z) * invZ, tz2 = (c.maxZ - o.z) * invZ;
-      tmin = Math.max(tmin, Math.min(tz1, tz2));
-      tmax = Math.min(tmax, Math.max(tz1, tz2));
+    const testList = (arr, isLosOnly) => {
+      for (let i = 0; i < arr.length; i++) {
+        const c = arr[i];
+        if (!isLosOnly && (c.isFence || c.maxY < 0.85)) continue;
+        const cMinY = c.minY || 0;
+        const t1 = (c.minX - o.x) * invX, t2 = (c.maxX - o.x) * invX;
+        let tmin = Math.min(t1, t2), tmax = Math.max(t1, t2);
+        const ty1 = (cMinY - o.y) * invY, ty2 = (c.maxY - o.y) * invY;
+        tmin = Math.max(tmin, Math.min(ty1, ty2));
+        tmax = Math.min(tmax, Math.max(ty1, ty2));
+        const tz1 = (c.minZ - o.z) * invZ, tz2 = (c.maxZ - o.z) * invZ;
+        tmin = Math.max(tmin, Math.min(tz1, tz2));
+        tmax = Math.min(tmax, Math.max(tz1, tz2));
 
-      if (tmax >= Math.max(0.08, tmin) && tmin < bestT) {
-        bestT = Math.max(0.08, tmin);
-        hit = true;
+        if (tmax >= Math.max(0.08, tmin) && tmin < bestT) {
+          bestT = Math.max(0.08, tmin);
+          hit = true;
+        }
       }
-    }
+    };
+    testList(this.colliders, false);
+    if (this.losBlockers && this.losBlockers.length > 0) testList(this.losBlockers, true);
     if (!hit) return null;
     const point = o.clone().addScaledVector(d, bestT);
     return { distance: bestT, point };
   }
 
   hasLineOfSight(ax, az, bx, bz, ay = 1.4, by = 1.4) {
+    // v10.1 True 3D ray-AABB slab intersection across ALL solid colliders AND building floors/roofs/lintels/upper facades!
     const dx = bx - ax;
+    const dy = by - ay;
     const dz = bz - az;
     const invX = Math.abs(dx) > 1e-6 ? 1 / dx : 1e9;
+    const invY = Math.abs(dy) > 1e-6 ? 1 / dy : 1e9;
     const invZ = Math.abs(dz) > 1e-6 ? 1 / dz : 1e9;
-    for (const c of this.colliders) {
-      const cMinY = c.minY || 0;
-      if (c.maxY - cMinY < 1.25) continue;
-      const tx1 = (c.minX - ax) * invX, tx2 = (c.maxX - ax) * invX;
-      let tmin = Math.min(tx1, tx2), tmax = Math.max(tx1, tx2);
-      const tz1 = (c.minZ - az) * invZ, tz2 = (c.maxZ - az) * invZ;
-      tmin = Math.max(tmin, Math.min(tz1, tz2));
-      tmax = Math.min(tmax, Math.max(tz1, tz2));
-      if (tmax >= Math.max(0.02, tmin) && tmin <= 0.98) {
-        const hitT = Math.max(0.02, tmin);
-        const rayY = ay + (by - ay) * hitT;
-        if (rayY >= cMinY && rayY <= c.maxY) return false;
+
+    const blockedBy = (arr, isLosOnly) => {
+      for (let i = 0; i < arr.length; i++) {
+        const c = arr[i];
+        const cMinY = c.minY || 0;
+        if (!isLosOnly) {
+          if (c.isFence) continue;
+          if (c.maxY - cMinY < 0.30 && cMinY < 0.25) continue;
+        }
+        const tx1 = (c.minX - ax) * invX, tx2 = (c.maxX - ax) * invX;
+        let tmin = Math.min(tx1, tx2), tmax = Math.max(tx1, tx2);
+        const ty1 = (cMinY - ay) * invY, ty2 = (c.maxY - ay) * invY;
+        tmin = Math.max(tmin, Math.min(ty1, ty2));
+        tmax = Math.min(tmax, Math.max(ty1, ty2));
+        const tz1 = (c.minZ - az) * invZ, tz2 = (c.maxZ - az) * invZ;
+        tmin = Math.max(tmin, Math.min(tz1, tz2));
+        tmax = Math.min(tmax, Math.max(tz1, tz2));
+        if (tmax >= Math.max(0.015, tmin) && tmin <= 0.985) {
+          return true;
+        }
       }
-    }
+      return false;
+    };
+
+    if (blockedBy(this.colliders, false)) return false;
+    if (this.losBlockers && this.losBlockers.length > 0 && blockedBy(this.losBlockers, true)) return false;
     return true;
   }
 }

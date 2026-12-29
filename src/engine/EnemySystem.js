@@ -631,7 +631,12 @@ export class EnemySystem {
           }
         } else if (e.aiState === 'PEEK_FIRE') {
           this._setPose(e, 'stand');
-          const hasLOS = level.hasLineOfSight(e.root.position.x, e.root.position.z, playerPos.x, playerPos.z, e.root.position.y + 1.35, playerPos.y);
+          const muzzleY = e.root.position.y + e.cfg.height * 0.65;
+          const hasLOS = level.hasLineOfSight(
+            e.root.position.x, e.root.position.z,
+            playerPos.x, playerPos.z,
+            muzzleY, playerPos.y - 0.12
+          );
 
           e.shotTimer -= dt;
           if (e.burstLeft > 0 && e.shotTimer <= 0 && hasLOS) {
@@ -642,12 +647,21 @@ export class EnemySystem {
             e.staggerTilt = 0.05;
             this.audio.playSfx(e.cfg.isBoss || e.type === 'heavy' ? 'shotgun' : 'pistol', 0.30, 0.14, 0.28);
 
-            const start = new THREE.Vector3(e.root.position.x, e.root.position.y + e.cfg.height * 0.65, e.root.position.z);
+            const start = new THREE.Vector3(e.root.position.x, muzzleY, e.root.position.z);
             const end = new THREE.Vector3(
-              playerPos.x + (Math.random() - 0.5) * 0.85,
-              playerPos.y - 0.15 + (Math.random() - 0.5) * 0.55,
+              playerPos.x + (Math.random() - 0.5) * 0.72,
+              playerPos.y - 0.15 + (Math.random() - 0.5) * 0.42,
               playerPos.z
             );
+            // Clamp tracer to any solid building/wall obstacle so tracers never visibly pass through structures
+            if (typeof level.raycastWorldObstacle === 'function') {
+              const dir = end.clone().sub(start);
+              const shotDist = dir.length();
+              if (shotDist > 0.1) {
+                const hitWall = level.raycastWorldObstacle({ ray: { origin: start, direction: dir.divideScalar(shotDist) } }, shotDist);
+                if (hitWall && hitWall.point) end.copy(hitWall.point);
+              }
+            }
             this._spawnTracer(start, end);
 
             const hitChance = Math.max(0.16, 0.64 - dist * 0.012);
@@ -675,6 +689,9 @@ export class EnemySystem {
       if (e.elevated) {
         e.root.position.x = THREE.MathUtils.clamp(e.root.position.x, e.homeX - 2.4, e.homeX + 2.4);
         e.root.position.z = THREE.MathUtils.clamp(e.root.position.z, e.homeZ - 3.6, e.homeZ + 3.6);
+      }
+      if (typeof level.resolvePlayerCollision === 'function') {
+        level.resolvePlayerCollision(e.root.position, 0.44, e.root.position.y);
       }
       if (typeof level.getFloorHeight === 'function') {
         const floorY = level.getFloorHeight(e.root.position.x, e.root.position.z, e.root.position.y);

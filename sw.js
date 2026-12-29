@@ -1,5 +1,5 @@
 // Ashfall Express — PWA Offline Service Worker (v4.0)
-const CACHE_NAME = 'ashfall-express-v9-9-render-fix';
+const CACHE_NAME = 'ashfall-express-v10-0-pro-polish';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -64,6 +64,7 @@ const CORE_ASSETS = [
   './assets/textures/train_ceiling_ribs.jpg',
   './assets/textures/train_rubber_floor.jpg',
   './assets/textures/vehicles/veh_police.jpg',
+  './assets/textures/vehicles/veh_police_right.jpg',
   './assets/textures/vehicles/veh_rescue.jpg',
   './assets/textures/vehicles/veh_sedan.jpg',
   './assets/textures/vehicles/veh_fury_0.jpg',

@@ -550,6 +550,176 @@ export class LevelBuilder {
     return tex;
   }
 
+  // v10.0 PRO-POLISH WEATHERED PBR CANVAS MATERIAL GENERATORS (ZERO FLAT UNTEXTURED PRIMITIVES!)
+  _makeHazardChevronMat() {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#d99e16'; g.fillRect(0, 0, 256, 256);
+    g.fillStyle = '#18181a';
+    for (let i = -256; i < 512; i += 64) {
+      g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 32, 0); g.lineTo(i - 224, 256); g.lineTo(i - 256, 256); g.closePath(); g.fill();
+    }
+    // Scuffs & industrial grime
+    for (let i = 0; i < 220; i++) {
+      const rx = (i * 53) % 256, ry = (i * 97) % 256;
+      g.fillStyle = i % 2 === 0 ? 'rgba(42,34,28,0.22)' : 'rgba(255,235,170,0.16)';
+      g.fillRect(rx, ry, 4 + (i % 9), 2 + (i % 5));
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    return new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.025, roughness: 0.52, metalness: 0.28 });
+  }
+
+  _makeWeatheredConcreteMat() {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+    const g = c.getContext('2d');
+    g.fillStyle = '#686058'; g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 2800; i++) {
+      const x = (i * 73) % 512, y = (i * 131) % 512, sz = 1 + (i % 4);
+      const v = 76 + (i % 44);
+      g.fillStyle = `rgba(${v},${v - 5},${v - 9},0.28)`;
+      g.fillRect(x, y, sz, sz);
+    }
+    // Formwork panel seams & tie-rod holes
+    g.strokeStyle = 'rgba(28,24,20,0.34)'; g.lineWidth = 2;
+    for (let p = 128; p < 512; p += 128) {
+      g.beginPath(); g.moveTo(0, p); g.lineTo(512, p); g.stroke();
+      g.beginPath(); g.moveTo(p, 0); g.lineTo(p, 512); g.stroke();
+    }
+    // Subtle rain staining streaks
+    for (let s = 0; s < 24; s++) {
+      const sx = (s * 43 + 17) % 512;
+      const sg = g.createLinearGradient(sx, 0, sx, 220 + (s % 5) * 45);
+      sg.addColorStop(0, 'rgba(32,26,22,0.22)'); sg.addColorStop(1, 'rgba(32,26,22,0)');
+      g.fillStyle = sg; g.fillRect(sx, 0, 6 + (s % 8), 260);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(2, 2);
+    return new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.045, roughness: 0.86, metalness: 0.06 });
+  }
+
+  _makeTileFloorMat() {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+    const g = c.getContext('2d');
+    g.fillStyle = '#47403b'; g.fillRect(0, 0, 512, 512);
+    for (let ty = 0; ty < 4; ty++) {
+      for (let tx = 0; tx < 4; tx++) {
+        const shade = 64 + ((tx * 11 + ty * 17) % 16);
+        g.fillStyle = `rgb(${shade + 4},${shade},${shade - 4})`;
+        g.fillRect(tx * 128 + 3, ty * 128 + 3, 122, 122);
+      }
+    }
+    for (let i = 0; i < 1600; i++) {
+      g.fillStyle = i % 2 ? 'rgba(20,17,15,0.22)' : 'rgba(130,118,106,0.14)';
+      g.fillRect((i * 89) % 512, (i * 53) % 512, 2 + (i % 4), 2 + (i % 3));
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(3, 4);
+    return new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.035, roughness: 0.76, metalness: 0.12 });
+  }
+
+  _makeBrushedSteelMat(baseHex, darkHex, roughness = 0.34, metalness = 0.84, bumpScale = 0.04) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = baseHex; g.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y += 2) {
+      g.fillStyle = y % 4 === 0 ? 'rgba(255,255,255,0.055)' : 'rgba(0,0,0,0.07)';
+      g.fillRect(0, y, 256, 1);
+    }
+    g.strokeStyle = darkHex; g.lineWidth = 2; g.strokeRect(4, 4, 248, 248);
+    // Corner rivets & edge wear
+    g.fillStyle = 'rgba(255,255,255,0.22)';
+    for (const [rx, ry] of [[14,14],[242,14],[14,242],[242,242],[128,14],[128,242]]) {
+      g.beginPath(); g.arc(rx, ry, 3.2, 0, Math.PI * 2); g.fill();
+    }
+    for (let i = 0; i < 140; i++) {
+      g.fillStyle = i % 3 === 0 ? 'rgba(130,68,32,0.16)' : 'rgba(0,0,0,0.12)';
+      g.fillRect((i * 47) % 256, (i * 83) % 256, 4 + (i % 10), 2 + (i % 4));
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    return new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale, roughness, metalness });
+  }
+
+  _makeDumpsterMat() {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#2b4736'; g.fillRect(0, 0, 512, 256);
+    // Corrugated vertical stiffening ribs
+    for (let x = 24; x < 512; x += 48) {
+      g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(x, 0, 10, 256);
+      g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(x + 10, 0, 6, 256);
+    }
+    // Bottom rust & splash grime gradient
+    const rg = g.createLinearGradient(0, 155, 0, 256);
+    rg.addColorStop(0, 'rgba(92,46,24,0)'); rg.addColorStop(1, 'rgba(84,40,20,0.72)');
+    g.fillStyle = rg; g.fillRect(0, 155, 512, 101);
+    // Scratches & chipped paint
+    for (let i = 0; i < 240; i++) {
+      g.fillStyle = i % 3 === 0 ? 'rgba(138,76,38,0.34)' : 'rgba(22,28,24,0.26)';
+      g.fillRect((i * 67) % 512, (i * 41) % 256, 4 + (i % 14), 2 + (i % 5));
+    }
+    // Stenciled industrial sanitation warning
+    g.fillStyle = 'rgba(232,226,204,0.78)';
+    g.font = 'bold 24px monospace'; g.textAlign = 'center';
+    g.fillText('ASHFALL SANITATION', 256, 86);
+    g.font = 'bold 16px monospace';
+    g.fillText('CAUTION • DO NOT BLOCK', 256, 114);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.045, roughness: 0.62, metalness: 0.48 });
+  }
+
+  _makeFuelDrumMat(baseHex = '#b82314', label = 'FLAMMABLE') {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = baseHex; g.fillRect(0, 0, 512, 256);
+    // Center band + oil drips + weathered rust
+    g.fillStyle = 'rgba(20,18,16,0.24)'; g.fillRect(0, 0, 512, 26); g.fillRect(0, 230, 512, 26);
+    g.fillStyle = 'rgba(245,236,216,0.88)'; g.fillRect(0, 96, 512, 62);
+    g.fillStyle = '#181412'; g.font = '900 32px sans-serif'; g.textAlign = 'center';
+    g.fillText(label, 128, 138); g.fillText(label, 384, 138);
+    // Oil streaks & rust chips
+    for (let i = 0; i < 220; i++) {
+      g.fillStyle = i % 2 === 0 ? 'rgba(54,32,20,0.34)' : 'rgba(20,18,16,0.24)';
+      g.fillRect((i * 71) % 512, (i * 37) % 256, 3 + (i % 9), 4 + (i % 14));
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.035, roughness: 0.46, metalness: 0.56 });
+  }
+
+  _makeBurlapMat() {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#8b7a5c'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 256; i += 4) {
+      g.fillStyle = i % 8 === 0 ? 'rgba(55,44,30,0.26)' : 'rgba(180,164,132,0.18)';
+      g.fillRect(0, i, 256, 2); g.fillRect(i, 0, 2, 256);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(2, 2);
+    return new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.05, roughness: 0.94, metalness: 0.02 });
+  }
+
+  _makeLeatherMat() {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#5c2820'; g.fillRect(0, 0, 256, 256);
+    g.strokeStyle = 'rgba(28,12,8,0.45)'; g.lineWidth = 3;
+    for (let p = 64; p < 256; p += 64) {
+      g.beginPath(); g.moveTo(0, p); g.lineTo(256, p); g.stroke();
+      g.beginPath(); g.moveTo(p, 0); g.lineTo(p, 256); g.stroke();
+    }
+    for (let i = 0; i < 300; i++) {
+      g.fillStyle = i % 2 ? 'rgba(120,64,52,0.14)' : 'rgba(22,10,8,0.18)';
+      g.fillRect((i * 59) % 256, (i * 43) % 256, 4 + (i % 6), 3 + (i % 5));
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    return new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.035, roughness: 0.72, metalness: 0.06 });
+  }
+
   _initMaterials() {
     // v9.0 Wet glossy volcanic asphalt + crisp specular metallic sheen + real Moonskai PBR industrial textures
     this.matAsphalt = this._makePBR('./assets/textures/tex_volcanic_asphalt.jpg', './assets/textures/tex_volcanic_asphalt_nrm.jpg', 10, 62, 0.32, 0.24);
@@ -564,8 +734,8 @@ export class LevelBuilder {
     this.matBrick = this._makePBR('./assets/textures/tex_industrial_brick.jpg', './assets/textures/tex_industrial_brick_nrm.jpg', 3, 2, 0.76, 0.08);
     this.matWarehouseFacade = this._makePBR('./assets/textures/tex_warehouse_facade.jpg', './assets/textures/tex_warehouse_facade_nrm.jpg', 2, 1, 0.72, 0.14);
     this.matShippingContainer = this._makePBR('./assets/textures/tex_shipping_container.jpg', './assets/textures/tex_shipping_container_nrm.jpg', 1, 1, 0.44, 0.62);
-    this.matSandbag = new THREE.MeshStandardMaterial({ color: 0x8e7c5c, roughness: 0.94, metalness: 0.02 });
-    this.matDumpster = new THREE.MeshStandardMaterial({ color: 0x2c4a38, roughness: 0.56, metalness: 0.42 });
+    this.matSandbag = this._makeBurlapMat();
+    this.matDumpster = this._makeDumpsterMat();
     this.matCorrugated = this._makePBR('./assets/textures/tex_corrugated_metal.jpg', './assets/textures/tex_corrugated_metal_nrm.jpg', 3, 2, 0.34, 0.68);
     this.matRustyRiveted = this._makePBR('./assets/textures/tex_rusty_riveted.jpg', './assets/textures/tex_rusty_riveted_nrm.jpg', 2, 2, 0.32, 0.84);
     this.matOldWood = this._makePBR('./assets/textures/tex_old_wood_boards.jpg', './assets/textures/tex_old_wood_boards_nrm.jpg', 2, 2, 0.82, 0.06);
@@ -576,8 +746,8 @@ export class LevelBuilder {
     this.matSteel = this._makePBR('./assets/textures/tex_armored_steel.jpg', './assets/textures/tex_armored_steel_nrm.jpg', 2, 2, 0.28, 0.86);
     this.matInterior = this._makePBR('./assets/textures/tex_train_interior.jpg', './assets/textures/tex_train_interior_nrm.jpg', 14, 1, 0.38, 0.74);
     this.matFloor = this._makePBR('./assets/textures/tex_train_floor.jpg', './assets/textures/tex_train_floor_nrm.jpg', 2, 30, 0.36, 0.78);
-    this.matDarkSteel = new THREE.MeshStandardMaterial({ color: 0x1b1e24, roughness: 0.26, metalness: 0.90 });
-    this.matGalvSteel = new THREE.MeshStandardMaterial({ color: 0x8b95a0, roughness: 0.22, metalness: 0.92 });
+    this.matDarkSteel = this._makeBrushedSteelMat('#20242c', '#12151a', 0.34, 0.84, 0.05);
+    this.matGalvSteel = this._makeBrushedSteelMat('#8a949e', '#656e78', 0.28, 0.88, 0.04);
     this.industrialFenceTex = this.loader.load('./assets/textures/tex_industrial_fence.png');
     this.industrialFenceTex.colorSpace = THREE.SRGBColorSpace;
     this.industrialFenceTex.wrapS = THREE.RepeatWrapping;
@@ -586,21 +756,24 @@ export class LevelBuilder {
       map: this.industrialFenceTex, transparent: true, alphaTest: 0.16, side: THREE.DoubleSide, roughness: 0.34, metalness: 0.82,
     });
     this._propTexCache = {};
-    this.matConcreteLight = new THREE.MeshStandardMaterial({ color: 0x5c534c, roughness: 0.88, metalness: 0.06 });
+    this.matConcreteLight = this._makeWeatheredConcreteMat();
+    this.matInteriorFloor = this._makeTileFloorMat();
     this.matTire = new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.88, metalness: 0.08 });
-    this.matRim = new THREE.MeshStandardMaterial({ color: 0xc2cad2, roughness: 0.24, metalness: 0.86 });
+    this.matRim = new THREE.MeshStandardMaterial({ color: 0xc2cad2, roughness: 0.22, metalness: 0.90 });
     this.matGlass = new THREE.MeshPhysicalMaterial({
       color: 0x325068, roughness: 0.08, metalness: 0.15, clearcoat: 1.0, transparent: true, opacity: 0.42,
     });
     this.matWinWarm = new THREE.MeshStandardMaterial({ color: 0xffa44a, emissive: 0xff6e18, emissiveIntensity: 0.9, roughness: 0.3 });
     this.matWinDark = new THREE.MeshStandardMaterial({ color: 0x181312, roughness: 0.35, metalness: 0.5 });
-    this.matBarrelRed = new THREE.MeshStandardMaterial({ color: 0xc92212, roughness: 0.38, metalness: 0.55 });
-    this.matHazardStripe = new THREE.MeshStandardMaterial({ color: 0xf0b21a, roughness: 0.42, metalness: 0.3 });
+    this.matBarrelRed = this._makeFuelDrumMat('#b82314', 'FLAMMABLE');
+    this.matHazardStripe = this._makeHazardChevronMat();
     this.matCharred = new THREE.MeshStandardMaterial({ color: 0x171413, roughness: 0.94, metalness: 0.22 });
     this.matBeacon = new THREE.MeshBasicMaterial({ color: 0x38ff9c, transparent: true, opacity: 0.44, side: THREE.DoubleSide });
-    this.matWoodCrate = new THREE.MeshStandardMaterial({ map: this._makeWoodCrateTex(), roughness: 0.82, metalness: 0.05 });
-    this.matCardboard = new THREE.MeshStandardMaterial({ map: this._makeCardboardTex(), roughness: 0.90, metalness: 0.02 });
-    this.matSeatCushion = new THREE.MeshStandardMaterial({ color: 0x622c24, roughness: 0.78, metalness: 0.06 });
+    const woodCrateTex = this._makeWoodCrateTex();
+    this.matWoodCrate = new THREE.MeshStandardMaterial({ map: woodCrateTex, bumpMap: woodCrateTex, bumpScale: 0.04, roughness: 0.84, metalness: 0.04 });
+    const cardTex = this._makeCardboardTex();
+    this.matCardboard = new THREE.MeshStandardMaterial({ map: cardTex, bumpMap: cardTex, bumpScale: 0.025, roughness: 0.90, metalness: 0.02 });
+    this.matSeatCushion = this._makeLeatherMat();
     this.matChainLink = new THREE.MeshStandardMaterial({
       map: this._makeChainLinkTex(), transparent: true, alphaTest: 0.12, side: THREE.DoubleSide, roughness: 0.45, metalness: 0.78,
     });
@@ -795,40 +968,98 @@ export class LevelBuilder {
     return mesh;
   }
 
-  // --- v7.0 REALISTIC BUILDING & TRAIN INTERIOR PROPS ---
+  // --- v10.0 PRO-POLISH 3D FRAMED & SKINNED BUILDING / STREET PROPS ---
   _addWoodenCrate(x, y, z, w = 1.1, h = 1.0, d = 1.1, rotY = 0, collide = true, isCover = false) {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), this.matWoodCrate);
-    mesh.position.set(x, y + h / 2, z);
-    mesh.rotation.y = rotY;
-    this.group.add(mesh);
+    const grp = new THREE.Group();
+    // Recessed plank core + raised 3D timber corner/edge framing battens + metal corner straps
+    const core = new THREE.Mesh(new THREE.BoxGeometry(w - 0.07, h - 0.06, d - 0.07), this.matWoodCrate);
+    core.position.y = h * 0.5;
+    grp.add(core);
+    const frameMat = this.matTimber || this.matWoodCrate;
+    const bt = 0.075;
+    // 4 vertical corner posts
+    const postGeo = new THREE.BoxGeometry(bt, h, bt);
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        const post = new THREE.Mesh(postGeo, frameMat);
+        post.position.set(sx * (w * 0.5 - bt * 0.45), h * 0.5, sz * (d * 0.5 - bt * 0.45));
+        grp.add(post);
+      }
+    }
+    // Top & bottom perimeter rails along X and Z
+    const railXGeo = new THREE.BoxGeometry(w, bt, bt);
+    const railZGeo = new THREE.BoxGeometry(bt, bt, d);
+    for (const sy of [bt * 0.5, h - bt * 0.5]) {
+      for (const sz of [-1, 1]) {
+        const rx = new THREE.Mesh(railXGeo, frameMat);
+        rx.position.set(0, sy, sz * (d * 0.5 - bt * 0.45));
+        grp.add(rx);
+      }
+      for (const sx of [-1, 1]) {
+        const rz = new THREE.Mesh(railZGeo, frameMat);
+        rz.position.set(sx * (w * 0.5 - bt * 0.45), sy, 0);
+        grp.add(rz);
+      }
+    }
+    // Diagonal wooden cross-braces on front & back faces + steel corner brackets
+    const diagLen = Math.hypot(w - 0.16, h - 0.16);
+    const diagAng = Math.atan2(h - 0.16, w - 0.16);
+    const diagGeo = new THREE.BoxGeometry(diagLen, 0.065, 0.04);
+    for (const sz of [-1, 1]) {
+      const brace = new THREE.Mesh(diagGeo, frameMat);
+      brace.position.set(0, h * 0.5, sz * (d * 0.5 - 0.02));
+      brace.rotation.z = sz > 0 ? diagAng : -diagAng;
+      grp.add(brace);
+    }
+    grp.position.set(x, y, z);
+    grp.rotation.y = rotY;
+    this.group.add(grp);
     if (collide) {
       const r = Math.max(w, d) * 0.52;
       this.colliders.push({ minX: x - r, maxX: x + r, minZ: z - r, maxZ: z + r, maxY: y + h });
     }
     if (isCover) this.coverNodes.push({ x, z: z - d / 2 - 0.85, occupied: false });
-    return mesh;
+    return grp;
   }
 
   _addCardboardBox(x, y, z, w = 0.68, h = 0.55, d = 0.62, rotY = 0) {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), this.matCardboard);
-    mesh.position.set(x, y + h / 2, z);
-    mesh.rotation.y = rotY;
-    this.group.add(mesh);
-    return mesh;
+    const grp = new THREE.Group();
+    const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), this.matCardboard);
+    box.position.y = h * 0.5;
+    // Packing tape strip across top seam + shipping label
+    const tapeMat = new THREE.MeshStandardMaterial({ color: 0xb68e58, roughness: 0.32, metalness: 0.08 });
+    const tape = new THREE.Mesh(new THREE.BoxGeometry(w + 0.008, 0.012, 0.085), tapeMat);
+    tape.position.set(0, h + 0.004, 0);
+    const labelMat = new THREE.MeshStandardMaterial({ color: 0xe6e0d2, roughness: 0.78 });
+    const label = new THREE.Mesh(new THREE.BoxGeometry(w * 0.34, h * 0.28, 0.008), labelMat);
+    label.position.set(w * 0.16, h * 0.64, d * 0.5 + 0.003);
+    grp.add(box, tape, label);
+    grp.position.set(x, y, z);
+    grp.rotation.y = rotY;
+    this.group.add(grp);
+    return grp;
   }
 
   _addPropBarrel(x, z, colorHex = 0x2c4b6e, collide = true) {
     const grp = new THREE.Group();
-    const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.44, metalness: 0.58 });
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 1.12, 18), mat);
+    if (!this._propDrumMats) this._propDrumMats = {};
+    const key = String(colorHex);
+    if (!this._propDrumMats[key]) {
+      const hexStr = '#' + new THREE.Color(colorHex).getHexString();
+      this._propDrumMats[key] = this._makeFuelDrumMat(hexStr, colorHex === 0x4b5c3b ? 'LUBRICANT' : 'INDUSTRIAL');
+    }
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 1.12, 20), this._propDrumMats[key]);
     body.position.y = 0.56;
-    const rib1 = new THREE.Mesh(new THREE.TorusGeometry(0.385, 0.026, 8, 18), this.matDarkSteel);
+    const rib1 = new THREE.Mesh(new THREE.TorusGeometry(0.388, 0.026, 8, 20), this.matDarkSteel);
     rib1.rotation.x = Math.PI / 2; rib1.position.y = 0.84;
     const rib2 = rib1.clone(); rib2.position.y = 0.30;
     const rimT = rib1.clone(); rimT.position.y = 1.11;
+    const rimB = rib1.clone(); rimB.position.y = 0.03;
     const bung = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.05, 10), this.matGalvSteel);
     bung.position.set(0.14, 1.14, 0.06);
-    grp.add(body, rib1, rib2, rimT, bung);
+    const bung2 = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.045, 8), this.matGalvSteel);
+    bung2.position.set(-0.15, 1.14, -0.08);
+    grp.add(body, rib1, rib2, rimT, rimB, bung, bung2);
     grp.position.set(x, 0, z);
     this.group.add(grp);
     if (collide) {
@@ -949,10 +1180,16 @@ export class LevelBuilder {
     grp.rotation.y = ang;
     this.group.add(grp);
 
-    const hw = Math.abs(dx) * 0.5 + 0.35;
-    const hd = Math.abs(dz) * 0.5 + 0.35;
-    this.colliders.push({ minX: mx - hw, maxX: mx + hw, minZ: mz - hd, maxZ: mz + hd, maxY: height + 0.4 });
-    this.climbFences.push({ minX: mx - hw, maxX: mx + hw, minZ: mz - hd, maxZ: mz + hd, topY: height + 0.55 });
+    const hw = Math.abs(dx) * 0.5 + 0.32;
+    const hd = Math.abs(dz) * 0.5 + 0.32;
+    // v10.0: Mark fence colliders so reaching the top rail cleanly clears collision for vaulting/jumping to the OTHER side!
+    this.colliders.push({ minX: mx - hw, maxX: mx + hw, minZ: mz - hd, maxZ: mz + hd, maxY: height + 0.08, isFence: true });
+    this.climbFences.push({
+      minX: mx - hw, maxX: mx + hw, minZ: mz - hd, maxZ: mz + hd,
+      cx: mx, cz: mz,
+      topY: height + 0.25,
+      crossAxis: Math.abs(dx) >= Math.abs(dz) ? 'z' : 'x',
+    });
   }
 
   _addJerseyBarrier(x, z, len = 3.8, rotY = 0) {
@@ -1113,8 +1350,8 @@ export class LevelBuilder {
     return bestY;
   }
 
-  _addRampMesh(minX, maxX, minZ, maxZ, yA, yB, slopeAxis, mat, railing = true) {
-    // v9.6: Realistic Architectural Industrial Staircase (solid stepped treads & risers, side stringer beams, steel handrails & balusters!)
+  _addRampMesh(minX, maxX, minZ, maxZ, yA, yB, slopeAxis, mat, railing = true, railSides = 'both') {
+    // v10.0: Realistic Architectural Industrial Staircase with selectable railSides so top landings are NEVER blocked by railings!
     this._addWalkSurface(minX, maxX, minZ, maxZ, yA, yB, slopeAxis);
     const w = maxX - minX;
     const d = maxZ - minZ;
@@ -1156,9 +1393,10 @@ export class LevelBuilder {
         stringer.position.set(sx, midY - 0.14, cz);
         stringer.rotation.x = -pitch;
         this.group.add(stringer);
-        if (railing) {
-          // Tubular top handrail + mid-rail
-          const topRail = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, len + 0.12, 8), railMat);
+        const wantSideZ = railing && (railSides === 'both' || (railSides === 'neg' && side < 0) || (railSides === 'pos' && side > 0));
+        if (wantSideZ) {
+          // Tubular top handrail + mid-rail (trimmed clean at top edge so it never pokes into landing!)
+          const topRail = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, Math.max(0.5, len - 0.06), 8), railMat);
           topRail.rotation.x = Math.PI * 0.5 - pitch;
           topRail.position.set(sx, midY + 0.94, cz);
           this.group.add(topRail);
@@ -1203,8 +1441,9 @@ export class LevelBuilder {
         stringer.position.set(cx, midY - 0.14, sz);
         stringer.rotation.z = roll;
         this.group.add(stringer);
-        if (railing) {
-          const topRail = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, len + 0.12, 8), railMat);
+        const wantSideX = railing && (railSides === 'both' || (railSides === 'neg' && side < 0) || (railSides === 'pos' && side > 0));
+        if (wantSideX) {
+          const topRail = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, Math.max(0.5, len - 0.06), 8), railMat);
           topRail.rotation.z = Math.PI * 0.5 + roll;
           topRail.position.set(cx, midY + 0.94, sz);
           this.group.add(topRail);
@@ -1282,11 +1521,11 @@ export class LevelBuilder {
     }
     for (let i = 0; i < this.climbFences.length; i++) {
       const fn = this.climbFences[i];
-      if (feetY <= fn.topY + 0.25) {
+      if (feetY <= fn.topY + 0.35) {
         const cx = Math.max(fn.minX, Math.min(x, fn.maxX));
         const cz = Math.max(fn.minZ, Math.min(z, fn.maxZ));
-        if (Math.hypot(x - cx, z - cz) <= 1.10) {
-          return { kind: 'fence', minY: 0, maxY: fn.topY };
+        if (Math.hypot(x - cx, z - cz) <= 1.18) {
+          return { kind: 'fence', minY: 0, maxY: fn.topY, cx: fn.cx, cz: fn.cz, crossAxis: fn.crossAxis };
         }
       }
     }
@@ -1313,7 +1552,7 @@ export class LevelBuilder {
       // v9.4 PIXEL-EXACT UV BOUNDS per 1024x1024 4-quadrant vehicle atlas (zero studio-floor or dark-margin bleed!)
       const defs = [
         {
-          file: 'veh_police.jpg', kind: 'police', lightbar: 'police',
+          file: 'veh_police.jpg', rightFile: 'veh_police_right.jpg', kind: 'police', lightbar: 'police',
           scaleL: 4.92, scaleW: 1.98, scaleH: 1.54,
           uv: {
             top:   [0.015, 0.012, 0.490, 0.988],
@@ -1394,17 +1633,22 @@ export class LevelBuilder {
         },
       ];
       this._vehAtlasSpecs = defs.map((d) => {
-        const tex = this.loader.load(`./assets/textures/vehicles/${d.file}`);
-        tex.colorSpace = THREE.SRGBColorSpace;
-        tex.anisotropy = 8;
-        const mat = new THREE.MeshPhysicalMaterial({
-          map: tex,
-          roughness: d.kind === 'fury' ? 0.42 : 0.24,
-          metalness: d.kind === 'fury' ? 0.36 : 0.28,
-          clearcoat: d.kind === 'fury' ? 0.18 : 0.65,
-          clearcoatRoughness: d.kind === 'fury' ? 0.48 : 0.16,
-        });
-        return { ...d, mat };
+        const makeAutoMat = (filename) => {
+          const tex = this.loader.load(`./assets/textures/vehicles/${filename}`);
+          tex.colorSpace = THREE.SRGBColorSpace;
+          tex.anisotropy = 12;
+          return new THREE.MeshPhysicalMaterial({
+            map: tex,
+            roughness: d.kind === 'fury' ? 0.36 : 0.17,
+            metalness: d.kind === 'fury' ? 0.42 : 0.36,
+            clearcoat: d.kind === 'fury' ? 0.34 : 1.0,
+            clearcoatRoughness: d.kind === 'fury' ? 0.34 : 0.06,
+            reflectivity: 0.92,
+          });
+        };
+        const mat = makeAutoMat(d.file);
+        const matRight = d.rightFile ? makeAutoMat(d.rightFile) : null;
+        return { ...d, mat, matRight };
       });
     }
     return this._vehAtlasSpecs[((variantIdx % this._vehAtlasSpecs.length) + this._vehAtlasSpecs.length) % this._vehAtlasSpecs.length];
@@ -1428,7 +1672,7 @@ export class LevelBuilder {
 
   // v9.4 UNIFIED SMOOTH-CURVED SCULPTED 360-DEGREE ATLAS VEHICLE GEOMETRY
   // Single high-subdivision (24x10x14) curved body shell with zero leftover polygon boxes or duplicate cylinder wheels!
-  _makeSculptedAtlasVehicleGeo(L, H, W, kind, uvRects) {
+  _makeSculptedAtlasVehicleGeo(L, H, W, kind, uvRects, hasRightAtlas = false) {
     const geo = new THREE.BoxGeometry(L, H, W, 24, 10, 14);
     const pos = geo.attributes.position;
     const nor = geo.attributes.normal;
@@ -1478,10 +1722,15 @@ export class LevelBuilder {
         // -Y Underbody (dark sample)
         uv.setXY(i, 0.015, 0.015);
       } else if (nz > 0.5) {
-        // +Z Right side profile (atlas faces LEFT: nose at sU0, tail at sU1 -> flip U so +X nose hits sU0)
-        uv.setXY(i, sU1 - tx * (sU1 - sU0), sV0 + ay * (sV1 - sV0));
+        // +Z Right (passenger) side: if dedicated right-side atlas exists (e.g., veh_police_right.jpg where nose is at sU1),
+        // map tx=0 (tail, viewer left) -> sU0 and tx=1 (nose, viewer right) -> sU1 so "POLICE 911" reads 100% forward left-to-right!
+        if (hasRightAtlas) {
+          uv.setXY(i, sU0 + tx * (sU1 - sU0), sV0 + ay * (sV1 - sV0));
+        } else {
+          uv.setXY(i, sU1 - tx * (sU1 - sU0), sV0 + ay * (sV1 - sV0));
+        }
       } else {
-        // -Z Left side profile (atlas faces LEFT: nose at sU0, tail at sU1 -> +X nose hits sU0, "POLICE 911" reads forward)
+        // -Z Left (driver) side: nose (+X, tx=1) is on viewer's LEFT -> maps to sU0, "POLICE 911" reads forward left-to-right!
         uv.setXY(i, sU1 - tx * (sU1 - sU0), sV0 + ay * (sV1 - sV0));
       }
 
@@ -1548,6 +1797,12 @@ export class LevelBuilder {
 
     pos.needsUpdate = true;
     uv.needsUpdate = true;
+    // If a dedicated right-side (+Z) material is used, assign BoxGeometry group 4 (+Z) to materialIndex 1 and all others to 0
+    if (hasRightAtlas && Array.isArray(geo.groups)) {
+      for (let gi = 0; gi < geo.groups.length; gi++) {
+        geo.groups[gi].materialIndex = (gi === 4) ? 1 : 0;
+      }
+    }
     geo.computeVertexNormals();
     geo.computeBoundingSphere();
     return geo;
@@ -1561,12 +1816,79 @@ export class LevelBuilder {
     const W = spec.scaleW;
     const H = spec.scaleH;
 
-    // 1. Single unified smooth-curved sculpted 3D vehicle body (grounded flush at y = 0)
-    const bodyGeo = this._makeSculptedAtlasVehicleGeo(L, H, W, spec.kind, spec.uv);
-    const hull = new THREE.Mesh(bodyGeo, spec.mat);
+    // 1. Single unified smooth-curved sculpted 3D vehicle body (grounded flush at y = 0, un-mirrored right-side POLICE lettering!)
+    const hasRight = Boolean(spec.matRight);
+    const bodyGeo = this._makeSculptedAtlasVehicleGeo(L, H, W, spec.kind, spec.uv, hasRight);
+    const hull = new THREE.Mesh(bodyGeo, hasRight ? [spec.mat, spec.matRight] : spec.mat);
     hull.castShadow = true;
     hull.receiveShadow = true;
     grp.add(hull);
+
+    // v10.0 PRO-POLISH 3D Exterior Automotive Hardware (side mirrors, push-bumper, 3D lightbar, chrome exhaust tips & subtle lamp glows!)
+    const mirrorGeo = new THREE.BoxGeometry(0.14, 0.10, 0.18);
+    const mirrorX = spec.kind === 'pickup' ? L * 0.18 : L * 0.14;
+    const mirrorY = H * 0.64;
+    for (const sz of [-1, 1]) {
+      const m = new THREE.Mesh(mirrorGeo, this.matDarkSteel);
+      m.position.set(mirrorX, mirrorY, sz * (W * 0.49));
+      grp.add(m);
+    }
+    // Dual chrome exhaust tips tucked under rear bumper
+    const exGeo = new THREE.CylinderGeometry(0.048, 0.048, 0.22, 10);
+    exGeo.rotateZ(Math.PI * 0.5);
+    for (const sz of [-0.30, 0.30]) {
+      const ex = new THREE.Mesh(exGeo, this.matRim);
+      ex.position.set(-L * 0.49, 0.22, sz * W);
+      grp.add(ex);
+    }
+    // 3D Police Interceptor Push-Bumper (Bull Bar) & Aerodynamic Polycarbonate Lightbar
+    if (spec.lightbar === 'police') {
+      const barBase = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.06, 1.18), this.matDarkSteel);
+      barBase.position.set(-L * 0.03, H + 0.01, 0);
+      const redLens = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.095, 0.44), new THREE.MeshPhysicalMaterial({
+        color: 0xff2222, emissive: 0xcc1414, emissiveIntensity: 0.9, roughness: 0.12, clearcoat: 1.0, transparent: true, opacity: 0.88
+      }));
+      redLens.position.set(-L * 0.03, H + 0.075, -0.34);
+      const midPod = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.09, 0.24), new THREE.MeshPhysicalMaterial({
+        color: 0xf4f6fa, emissive: 0xdce8ff, emissiveIntensity: 0.45, roughness: 0.14, clearcoat: 1.0
+      }));
+      midPod.position.set(-L * 0.03, H + 0.072, 0);
+      const blueLens = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.095, 0.44), new THREE.MeshPhysicalMaterial({
+        color: 0x1a78ff, emissive: 0x1054d8, emissiveIntensity: 0.9, roughness: 0.12, clearcoat: 1.0, transparent: true, opacity: 0.88
+      }));
+      blueLens.position.set(-L * 0.03, H + 0.075, 0.34);
+      grp.add(barBase, redLens, midPod, blueLens);
+      // Matte-black steel front push-bumper uprights + horizontal crossbars
+      for (const sz of [-0.34, 0.34]) {
+        const up = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.56, 0.07), this.matDarkSteel);
+        up.position.set(L * 0.505, 0.52, sz);
+        grp.add(up);
+      }
+      for (const by of [0.38, 0.66]) {
+        const cb = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.72, 8), this.matDarkSteel);
+        cb.rotation.x = Math.PI * 0.5;
+        cb.position.set(L * 0.515, by, 0);
+        grp.add(cb);
+      }
+    } else if (spec.lightbar === 'amber') {
+      const aBase = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.06, 1.12), this.matDarkSteel);
+      aBase.position.set(L * 0.04, H + 0.01, 0);
+      const aLens = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.095, 1.06), new THREE.MeshPhysicalMaterial({
+        color: 0xffa018, emissive: 0xe67e00, emissiveIntensity: 0.85, roughness: 0.14, clearcoat: 1.0, transparent: true, opacity: 0.88
+      }));
+      aLens.position.set(L * 0.04, H + 0.075, 0);
+      grp.add(aBase, aLens);
+    }
+    // Subtle warm headlight & ruby taillight lens glints (zero heavy PointLights!)
+    if (!burning) {
+      const hlMat = new THREE.SpriteMaterial({ map: this.warmHaloTex, color: 0xfff0cc, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false });
+      const tlMat = new THREE.SpriteMaterial({ map: this.warmHaloTex, color: 0xff2820, transparent: true, opacity: 0.36, blending: THREE.AdditiveBlending, depthWrite: false });
+      for (const sz of [-0.34, 0.34]) {
+        const hl = new THREE.Sprite(hlMat); hl.position.set(L * 0.51, H * 0.43, sz * W); hl.scale.set(0.65, 0.45, 1);
+        const tl = new THREE.Sprite(tlMat); tl.position.set(-L * 0.51, H * 0.47, sz * W); tl.scale.set(0.58, 0.38, 1);
+        grp.add(hl, tl);
+      }
+    }
 
     // 2. Soft grounded contact shadow underneath tires so vehicle sits solidly on wet asphalt
     const shadowMat = new THREE.MeshBasicMaterial({
@@ -2045,34 +2367,86 @@ export class LevelBuilder {
     this.colliders.push({ minX: x - hw, maxX: x + hw, minZ: z - hd, maxZ: z + hd, maxY: 1.05 });
   }
 
-  // v9.2: Industrial Steel Dumpster & Electrical Utility Transformer
+  // v10.0 PRO-POLISH Industrial Steel Dumpster & Electrical Utility Transformer (3D ribs, fork pockets, lids, louvers, HV bushings!)
   _addDumpster(x, z, rotY = 0) {
     const grp = new THREE.Group();
-    const bin = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.35, 1.45), this.matDumpster);
-    bin.position.y = 0.675;
-    const lid = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.12, 1.50), this.matDarkSteel);
-    lid.position.set(0, 1.38, -0.04);
-    lid.rotation.x = 0.08;
-    grp.add(bin, lid);
+    const bin = new THREE.Mesh(new THREE.BoxGeometry(2.22, 1.24, 1.44), this.matDumpster);
+    bin.position.y = 0.74;
+    grp.add(bin);
+    // Heavy rolled top lip + 4 vertical side reinforcing ribs + fork-lift side pockets
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.09, 1.54), this.matDarkSteel);
+    rim.position.y = 1.36;
+    grp.add(rim);
+    const ribGeo = new THREE.BoxGeometry(0.08, 1.18, 1.50);
+    for (const rx of [-0.82, -0.28, 0.28, 0.82]) {
+      const rib = new THREE.Mesh(ribGeo, this.matDumpster);
+      rib.position.set(rx, 0.74, 0);
+      grp.add(rib);
+    }
+    const pocketGeo = new THREE.BoxGeometry(0.16, 0.22, 0.56);
+    for (const sx of [-1.14, 1.14]) {
+      const pkt = new THREE.Mesh(pocketGeo, this.matDarkSteel);
+      pkt.position.set(sx, 0.62, 0);
+      grp.add(pkt);
+    }
+    // Dual hinged ribbed black plastic lids (one slightly ajar for realism)
+    const lidL = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.09, 1.48), this.matDarkSteel);
+    lidL.position.set(-0.56, 1.44, -0.02); lidL.rotation.x = 0.06;
+    const lidR = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.09, 1.48), this.matDarkSteel);
+    lidR.position.set(0.56, 1.47, -0.06); lidR.rotation.x = 0.16;
+    // 4 heavy caster wheels underneath
+    const wheelGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.07, 10);
+    wheelGeo.rotateZ(Math.PI * 0.5);
+    for (const wx of [-0.88, 0.88]) {
+      for (const wz of [-0.52, 0.52]) {
+        const w = new THREE.Mesh(wheelGeo, this.matTire);
+        w.position.set(wx, 0.09, wz);
+        grp.add(w);
+      }
+    }
+    grp.add(lidL, lidR);
     grp.position.set(x, 0, z);
     grp.rotation.y = rotY;
     this.group.add(grp);
-    this.colliders.push({ minX: x - 1.2, maxX: x + 1.2, minZ: z - 0.9, maxZ: z + 0.9, maxY: 1.45 });
+    this.colliders.push({ minX: x - 1.2, maxX: x + 1.2, minZ: z - 0.9, maxZ: z + 0.9, maxY: 1.48 });
   }
 
   _addTransformerBox(x, z, rotY = 0) {
     const grp = new THREE.Group();
-    const pad = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.18, 1.4), this.matConcreteLight);
-    pad.position.y = 0.09;
-    const cab = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.65, 1.15), this.matGalvSteel);
-    cab.position.y = 1.0;
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.54, 0.22, 1.19), this.matHazardStripe);
-    stripe.position.y = 1.45;
-    grp.add(pad, cab, stripe);
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.20, 1.46), this.matConcreteLight);
+    pad.position.y = 0.10;
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(1.52, 1.62, 1.16), this.matGalvSteel);
+    cab.position.y = 1.01;
+    const roofCap = new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.10, 1.28), this.matDarkSteel);
+    roofCap.position.y = 1.85;
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.18, 1.19), this.matHazardStripe);
+    stripe.position.y = 1.56;
+    // Double cabinet doors seam + stainless padlock handle
+    const seam = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.32, 0.03), this.matDarkSteel);
+    seam.position.set(0, 0.92, 0.585);
+    const handle = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.22, 0.07), this.matDarkSteel);
+    handle.position.set(0.12, 0.96, 0.60);
+    grp.add(pad, cab, roofCap, stripe, seam, handle);
+    // Side radiator cooling fins
+    const finGeo = new THREE.BoxGeometry(0.12, 1.18, 0.05);
+    for (let f = -4; f <= 4; f++) {
+      for (const sx of [-0.79, 0.79]) {
+        const fin = new THREE.Mesh(finGeo, this.matDarkSteel);
+        fin.position.set(sx, 0.96, f * 0.10);
+        grp.add(fin);
+      }
+    }
+    // 3 ceramic HV insulator bushings on top
+    const bushGeo = new THREE.CylinderGeometry(0.055, 0.075, 0.28, 10);
+    for (const bx of [-0.42, 0, 0.42]) {
+      const b = new THREE.Mesh(bushGeo, this.matConcreteLight);
+      b.position.set(bx, 2.02, -0.22);
+      grp.add(b);
+    }
     grp.position.set(x, 0, z);
     grp.rotation.y = rotY;
     this.group.add(grp);
-    this.colliders.push({ minX: x - 0.95, maxX: x + 0.95, minZ: z - 0.75, maxZ: z + 0.75, maxY: 1.85 });
+    this.colliders.push({ minX: x - 0.95, maxX: x + 0.95, minZ: z - 0.75, maxZ: z + 0.75, maxY: 1.95 });
   }
 
   // v9.0: ICONIC OLD RAILROAD YARD WATER TOWER built with real BRICK, TIMBER, WOOD STAVE & RUSTED METAL assets!
@@ -2493,10 +2867,10 @@ export class LevelBuilder {
     const y3 = h1 + 3.7;  // Rooftop height (7.6m)
     const faceDir = cx < 0 ? 1 : -1;
 
-    // Ground floor slab
+    // Ground floor slab (v10.0 weathered concrete tile floor instead of flat brown!)
     const fl = new THREE.Mesh(
       new THREE.PlaneGeometry(w - 0.3, d - 0.3),
-      new THREE.MeshStandardMaterial({ color: 0x3f3834, roughness: 0.74, metalness: 0.12 })
+      this.matInteriorFloor || this.matConcreteLight
     );
     fl.rotation.x = -Math.PI / 2;
     fl.position.set(cx, 0.05, cz);
@@ -2513,30 +2887,46 @@ export class LevelBuilder {
       this._addBoxElev(wallT + 0.16, y2 - doorH, doorW + 0.2, wx, doorH + (y2 - doorH) / 2, cz, this.matSteel, false);
     }
 
-    // --- INTERIOR STEEL STAIRCASE: Ground (y=0) -> 2nd Floor (y=y2) along South Wall ---
+    // --- v10.0 PROPER ARCHITECTURAL STAIRCASE: 5.5m run (~35 deg), clears wall with a REAL 3.6m upper landing & open top entry! ---
     const stairZMin = cz + hd - 2.95;
     const stairZMax = cz + hd - 0.55;
-    const stairXMin = cx - hw + 0.45;
-    const stairXMax = cx + hw - 0.45;
-    // Ramp climbs toward the street-facing side (so you arrive right near the balcony!)
+    const stairXMin = faceDir > 0 ? (cx - 2.9) : (cx - 2.6);
+    const stairXMax = faceDir > 0 ? (cx + 2.6) : (cx + 2.9);
+    // Railing ONLY on open-room side ('neg' = stairZMin) along the sloped stairs — NEVER blocking the upper landing!
     if (faceDir > 0) {
-      this._addRampMesh(stairXMin, stairXMax, stairZMin, stairZMax, 0, y2, 'x', this.matDarkSteel, true);
+      this._addRampMesh(stairXMin, stairXMax, stairZMin, stairZMax, 0, y2, 'x', this.matDarkSteel, true, 'neg');
     } else {
-      this._addRampMesh(stairXMin, stairXMax, stairZMin, stairZMax, y2, 0, 'x', this.matDarkSteel, true);
+      this._addRampMesh(stairXMin, stairXMax, stairZMin, stairZMax, y2, 0, 'x', this.matDarkSteel, true, 'neg');
     }
 
-    // --- 2ND FLOOR WALKABLE SLAB (leaves South stairwell open!) + STREET-FACING TACTICAL BALCONY ---
+    // --- 2ND FLOOR WALKABLE SLAB (leaves South stairwell cutout open!) + REAL 3.6m UPPER LANDING ---
     const slab2ZMin = cz - hd + 0.3;
     const slab2ZMax = cz + hd - 3.05;
     const slab2D = slab2ZMax - slab2ZMin;
     const slab2CZ = (slab2ZMin + slab2ZMax) * 0.5;
     this._addBoxElev(w - 0.2, 0.34, slab2D, cx, y2 - 0.17, slab2CZ, this.matConcreteLight, false);
     this._addWalkSurface(cx - hw + 0.2, cx + hw - 0.2, slab2ZMin, slab2ZMax, y2);
-    // Landing pad at top of stairs connecting stairs to 2nd floor slab
-    const landXMin = faceDir > 0 ? (stairXMax - 0.2) : (cx - hw + 0.2);
-    const landXMax = faceDir > 0 ? (cx + hw - 0.2) : (stairXMin + 0.2);
-    this._addBoxElev(Math.max(1.4, landXMax - landXMin), 0.34, 2.6, (landXMin + landXMax) * 0.5, y2 - 0.17, cz + hd - 1.75, this.matConcreteLight, false);
-    this._addWalkSurface(landXMin, landXMax, cz + hd - 3.1, cz + hd - 0.4, y2);
+    // Real spacious upper landing platform (3.6m x 2.65m) flush at y = y2 connecting top tread to 2nd floor & balcony!
+    const landXMin = faceDir > 0 ? (stairXMax - 0.08) : (cx - hw + 0.30);
+    const landXMax = faceDir > 0 ? (cx + hw - 0.30) : (stairXMin + 0.08);
+    const landW = Math.max(2.6, landXMax - landXMin);
+    this._addBoxElev(landW, 0.34, 2.65, (landXMin + landXMax) * 0.5, y2 - 0.17, cz + hd - 1.72, this.matConcreteLight, false);
+    this._addWalkSurface(landXMin - 0.12, landXMax + 0.12, cz + hd - 3.15, cz + hd - 0.38, y2);
+    // Horizontal safety guardrail strictly along the stairwell drop edge on the 2nd floor (leaving the entire landing entry 100% OPEN!)
+    const guardXMin = faceDir > 0 ? (cx - hw + 0.45) : (stairXMin + 0.15);
+    const guardXMax = faceDir > 0 ? (stairXMax - 0.15) : (cx + hw - 0.45);
+    const guardLen = Math.max(1.0, guardXMax - guardXMin);
+    const guardCX = (guardXMin + guardXMax) * 0.5;
+    const gTop = new THREE.Mesh(new THREE.BoxGeometry(guardLen, 0.06, 0.06), this.matSteel);
+    gTop.position.set(guardCX, y2 + 0.94, slab2ZMax);
+    const gMid = new THREE.Mesh(new THREE.BoxGeometry(guardLen, 0.04, 0.04), this.matSteel);
+    gMid.position.set(guardCX, y2 + 0.50, slab2ZMax);
+    this.group.add(gTop, gMid);
+    for (const px of [guardXMin, guardCX, guardXMax]) {
+      const gp = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.034, 0.96, 8), this.matSteel);
+      gp.position.set(px, y2 + 0.48, slab2ZMax);
+      this.group.add(gp);
+    }
 
     // v9.7: Exterior climbable steel ladder right on the street-facing wall climbing up to the 2nd-floor balcony!
     this._addLadder(cx + faceDir * (hw + 0.22), cz - hd + 1.15, 0, y2, 'x', faceDir);
@@ -2567,19 +2957,20 @@ export class LevelBuilder {
     if (hasRooftop) {
       const rStairZMin = cz - hd + 0.55;
       const rStairZMax = cz - hd + 2.85;
+      // Railing ONLY on inner drop side ('pos' = rStairZMax), leaving the 3.6m rooftop landing 100% open!
       if (faceDir > 0) {
-        this._addRampMesh(stairXMin, stairXMax, rStairZMin, rStairZMax, y2, y3, 'x', this.matDarkSteel, true);
+        this._addRampMesh(stairXMin, stairXMax, rStairZMin, rStairZMax, y2, y3, 'x', this.matDarkSteel, true, 'pos');
       } else {
-        this._addRampMesh(stairXMin, stairXMax, rStairZMin, rStairZMax, y3, y2, 'x', this.matDarkSteel, true);
+        this._addRampMesh(stairXMin, stairXMax, rStairZMin, rStairZMax, y3, y2, 'x', this.matDarkSteel, true, 'pos');
       }
       // Roof slab leaving north stairwell cutout open
       const roofZMin = cz - hd + 3.0;
       const roofZMax = cz + hd;
       this._addBoxElev(w + 0.4, 0.42, roofZMax - roofZMin, cx, y3 - 0.21, (roofZMin + roofZMax) * 0.5, this.matRuin, false);
       this._addWalkSurface(cx - hw, cx + hw, roofZMin, roofZMax, y3);
-      // Rooftop landing pad connecting ramp to roof deck
-      this._addBoxElev(Math.max(1.8, landXMax - landXMin), 0.42, 2.6, (landXMin + landXMax) * 0.5, y3 - 0.21, cz - hd + 1.7, this.matRuin, false);
-      this._addWalkSurface(landXMin - 0.3, landXMax + 0.3, cz - hd + 0.4, cz - hd + 3.1, y3);
+      // Spacious 3.6m rooftop landing pad flush at y3 connecting top tread to roof deck
+      this._addBoxElev(landW, 0.42, 2.65, (landXMin + landXMax) * 0.5, y3 - 0.21, cz - hd + 1.72, this.matRuin, false);
+      this._addWalkSurface(landXMin - 0.2, landXMax + 0.2, cz - hd + 0.38, cz - hd + 3.15, y3);
       // Low rooftop parapet walls & HVAC tactical cover
       this._addBoxElev(0.38, 1.05, d, cx + faceDir * (hw - 0.15), y3 + 0.52, cz, this.matConcreteLight, true);
       this._addBoxElev(0.38, 1.05, d, cx - faceDir * (hw - 0.15), y3 + 0.52, cz, this.matConcreteLight, true);
@@ -2615,7 +3006,34 @@ export class LevelBuilder {
     this._addWoodenCrate(cx - hw + 1.5, 0, cz - hd + 3.0, 1.15, 1.05, 1.15, 0.12, true, true);
     this._addCardboardBox(cx - hw + 1.5, 1.05, cz - hd + 3.0, 0.62, 0.52, 0.58, -0.2);
     this._addPropBarrel(cx + hw - 1.6, cz - hd + 2.8, 0x2c4b6e, true);
-    this._addBoxElev(2.2, 0.92, 1.0, cx + faceDir * 1.8, 0.46, cz - hd + 3.4, this.matSteel, true, true);
+    // v10.0 Detailed Industrial Workbench (steel legs, lower shelf, thick timber top & red toolbox!)
+    {
+      const bx = cx + faceDir * 1.8, bz = cz - hd + 3.4;
+      const wb = new THREE.Group();
+      const topSlab = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.09, 1.04), this.matOldWood);
+      topSlab.position.y = 0.90;
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(2.30, 0.06, 1.08), this.matDarkSteel);
+      trim.position.y = 0.84;
+      const lowerShelf = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.05, 0.90), this.matGalvSteel);
+      lowerShelf.position.y = 0.26;
+      const legGeo = new THREE.BoxGeometry(0.08, 0.86, 0.08);
+      for (const lx of [-1.04, 1.04]) {
+        for (const lz of [-0.44, 0.44]) {
+          const leg = new THREE.Mesh(legGeo, this.matDarkSteel);
+          leg.position.set(lx, 0.43, lz);
+          wb.add(leg);
+        }
+      }
+      const tbox = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.26, 0.28), this.matBarrelRed);
+      tbox.position.set(-0.55, 1.07, -0.14);
+      const tHandle = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.04, 0.04), this.matGalvSteel);
+      tHandle.position.set(-0.55, 1.22, -0.14);
+      wb.add(topSlab, trim, lowerShelf, tbox, tHandle);
+      wb.position.set(bx, 0, bz);
+      this.group.add(wb);
+      this.colliders.push({ minX: bx - 1.15, maxX: bx + 1.15, minZ: bz - 0.55, maxZ: bz + 0.55, minY: 0, maxY: 0.96 });
+      this.coverNodes.push({ x: bx, z: bz - 1.25, occupied: false });
+    }
 
     // Ground-floor & 2nd-floor tactical pickups!
     if (lootA) this._addPickup(lootA, cx + faceDir * 1.4, cz - 0.5, 0);
@@ -2672,7 +3090,8 @@ export class LevelBuilder {
     }
 
     // v9.0: Expand playable bounds so players can go around the BACK of buildings right to the cliff-edge fence!
-    this.worldBounds = { minX: -62.5, maxX: 62.5, minZ: -def.length + 12, maxZ: 10.5 };
+    // v10.0: Allow climbing OVER perimeter fences onto the outer cliffside overlook shelf & back!
+    this.worldBounds = { minX: -68.5, maxX: 68.5, minZ: -def.length + 12, maxZ: 15.5 };
 
     // v9.2 Diversified Industrial Buildings (Brick Factories, Quonset Hangars, Timber/Iron Mills & Control Towers!)
     let s1Idx = 0;
@@ -2718,6 +3137,10 @@ export class LevelBuilder {
     this._addPerimeterFence(-63.5,  11.5, -63.5, -def.length + 10, 4.4);
     this._addPerimeterFence( 63.5,  11.5,  63.5, -def.length + 10, 4.4);
     this._addPerimeterFence(-63.5,  11.5,  63.5,  11.5,            4.4);
+    // v10.0 Tactical Climbable Alley & Lot Chain-Link Fences (climb up & jump off to the other side to flank!)
+    this._addPerimeterFence(-34.0, -48.0, -28.2, -48.0, 2.75);
+    this._addPerimeterFence( 28.2, -100.0, 34.0, -100.0, 2.75);
+    this._addPerimeterFence(-34.0, -204.0, -28.2, -204.0, 2.75);
     this._addCliffDropEdge(-63.8, 12, -def.length + 10, -1);
     this._addCliffDropEdge( 63.8, 12, -def.length + 10,  1);
 
@@ -2851,7 +3274,7 @@ export class LevelBuilder {
 
   // v9.0 NEW ACT 2: SMELTER & FOUNDRY YARDS
   _buildFoundryDistrict(def) {
-    this.worldBounds = { minX: -46.0, maxX: 46.0, minZ: -def.length + 12, maxZ: 10.5 };
+    this.worldBounds = { minX: -52.0, maxX: 52.0, minZ: -def.length + 12, maxZ: 15.5 };
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(140, def.length + 100), this.matAsphalt);
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(0, 0, -def.length / 2 + 10);
@@ -2926,7 +3349,7 @@ export class LevelBuilder {
 
   _buildRailYard(def) {
     // v9.0: Playable Rail Yard expanded around brick/corrugated warehouses; fence moved to OPPOSITE (CLIFF) SIDE!
-    this.worldBounds = { minX: -36.5, maxX: 20.5, minZ: -def.length + 10, maxZ: 10.2 };
+    this.worldBounds = { minX: -42.5, maxX: 26.5, minZ: -def.length + 10, maxZ: 15.0 };
 
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(180, def.length + 120), this.matAsphalt);
     floor.rotation.x = -Math.PI / 2;

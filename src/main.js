@@ -965,22 +965,49 @@ function animate(now) {
     const targetEye = state.crouched ? 1.08 : 1.75;
     state.eyeHeight += (targetEye - state.eyeHeight) * Math.min(1, dt * 12);
 
+    if (state.vaultTimer > 0) state.vaultTimer = Math.max(0, state.vaultTimer - dt);
     const curFeetY = Math.max(0, camera.position.y - state.eyeHeight);
-    const climbZone = level.getClimbZone ? level.getClimbZone(camera.position.x, camera.position.z, curFeetY) : null;
+    const climbZone = (state.vaultTimer <= 0 && level.getClimbZone)
+      ? level.getClimbZone(camera.position.x, camera.position.z, curFeetY)
+      : null;
     const climbing = Boolean(climbZone && (moveF > 0.18 || moveF < -0.18 || state.keys['Space']));
 
     if (climbing) {
-      // v9.7: Smooth Ladder & Chain-Link Fence Climbing!
+      // v10.0: Smooth Ladder & Chain-Link Fence Climbing + Top-Rail Vault/Jump-Off to the OTHER Side!
       state.crouched = false;
       tCrouch.classList.remove('active');
       const climbDir = (state.keys['Space'] || moveF > 0.18) ? 1 : -1;
-      const climbSpeed = climbZone.kind === 'ladder' ? 5.2 : 4.2;
-      state.velY = 0;
-      camera.position.y = Math.max(
-        climbZone.minY + state.eyeHeight,
-        Math.min(climbZone.maxY + state.eyeHeight, camera.position.y + climbDir * climbSpeed * dt)
-      );
-      state.grounded = true;
+      const climbSpeed = climbZone.kind === 'ladder' ? 5.2 : 4.6;
+      if (climbZone.kind === 'fence' && climbDir > 0 && curFeetY >= climbZone.maxY - 0.42) {
+        // Vault cleanly over the top rail onto the OTHER side of the fence and drop down!
+        let crossX = -sinY;
+        let crossZ = -cosY;
+        if (climbZone.crossAxis === 'x') {
+          const sideSign = Math.abs(climbZone.cx - camera.position.x) > 0.08
+            ? Math.sign(climbZone.cx - camera.position.x)
+            : (crossX >= 0 ? 1 : -1);
+          camera.position.x = climbZone.cx + sideSign * 1.18;
+        } else if (climbZone.crossAxis === 'z') {
+          const sideSign = Math.abs(climbZone.cz - camera.position.z) > 0.08
+            ? Math.sign(climbZone.cz - camera.position.z)
+            : (crossZ >= 0 ? 1 : -1);
+          camera.position.z = climbZone.cz + sideSign * 1.18;
+        } else {
+          camera.position.x += crossX * 1.25;
+          camera.position.z += crossZ * 1.25;
+        }
+        camera.position.y = climbZone.maxY + state.eyeHeight + 0.18;
+        state.velY = 3.8;
+        state.grounded = false;
+        state.vaultTimer = 0.48;
+      } else {
+        state.velY = 0;
+        camera.position.y = Math.max(
+          climbZone.minY + state.eyeHeight,
+          Math.min(climbZone.maxY + state.eyeHeight, camera.position.y + climbDir * climbSpeed * dt)
+        );
+        state.grounded = true;
+      }
     } else {
       if (state.keys['Space'] && state.grounded) {
         state.crouched = false;

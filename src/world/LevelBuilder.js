@@ -2540,7 +2540,7 @@ export class LevelBuilder {
 
     // v9.7: Exterior climbable steel ladder right on the street-facing wall climbing up to the 2nd-floor balcony!
     this._addLadder(cx + faceDir * (hw + 0.22), cz - hd + 1.15, 0, y2, 'x', faceDir);
-    if (floors >= 3) {
+    if (hasRooftop) {
       this._addLadder(cx + faceDir * (hw + 0.22), cz + hd - 1.15, y2, y3, 'x', faceDir);
     }
 

@@ -23,13 +23,13 @@ export class AudioDirector {
         'vo_bark_01_raider_m1_alert.mp3',
         'vo_bark_07_rogue_m1_spot.mp3',
         'vo_bark_04_raider_f1_breach.mp3',
-        'vo_bark_10_rogue_f1_warn.mp3',
+        'vo_ashfall_yell_2.mp3',
       ],
       flank: [
         'vo_bark_flank.mp3',
         'vo_bark_02_raider_m1_flank.mp3',
         'vo_bark_03_raider_m2_search.mp3',
-        'vo_bark_06_raider_f2_taunt.mp3',
+        'vo_ashfall_yell_3.mp3',
       ],
       hurt: [
         'vo_bark_05_raider_f1_hurt.mp3',
@@ -37,20 +37,19 @@ export class AudioDirector {
         'vo_bark_11_rogue_f1_lost.mp3',
       ],
       scatter: [
-        'vo_bark_10_rogue_f1_warn.mp3',
+        'vo_ashfall_yell_1.mp3',
         'vo_bark_09_rogue_m2_retreat.mp3',
         'vo_bark_01_raider_m1_alert.mp3',
       ],
       taunt: [
-        'vo_bark_06_raider_f2_taunt.mp3',
-        'vo_bark_08_rogue_m1_loot.mp3',
+        'vo_ashfall_yell_2.mp3',
+        'vo_ashfall_yell_3.mp3',
         'vo_bark_04_raider_f1_breach.mp3',
       ],
       yell: [
-        'vo_yell_1.wav',
-        'vo_yell_2.wav',
-        'vo_yell_3.wav',
-        'vo_yell_4.wav',
+        'vo_ashfall_yell_1.mp3',
+        'vo_ashfall_yell_2.mp3',
+        'vo_ashfall_yell_3.mp3',
       ],
     };
     this.industrialTimer = null;

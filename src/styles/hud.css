@@ -424,3 +424,14 @@ html, body, #host {
   font-size: 10px; font-weight: 800; letter-spacing: 0.16em;
   color: rgba(140, 255, 175, 0.75); text-shadow: 0 1px 4px #000;
 }
+
+/* v10.3 RE4 Wii-Style Magnetic Crosshair Lock-On Visuals */
+#crosshair.locked .ch-line {
+  background: #ff3b28;
+  box-shadow: 0 0 8px rgba(255, 59, 40, 0.95);
+}
+#crosshair.locked .ch-dot {
+  background: #ffd24a;
+  box-shadow: 0 0 10px #ff3b28;
+  transform: scale(1.35);
+}

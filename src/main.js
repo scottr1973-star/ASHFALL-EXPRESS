@@ -30,6 +30,7 @@ const btnRestart = document.getElementById('btnRestart');
 const btnAutoAim = document.getElementById('btnAutoAim');
 const btnScope = document.getElementById('btnScope');
 const scopeOverlay = document.getElementById('scopeOverlay');
+const crosshairEl = document.getElementById('crosshair');
 const lockRing = document.getElementById('lockRing');
 const btnMute = document.getElementById('btnMute');
 const btnPause = document.getElementById('btnPause');
@@ -160,6 +161,8 @@ const state = {
   autoAim: true,
   scoped: false,
   curFov: 72,
+  chX: window.innerWidth * 0.5,
+  chY: window.innerHeight * 0.5,
   lockedEnemy: null,
   sticksVisible: false,
   nextLightning: 5.5,
@@ -172,6 +175,7 @@ const raycaster = new THREE.Raycaster();
 const tmpDir = new THREE.Vector3();
 const tmpRight = new THREE.Vector3();
 const tmpUp = new THREE.Vector3();
+const tmpProj = new THREE.Vector3();
 
 // PWA Install Prompt
 let deferredInstall = null;
@@ -210,33 +214,46 @@ function toggleAutoAim() {
 }
 if (btnAutoAim) btnAutoAim.addEventListener('click', toggleAutoAim);
 
-// Smooth Auto-Aim Target Acquisition (locks smoothly onto visible hostiles in a forgiving 22° cone!)
+// v10.3 RE4 Wii-Style Auto-Aim: Snaps the crosshair directly onto visible hostiles within range & cone,
+// with smooth non-fighting camera assist when the look stick is calm!
 function updateAutoAim(dt) {
+  const cx = window.innerWidth * 0.5;
+  const cy = window.innerHeight * 0.5;
   if (!state.autoAim) {
     state.lockedEnemy = null;
     if (lockRing) lockRing.classList.add('hidden');
+    if (crosshairEl) {
+      state.chX += (cx - state.chX) * Math.min(1, dt * 18);
+      state.chY += (cy - state.chY) * Math.min(1, dt * 18);
+      crosshairEl.style.left = `${state.chX}px`;
+      crosshairEl.style.top = `${state.chY}px`;
+      crosshairEl.classList.remove('locked');
+    }
     return;
   }
+
   camera.getWorldDirection(tmpDir);
   let best = null;
   let bestScore = Infinity;
-  const maxAngle = 0.38; // ~22 degrees forgiving lock cone
+  const maxDist = state.scoped ? 96 : 64;
+  const maxAngle = state.scoped ? 0.24 : 0.42; // ~24 deg unscoped RE4 Wii snap cone
 
   for (const e of enemies.enemies) {
     if (!e.alive) continue;
-    const aimY = e.curPosY ? e.curPosY + e.cfg.height * 0.14 : e.cfg.height * 0.62;
+    const baseY = e.root.position.y || 0;
+    const aimY = baseY + (e.aiState === 'CROUCH' ? e.cfg.height * 0.48 : e.cfg.height * 0.62);
     const tx = e.root.position.x - camera.position.x;
     const ty = aimY - camera.position.y;
     const tz = e.root.position.z - camera.position.z;
     const dist = Math.hypot(tx, ty, tz);
-    if (dist < 1.0 || dist > 62) continue;
-    if (!level.hasLineOfSight(camera.position.x, camera.position.z, e.root.position.x, e.root.position.z)) continue;
+    if (dist < 1.0 || dist > maxDist) continue;
+    if (!level.hasLineOfSight(camera.position.x, camera.position.z, e.root.position.x, e.root.position.z, camera.position.y - 0.1, aimY)) continue;
 
-    const toTarget = new THREE.Vector3(tx / dist, ty / dist, tz / dist);
-    const dot = THREE.MathUtils.clamp(tmpDir.dot(toTarget), -1, 1);
+    const invD = 1 / dist;
+    const dot = THREE.MathUtils.clamp(tmpDir.x * tx * invD + tmpDir.y * ty * invD + tmpDir.z * tz * invD, -1, 1);
     const ang = Math.acos(dot);
     if (ang < maxAngle) {
-      const score = ang + dist * 0.0025;
+      const score = ang + dist * 0.0022;
       if (score < bestScore) {
         bestScore = score;
         best = { e, aimY, tx, ty, tz, dist };
@@ -245,13 +262,47 @@ function updateAutoAim(dt) {
   }
 
   if (best) {
-    // v4.5 RE4-style Bullet Magnetism: NEVER lock or hijack camera/movement!
-    // Keeps look & strafing 100% free while magnetizing shots to the target inside the forgiving aim cone.
     state.lockedEnemy = best;
     if (lockRing) lockRing.classList.remove('hidden');
+
+    // Project target torso to 2D screen space and SNAP the crosshair onto the enemy (RE4 Wii style!)
+    tmpProj.set(best.e.root.position.x, best.aimY, best.e.root.position.z);
+    tmpProj.project(camera);
+    if (crosshairEl && tmpProj.z >= -1 && tmpProj.z <= 1) {
+      const targetSx = THREE.MathUtils.clamp((tmpProj.x * 0.5 + 0.5) * window.innerWidth, 44, window.innerWidth - 44);
+      const targetSy = THREE.MathUtils.clamp((-tmpProj.y * 0.5 + 0.5) * window.innerHeight, 44, window.innerHeight - 44);
+      const snapLerp = Math.min(1, dt * 26);
+      state.chX += (targetSx - state.chX) * snapLerp;
+      state.chY += (targetSy - state.chY) * snapLerp;
+      crosshairEl.style.left = `${state.chX}px`;
+      crosshairEl.style.top = `${state.chY}px`;
+      crosshairEl.classList.add('locked');
+    }
+
+    // Gentle magnetic camera pull toward target when look stick is not actively fighting it
+    const lookMag = Math.hypot(state.stickLook.x, state.stickLook.y);
+    if (lookMag < 0.35) {
+      const desiredYaw = Math.atan2(-best.tx, -best.tz);
+      let dyaw = desiredYaw - state.yaw;
+      while (dyaw > Math.PI) dyaw -= Math.PI * 2;
+      while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+      const horiz = Math.hypot(best.tx, best.tz);
+      const desiredPitch = THREE.MathUtils.clamp(Math.atan2(best.ty, Math.max(0.25, horiz)), -0.85, 0.85);
+      const pull = Math.min(1, dt * (state.scoped ? 4.5 : 5.2) * (1 - lookMag / 0.35));
+      state.yaw += dyaw * pull;
+      state.pitch += (desiredPitch - state.pitch) * pull;
+    }
   } else {
     state.lockedEnemy = null;
     if (lockRing) lockRing.classList.add('hidden');
+    if (crosshairEl) {
+      const retLerp = Math.min(1, dt * 18);
+      state.chX += (cx - state.chX) * retLerp;
+      state.chY += (cy - state.chY) * retLerp;
+      crosshairEl.style.left = `${state.chX}px`;
+      crosshairEl.style.top = `${state.chY}px`;
+      crosshairEl.classList.remove('locked');
+    }
   }
 }
 
@@ -271,18 +322,27 @@ function setSubtitle(speaker, text, show) {
   commsBox.classList.remove('hidden');
 }
 
+let resetLookStickFn = null;
 function setScoped(on) {
   const w = WEAPONS[state.weaponIdx];
   const allow = !!(on && w && w.hasScope && !state.reloading && !state.paused);
   state.scoped = allow;
+  // v10.3: Always clear any residual right-stick velocity when toggling scope so camera NEVER locks to the sky!
+  if (resetLookStickFn) resetLookStickFn();
+  state.stickLook.x = 0;
+  state.stickLook.y = 0;
+  if (allow && Math.abs(state.pitch) > 0.85) {
+    state.pitch = THREE.MathUtils.clamp(state.pitch, -0.55, 0.55);
+  }
   if (scopeOverlay) scopeOverlay.classList.toggle('hidden', !allow);
   if (btnScope) btnScope.classList.toggle('on', allow);
   if (weaponImg) weaponImg.style.opacity = allow ? '0' : '1';
-  const ch = document.getElementById('crosshair');
-  if (ch) ch.style.opacity = allow ? '0' : '1';
+  if (crosshairEl) crosshairEl.style.opacity = allow ? '0' : '1';
 }
 if (btnScope) {
-  btnScope.addEventListener('click', () => {
+  btnScope.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
     if (!WEAPONS[state.weaponIdx].hasScope) {
       selectWeapon(WEAPONS[3].unlocked ? 3 : 2);
     }
@@ -526,7 +586,7 @@ function fireWeapon() {
     const spreadScale = state.scoped ? 0.22 : ((state.autoAim && state.lockedEnemy) ? 0.35 : 1.0);
     const sx = (Math.random() - 0.5) * w.spread * spreadScale;
     const sy = (Math.random() - 0.5) * w.spread * spreadScale;
-    if (!state.scoped && state.autoAim && state.lockedEnemy && p < 3) {
+    if (state.autoAim && state.lockedEnemy && p < 3) {
       // Exact lock-on center shot onto locked hostile!
       const tgt = new THREE.Vector3(
         state.lockedEnemy.e.root.position.x,
@@ -749,10 +809,13 @@ function bindJoystick(zoneEl, knobEl, outObj) {
     resetStick();
   });
   zoneEl.addEventListener('pointercancel', (e) => { if (e.pointerId === activeId) resetStick(); });
+  zoneEl.addEventListener('lostpointercapture', (e) => { if (e.pointerId === activeId) resetStick(); });
+  window.addEventListener('blur', resetStick);
+  return resetStick;
 }
 
 bindJoystick(document.getElementById('stickMove'), document.getElementById('knobMove'), state.stickMove);
-bindJoystick(document.getElementById('stickLook'), document.getElementById('knobLook'), state.stickLook);
+resetLookStickFn = bindJoystick(document.getElementById('stickLook'), document.getElementById('knobLook'), state.stickLook);
 
 // Helper for multi-touch hold buttons
 function bindHoldBtn(id, onDown, onUp) {
@@ -859,7 +922,7 @@ window.addEventListener('keyup', (e) => { state.keys[e.code] = false; });
 
 window.addEventListener('mousemove', (e) => {
   if (state.paused || document.pointerLockElement !== canvas) return;
-  const sens = state.scoped ? 0.00095 : 0.0022;
+  const sens = state.scoped ? 0.00072 : 0.00175;
   state.yaw -= e.movementX * sens;
   state.pitch = Math.max(-1.25, Math.min(1.25, state.pitch - e.movementY * sens));
 });
@@ -974,12 +1037,15 @@ function animate(now) {
       setTimeout(() => { lightningFlash.style.opacity = '0'; }, 110);
     }
 
-    // Right Joystick Look/Aim (exponential precision curve)
-    if (state.stickLook.x !== 0 || state.stickLook.y !== 0) {
-      const lx = Math.sign(state.stickLook.x) * Math.pow(Math.abs(state.stickLook.x), 1.45);
-      const ly = Math.sign(state.stickLook.y) * Math.pow(Math.abs(state.stickLook.y), 1.45);
-      state.yaw -= lx * 2.6 * dt;
-      state.pitch = Math.max(-1.18, Math.min(1.18, state.pitch - ly * 1.9 * dt));
+    // v10.3 Tightened Right Joystick Look/Aim (firmer 0.12 deadzone, smooth 1.75 curve, calm pitch & 0.40x scope damping)
+    const rawLx = Math.abs(state.stickLook.x) < 0.12 ? 0 : (state.stickLook.x - Math.sign(state.stickLook.x) * 0.12) / 0.88;
+    const rawLy = Math.abs(state.stickLook.y) < 0.12 ? 0 : (state.stickLook.y - Math.sign(state.stickLook.y) * 0.12) / 0.88;
+    if (rawLx !== 0 || rawLy !== 0) {
+      const lx = Math.sign(rawLx) * Math.pow(Math.abs(rawLx), 1.75);
+      const ly = Math.sign(rawLy) * Math.pow(Math.abs(rawLy), 1.75);
+      const scopeScale = state.scoped ? 0.40 : 1.0;
+      state.yaw -= lx * 1.55 * scopeScale * dt;
+      state.pitch = Math.max(-1.05, Math.min(1.05, state.pitch - ly * 0.95 * scopeScale * dt));
     }
     updateAutoAim(dt);
 

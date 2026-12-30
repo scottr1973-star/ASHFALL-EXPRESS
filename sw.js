@@ -1,5 +1,5 @@
 // Ashfall Express — PWA Offline Service Worker (v4.0)
-const CACHE_NAME = 'ashfall-express-v10-2-hitreg-scope-m203-details';
+const CACHE_NAME = 'ashfall-express-v10-4-public-beta-hitreg-scope-m203-details';
 const CORE_ASSETS = [
   './',
   './index.html',

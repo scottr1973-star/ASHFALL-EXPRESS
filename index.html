@@ -10,8 +10,8 @@
   <link rel="icon" href="./favicon.ico" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./assets/icons/icon-192.png" />
-  <title>ASHFALL EXPRESS v10.1 — Pro Polish, Fence Vaulting, Architectural Stairs & 6-Act Campaign</title>
-  <link rel="stylesheet" href="./src/styles/hud.css?v=7.5" />
+  <title>ASHFALL EXPRESS — A Moonskai Labs Production</title>
+  <link rel="stylesheet" href="./src/styles/hud.css?v=10.4" />
   <script type="importmap">
   {
     "imports": {
@@ -37,7 +37,7 @@
   </div>
 
   <!-- v10.2 Tactical Optical Scope Overlay (Carbine / M4+M203 ADS Zoom) -->
-  <div id="scopeOverlay" class="hidden">
+  <div id="scopeOverlay" class="hidden" style="pointer-events:none;">
     <div class="scope-ring">
       <div class="scope-h"></div>
       <div class="scope-v"></div>
@@ -57,7 +57,7 @@
     <div id="hitmarker"></div>
   </div>
 
-  <!-- TOP BAR — PHOTON-RACER-STYLE CLEAN LOGICAL LAYOUT -->
+  <!-- TOP BAR — MOONSKAI LABS TACTICAL HUD LAYOUT -->
   <!-- TOP-LEFT: Gun Selector + Stage Subtitle + Compact Radar (unobstructed 1st-person gun view!) -->
   <div id="topLeftCluster">
     <div class="title-stack">
@@ -205,7 +205,7 @@
   <!-- Cinematic Title / Pause / End Overlay -->
   <div id="overlay">
     <div class="cine-card">
-      <div class="brand-kicker">ASHFALL EXPRESS • v10.1 PRO POLISH EDITION</div>
+      <div class="brand-kicker">MOONSKAI LABS PRESENTS • ASHFALL EXPRESS v10.4</div>
       <h1 id="ovTitle">ASHFALL EXPRESS</h1>
       <p id="ovSub" class="ov-sub">
         Mount Cinder has erupted. Battle through the burning downtown streets to Caldera Rail Yard,
@@ -233,14 +233,15 @@
           <button class="st-btn" data-stage="5" type="button">6: LOCOMOTIVE</button>
       </div>
       <div class="controls-hint">
-        <b>DESKTOP:</b> WASD Move • Mouse Aim • Click Fire • <b>T Auto-Aim Lock</b> • G Grenade • C Crouch • Shift Run • R Reload • 1/2/3 Guns • F Fullscreen<br/>
-        <b>MOBILE / TOUCH:</b> Dual Joysticks (<b>Tap Center of Either Stick to Jump</b>) + Left &amp; Right FIRE + Strafe, Grenade, Crouch, Run &amp; Reload
+        <b>DESKTOP:</b> WASD Move • Mouse Aim • Click Fire • <b>Right-Click / Z Scope</b> • <b>T Auto-Aim Snap</b> • G Grenade / M203 • C Crouch • Shift Run • R Reload • 1-4 Guns<br/>
+        <b>MOBILE / TOUCH:</b> Dual Joysticks (<b>Tap Center to Jump</b>) + Left &amp; Right FIRE + Scope, Auto-Aim, Strafe, Grenade, Crouch, Run &amp; Reload<br/>
+        <span style="opacity:0.78;letter-spacing:0.12em;">POWERED BY <b>MOONSKAI LABS</b> • MOONSKAILABS.COM</span>
       </div>
     </div>
   </div>
 </div>
 
-<script type="module" src="./src/main.js?v=7.5"></script>
+<script type="module" src="./src/main.js?v=10.4"></script>
 <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {

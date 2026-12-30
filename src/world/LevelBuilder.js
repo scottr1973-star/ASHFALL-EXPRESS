@@ -25,7 +25,7 @@ export const STAGE_DEFS = [
       { zTrigger: -125, file: 'vo_02_boss_hijack.mp3', speaker: 'KRAG — IRONJAW SYNDICATE (PA)', text: '"Attention Caldera! This armored train belongs to Ironjaw now. The gates are sealed—anyone trying to board gets put down in the ash!"' },
       { zTrigger: -178, speaker: 'VANCE (RADIO)', text: '"Krag has snipers perched on the upper balconies and rooftops along Cinder Garage. Watch the second-story parapets!"' },
       { zTrigger: -232, speaker: 'IRONJAW SPOTTER (INTERCEPT)', text: '"He\'s cutting right through the buildings! Pull the Fury war-rigs across the avenue and hold Foundry Depot!"' },
-      { zTrigger: -292, speaker: 'VANCE (RADIO)', text: '"Seismic sensors just spiked—ashfall is thickening. Push past Union Hardware and breach the outer freight plaza!"' },
+      { zTrigger: -292, speaker: 'VANCE (RADIO)', text: '"Moonskai Labs seismic telemetry just spiked—ashfall is thickening. Push past Union Hardware and breach the outer freight plaza!"' },
       { zTrigger: -356, speaker: 'KRAG — IRONJAW SYNDICATE (PA)', text: '"Still breathing? Good. My boys at the Rail Yard gate are itching to test their heavy rifles."' },
       { zTrigger: -265, speaker: 'CIVILIAN SURVIVOR (DISTANT)', text: '"Over here! The back cliff fence is holding—keep the Ironjaw raiders off the foundry gate!"' },
       { zTrigger: -328, speaker: 'IRONJAW SPOTTER (INTERCEPT)', text: '"He\'s flanking behind the brick warehouses along the cliff! Bring the heavy squad up!"' },
@@ -245,17 +245,17 @@ export const STAGE_DEFS = [
       { type: 'rifle', x: -1.6, y: 0,   z: -16 },
       { type: 'smg',   x:  1.6, y: 0,   z: -28 },
       { type: 'heavy', x:  0.0, y: 0,   z: -42 },
-      { type: 'smg',   x: -1.4, y: 4.1, z: -64 },
-      { type: 'heavy', x:  1.2, y: 4.1, z: -84 },
-      { type: 'rifle', x: -1.2, y: 4.1, z: -104 },
-      { type: 'heavy', x:  0.0, y: 0,   z: -132 },
-      { type: 'smg',   x: -1.6, y: 0,   z: -152 },
-      { type: 'heavy', x:  1.4, y: 0,   z: -172 },
-      { type: 'smg',   x:  0.0, y: 0,   z: -186 },
+      { type: 'smg',   x: -1.4, y: 4.48, z: -64 },
+      { type: 'heavy', x:  1.2, y: 4.48, z: -84 },
+      { type: 'rifle', x: -1.2, y: 4.48, z: -104 },
+      { type: 'heavy', x:  0.0, y: 0,    z: -132 },
+      { type: 'smg',   x: -1.6, y: 0,    z: -152 },
+      { type: 'heavy', x:  1.4, y: 0,    z: -172 },
+      { type: 'smg',   x:  0.0, y: 0,    z: -186 },
     ],
     pickups: [
-      { type: 'ammo',    x: -1.5, y: 0,   z: -22 },
-      { type: 'medkit',  x:  0.0, y: 4.1, z: -74 },
+      { type: 'ammo',    x: -1.5, y: 0,    z: -22 },
+      { type: 'medkit',  x:  0.0, y: 4.48, z: -74 },
       { type: 'grenade', x:  1.5, y: 0,   z: -142 },
       { type: 'medkit',  x: -1.5, y: 0,   z: -178 },
     ],
@@ -543,6 +543,9 @@ export class LevelBuilder {
     g.fillText('SPEED: 142 MPH', 354, 82);
     g.fillStyle = '#ff9c38';
     g.fillText('CALDERA: CRIT', 354, 112);
+    g.fillStyle = '#9cf5ff';
+    g.font = 'bold 12px monospace';
+    g.fillText('MOONSKAI LABS MK-IV', 350, 146);
     g.fillStyle = '#38ff9c';
     g.fillText('OVERDRIVE RDY', 354, 142);
     const tex = new THREE.CanvasTexture(c);
@@ -3223,7 +3226,8 @@ export class LevelBuilder {
 
     // v9.0: Expand playable bounds so players can go around the BACK of buildings right to the cliff-edge fence!
     // v10.0: Allow climbing OVER perimeter fences onto the outer cliffside overlook shelf & back!
-    this.worldBounds = { minX: -68.5, maxX: 68.5, minZ: -def.length + 6, maxZ: 15.5 };
+    // v10.3: Generous ~30m walkable perimeter outside all side/front/far fences & past the open vehicle gate
+    this.worldBounds = { minX: -95.0, maxX: 95.0, minZ: -def.length - 28, maxZ: 38.0 };
 
     // v9.2 Diversified Industrial Buildings (Brick Factories, Quonset Hangars, Timber/Iron Mills & Control Towers!)
     let s1Idx = 0;
@@ -3235,6 +3239,7 @@ export class LevelBuilder {
     }
     // v9.3 Tactful Industrial Branding & Weathered Posters in Ash District (never cluttered)
     this._addIndustrialSignage(-42.2, 6.4, -26, 5.0, 5.0, Math.PI * 0.5, './assets/textures/ads/moonskai_labs_industrial.jpg', { emissiveIntensity: 0.28 });
+    this._addIndustrialSignage( 42.2, 6.4, -188, 5.2, 5.2, -Math.PI * 0.5, './assets/textures/ads/moonskai_labs_industrial.jpg', { emissiveIntensity: 0.28 });
     this._addIndustrialSignage( 42.2, 3.6, -54, 3.0, 4.4, -Math.PI * 0.5, './assets/textures/ads/ad_pronome_poster.jpg');
     this._addIndustrialSignage(-42.2, 3.6, -92, 3.0, 4.4, Math.PI * 0.5, './assets/textures/ads/ad_glass_labyrinth.jpg');
     this._addIndustrialSignage( 25.0, 8.6, -78, 9.2, 5.2, -0.28, './assets/textures/ads/ad_mge_billboard.jpg', { scaffold: true, emissiveIntensity: 0.30 });
@@ -3409,8 +3414,9 @@ export class LevelBuilder {
 
   // v9.0 NEW ACT 2: SMELTER & FOUNDRY YARDS
   _buildFoundryDistrict(def) {
-    this.worldBounds = { minX: -52.0, maxX: 52.0, minZ: -def.length + 6, maxZ: 15.5 };
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(140, def.length + 100), this.matAsphalt);
+    // v10.3: Generous ~30m walkable perimeter outside all fences & past the open vehicle gate
+    this.worldBounds = { minX: -78.0, maxX: 78.0, minZ: -def.length - 28, maxZ: 38.0 };
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(220, def.length + 140), this.matAsphalt);
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(0, 0, -def.length / 2 + 10);
     this.group.add(floor);
@@ -3422,7 +3428,7 @@ export class LevelBuilder {
     }
     // v9.3 Tactful Foundry Yards Moonskai Labs Industrial Plaque & Weathered Posters
     this._addIndustrialSignage(-21.8, 5.8, -46, 4.8, 4.8, Math.PI * 0.5, './assets/textures/ads/moonskai_labs_industrial.jpg', { emissiveIntensity: 0.26 });
-    this._addIndustrialSignage( 21.8, 3.5, -96, 3.0, 4.4, -Math.PI * 0.5, './assets/textures/ads/ad_photon_racer_poster.jpg');
+    this._addIndustrialSignage( 21.8, 4.8, -148, 5.2, 3.2, -Math.PI * 0.5, './assets/textures/ads/ad_mge_billboard.jpg', { emissiveIntensity: 0.26 });
     this._addIndustrialSignage(-21.8, 3.5, -152, 3.0, 4.4, Math.PI * 0.5, './assets/textures/ads/ad_pronome_poster.jpg');
     if (false) {
       if (fIdx % 2 === 0) this._addPipeBridge(-22, 22, z, 8.6);
@@ -3485,10 +3491,10 @@ export class LevelBuilder {
   }
 
   _buildRailYard(def) {
-    // v9.0: Playable Rail Yard expanded around brick/corrugated warehouses; fence moved to OPPOSITE (CLIFF) SIDE!
-    this.worldBounds = { minX: -42.5, maxX: 26.5, minZ: -def.length + 10, maxZ: 15.0 };
+    // v10.3: Generous ~30m walkable perimeter outside all Rail Yard fences
+    this.worldBounds = { minX: -68.0, maxX: 52.0, minZ: -def.length - 24, maxZ: 36.0 };
 
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(180, def.length + 120), this.matAsphalt);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(220, def.length + 140), this.matAsphalt);
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(-8, 0, -def.length / 2 + 10);
     this.group.add(floor);
@@ -3497,9 +3503,9 @@ export class LevelBuilder {
     for (let z = -22; z > -def.length + 16; z -= 42, ryIdx++) {
       this._addDiversifiedStructure(-24.5, z, 10.8, 10.5 + (ryIdx % 3) * 2.2, 24.0, ryIdx);
     }
-    // v9.3 Tactful Rail Yard Moonskai Labs Depot Sign & Weathered Photon Racer Billboard
+    // v10.4 Moonskai Labs Rail Yard Depot Sign & Moonskai Game Engine Scaffold Billboard
     this._addIndustrialSignage(-18.8, 5.6, -42, 4.6, 4.6, Math.PI * 0.5, './assets/textures/ads/moonskai_labs_industrial.jpg', { emissiveIntensity: 0.26 });
-    this._addIndustrialSignage( 15.5, 7.6, -98, 8.4, 4.7, -0.35, './assets/textures/ads/ad_photon_racer_bb.jpg', { scaffold: true, emissiveIntensity: 0.28 });
+    this._addIndustrialSignage( 15.5, 7.6, -98, 8.4, 4.7, -0.35, './assets/textures/ads/ad_mge_billboard.jpg', { scaffold: true, emissiveIntensity: 0.28 });
     // Diversified freight yard containers, silos, pallets, sandbags & utility boxes
     this._addShippingContainer(-14.2, -18, 0.08, 0xffffff, 6.2, 0);
     this._addShippingContainer(-14.2, -18, 0.04, 0xc86446, 6.2, 2.66); // double-stacked freight!
@@ -3652,6 +3658,8 @@ export class LevelBuilder {
         this._addBox(3.0, 2.75, 1.75, trainX, 2.65, z - 8.75, this.matCharred, false);
       }
       if (isLoco) {
+        // v10.4 Moonskai Labs Armored Transit Livery Plaque on Locomotive Exterior
+        this._addIndustrialSignage(trainX - 2.34, 3.05, z - 2.0, 2.2, 2.2, -Math.PI * 0.5, './assets/textures/ads/moonskai_labs_industrial.jpg', { emissiveIntensity: 0.22 });
         const plow = new THREE.Mesh(new THREE.ConeGeometry(2.55, 2.4, 4), this.matRustyRiveted);
         plow.rotation.x = Math.PI / 2;
         plow.rotation.y = Math.PI / 4;
@@ -3829,8 +3837,18 @@ export class LevelBuilder {
       if (span < 0.4) return;
       const cz = (zHigh + zLow) * 0.5;
       this._addBoxElev(def.width + 1.1, 0.36, span, 0, roofY - 0.18, cz, this.matTrainCeiling, false);
-      // Corrugated dark steel exterior roof surface on top
-      const topDeck = new THREE.Mesh(new THREE.PlaneGeometry(def.width + 0.8, span), this.matTrainAisle);
+      // v10.4 True-to-scale PBR Metallic Diamond-Plate exterior train roof walkway
+      let roofDeckMat = this.matTrainAisle;
+      if (this.matDiamondPlate && this.matDiamondPlate.map) {
+        const dpMap = this.matDiamondPlate.map.clone();
+        dpMap.needsUpdate = true;
+        dpMap.wrapS = dpMap.wrapT = THREE.RepeatWrapping;
+        dpMap.repeat.set(3, Math.max(2, Math.round(span / 2.2)));
+        const dpNorm = this.matDiamondPlate.normalMap ? this.matDiamondPlate.normalMap.clone() : null;
+        if (dpNorm) { dpNorm.needsUpdate = true; dpNorm.wrapS = dpNorm.wrapT = THREE.RepeatWrapping; dpNorm.repeat.set(3, Math.max(2, Math.round(span / 2.2))); }
+        roofDeckMat = new THREE.MeshStandardMaterial({ map: dpMap, normalMap: dpNorm, normalScale: new THREE.Vector2(1.1, 1.1), color: 0xaab4be, roughness: 0.40, metalness: 0.72 });
+      }
+      const topDeck = new THREE.Mesh(new THREE.PlaneGeometry(def.width + 0.8, span), roofDeckMat);
       topDeck.rotation.x = -Math.PI / 2;
       topDeck.position.set(0, roofY + 0.02, cz);
       this.group.add(topDeck);
@@ -3920,12 +3938,29 @@ export class LevelBuilder {
 
     // --- EXTERIOR TRAIN ROOF COMBAT DECK (Z = -52..-116, Y = 4.48!) ---
     this._addWalkSurface(-3.1, 3.1, -116, -52.5, roofY);
-    // Low exterior roof safety rails along both edges (minY: roofY, maxY: roofY + 0.85)
-    this._addBoxElev(0.18, 0.78, 66, -3.15, roofY + 0.39, -84, this.matHazardStripe, true);
-    this._addBoxElev(0.18, 0.78, 66,  3.15, roofY + 0.39, -84, this.matHazardStripe, true);
+    // v10.4 Round Tubular Galvanized Steel Exterior Train Roof Safety Handrails + Stanchion Posts
+    for (const side of [-1, 1]) {
+      const rx = side * 3.15;
+      const topPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 66, 14), this.matGalvSteel);
+      topPipe.rotation.x = Math.PI * 0.5;
+      topPipe.position.set(rx, roofY + 0.84, -84);
+      const midPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 66, 12), this.matGalvSteel);
+      midPipe.rotation.x = Math.PI * 0.5;
+      midPipe.position.set(rx, roofY + 0.44, -84);
+      this.group.add(topPipe, midPipe);
+      for (let pz = -52; pz >= -116; pz -= 4.0) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.030, 0.86, 12), this.matDarkSteel);
+        post.position.set(rx, roofY + 0.43, pz);
+        this.group.add(post);
+      }
+      this.colliders.push({ minX: rx - 0.14, maxX: rx + 0.14, minZ: -117, maxZ: -51, minY: roofY, maxY: roofY + 0.9 });
+    }
+    // v10.4 Riveted Moonskai Labs Transit Plaques inside Express Car 1 & Car 5
+    this._addIndustrialSignage(-2.45, 2.25, -33.6, 1.35, 1.35, 0, './assets/textures/ads/moonskai_labs_industrial.jpg', { emissiveIntensity: 0.22 });
+    this._addIndustrialSignage( 2.45, 2.25, -165.6, 1.35, 1.35, 0, './assets/textures/ads/moonskai_labs_industrial.jpg', { emissiveIntensity: 0.22 });
     // Armored Rooftop HVAC Units & Exhaust Vents for Rooftop Cover Firefights!
     for (const [hx, hz] of [[-1.5, -64], [1.5, -76], [-1.4, -90], [1.6, -102]]) {
-      this._addBoxElev(1.7, 1.15, 2.2, hx, roofY + 0.58, hz, this.matSteel, true, true);
+      this._addBoxElev(1.7, 1.15, 2.2, hx, roofY + 0.58, hz, this.matRustyRiveted, true, true);
     }
     this._addPickup('medkit', -1.8, -68, roofY);
     this._addPickup('ammo', 1.8, -94, roofY);
@@ -3985,14 +4020,30 @@ export class LevelBuilder {
     this.group.add(turbSign);
     this._addRampMesh(-1.55, 1.55, -28.5, -18.0, roofY, 0, 'z', this.matDarkSteel, true);
     this._addWalkSurface(-3.3, 3.3, -43.5, -27.5, roofY);
-    this._addBoxElev(0.18, 0.78, 22, -3.35, roofY + 0.39, -35.5, this.matHazardStripe, true);
-    this._addBoxElev(0.18, 0.78, 22,  3.35, roofY + 0.39, -35.5, this.matHazardStripe, true);
-    this._addBoxElev(1.6, 1.1, 2.0, -1.5, roofY + 0.55, -34, this.matSteel, true, true);
+    for (const side of [-1, 1]) {
+      const rx = side * 3.35;
+      const topPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 22, 14), this.matGalvSteel);
+      topPipe.rotation.x = Math.PI * 0.5;
+      topPipe.position.set(rx, roofY + 0.84, -35.5);
+      const midPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 22, 12), this.matGalvSteel);
+      midPipe.rotation.x = Math.PI * 0.5;
+      midPipe.position.set(rx, roofY + 0.44, -35.5);
+      this.group.add(topPipe, midPipe);
+      for (let pz = -25; pz >= -46; pz -= 3.5) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.030, 0.86, 12), this.matDarkSteel);
+        post.position.set(rx, roofY + 0.43, pz);
+        this.group.add(post);
+      }
+      this.colliders.push({ minX: rx - 0.14, maxX: rx + 0.14, minZ: -46.5, maxZ: -24.5, minY: roofY, maxY: roofY + 0.9 });
+    }
+    // v10.4 Moonskai Labs Locomotive Cab Bulkhead Plaque
+    this._addIndustrialSignage(-2.75, 2.35, -96.5, 1.45, 1.45, 0.35, './assets/textures/ads/moonskai_labs_industrial.jpg', { emissiveIntensity: 0.25 });
+    this._addBoxElev(1.6, 1.1, 2.0, -1.5, roofY + 0.55, -34, this.matRustyRiveted, true, true);
     this._addRampMesh(-1.55, 1.55, -52.5, -42.5, 0, roofY, 'z', this.matDarkSteel, true);
 
     // Boss Arena Turbine Cores, Crates & Fuel Barrels (Z = -54..-96)
     [[-2.2, -60], [2.2, -68], [-2.2, -78], [2.2, -84]].forEach(([x, z]) => {
-      this._addCylinder(0.85, 0.90, 1.5, x, 0.75, z, this.matSteel, true, true, 20);
+      this._addCylinder(0.85, 0.90, 1.5, x, 0.75, z, this.matRustyRiveted, true, true, 20);
     });
     this._addTrainPropCard(this.texTrainLocker, -2.95, 1.15, -58, 1.05, 2.20, Math.PI / 2, false);
     this._addTrainPropCard(this.texTrainWeaponRack, 2.95, 1.15, -72, 1.75, 2.15, -Math.PI / 2, false);

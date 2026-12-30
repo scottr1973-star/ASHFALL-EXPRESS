@@ -505,28 +505,30 @@ export class VfxSystem {
     });
   }
 
-  // --- THROWABLE FRAG GRENADE ---
-  throwGrenade(origin, dir, onDetonate) {
+  // --- THROWABLE FRAG GRENADE & M203 40MM LAUNCHER ROUND ---
+  throwGrenade(origin, dir, onDetonate, isLauncher = false) {
     const grp = new THREE.Group();
-    const body = new THREE.Mesh(this.geoGrenadeBody, this.matGrenade);
+    const body = new THREE.Mesh(this.geoGrenadeBody, isLauncher ? this.matShell : this.matGrenade);
+    if (isLauncher) body.scale.set(0.85, 1.35, 0.85);
     const cap = new THREE.Mesh(this.geoGrenadeCap, this.matShell);
     cap.position.y = 0.11;
     const led = new THREE.Mesh(this.geoEmber, this.matGrenadeLed);
-    led.scale.setScalar(0.55);
+    led.scale.setScalar(isLauncher ? 0.85 : 0.55);
     led.position.set(0.06, 0.09, 0.05);
     grp.add(body, cap, led);
     grp.position.copy(origin);
     this.group.add(grp);
 
-    const speed = 19.5;
+    const speed = isLauncher ? 33.5 : 19.5;
     this.grenades.push({
       mesh: grp,
       led,
       vx: dir.x * speed,
-      vy: dir.y * speed + 4.4,
+      vy: dir.y * speed + (isLauncher ? 2.6 : 4.4),
       vz: dir.z * speed,
-      fuse: 1.75,
+      fuse: isLauncher ? 2.4 : 1.75,
       trailTimer: 0,
+      isLauncher,
       onDetonate,
     });
   }
@@ -809,20 +811,28 @@ export class VfxSystem {
       g.mesh.rotation.x += dt * 9;
       g.mesh.rotation.z += dt * 7;
 
-      // Floor bounce
+      // Floor bounce (or M203 40mm immediate impact detonation)
       if (g.mesh.position.y < 0.14) {
         g.mesh.position.y = 0.14;
-        g.vy = Math.abs(g.vy) * 0.42;
-        g.vx *= 0.68;
-        g.vz *= 0.68;
+        if (g.isLauncher) {
+          g.fuse = 0;
+        } else {
+          g.vy = Math.abs(g.vy) * 0.42;
+          g.vx *= 0.68;
+          g.vz *= 0.68;
+        }
       }
 
-      // Wall/obstacle bounce
+      // Wall/obstacle bounce (or M203 40mm immediate impact detonation)
       if (level) {
         for (const c of level.colliders) {
           if (nx > c.minX - 0.15 && nx < c.maxX + 0.15 && nz > c.minZ - 0.15 && nz < c.maxZ + 0.15 && ny < c.maxY) {
-            g.vx *= -0.45;
-            g.vz *= -0.45;
+            if (g.isLauncher) {
+              g.fuse = 0;
+            } else {
+              g.vx *= -0.45;
+              g.vz *= -0.45;
+            }
             break;
           }
         }

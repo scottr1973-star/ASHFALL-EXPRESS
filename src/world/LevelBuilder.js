@@ -749,6 +749,8 @@ export class LevelBuilder {
     this.matFloor = this._makePBR('./assets/textures/tex_train_floor.jpg', './assets/textures/tex_train_floor_nrm.jpg', 2, 30, 0.36, 0.78);
     this.matDarkSteel = this._makeBrushedSteelMat('#20242c', '#12151a', 0.34, 0.84, 0.05);
     this.matGalvSteel = this._makeBrushedSteelMat('#8a949e', '#656e78', 0.28, 0.88, 0.04);
+    this.matDiamondPlate = this._makePBR('./assets/textures/tex_diamond_plate_albedo.jpg', './assets/textures/tex_diamond_plate_normal.jpg', 2, 1, 0.34, 0.78);
+    if (this.matDiamondPlate.normalScale) this.matDiamondPlate.normalScale.set(1.35, 1.35);
     this.industrialFenceTex = this.loader.load('./assets/textures/tex_industrial_fence.png');
     this.industrialFenceTex.colorSpace = THREE.SRGBColorSpace;
     this.industrialFenceTex.wrapS = THREE.RepeatWrapping;
@@ -1362,9 +1364,11 @@ export class LevelBuilder {
     const dy = yB - yA;
     const rise = Math.abs(dy);
     const steps = Math.max(7, Math.min(26, Math.round(rise / 0.22)));
-    const railMat = this.matSteel || mat;
-    const treadMat = this.matConcrete || mat;
+    const railMat = this.matGalvSteel || this.matSteel || mat;
+    const treadMat = this.matDiamondPlate || this.matSteel || mat;
     const stringerMat = this.matDarkSteel || mat;
+    const elbowGeo = new THREE.SphereGeometry(0.046, 12, 10);
+    const flangeGeo = new THREE.CylinderGeometry(0.072, 0.078, 0.042, 12);
 
     if (slopeAxis === 'z') {
       const len = Math.hypot(d, dy);
@@ -1396,24 +1400,27 @@ export class LevelBuilder {
         this.group.add(stringer);
         const wantSideZ = railing && (railSides === 'both' || (railSides === 'neg' && side < 0) || (railSides === 'pos' && side > 0));
         if (wantSideZ) {
-          // Tubular top handrail + mid-rail (trimmed clean at top edge so it never pokes into landing!)
-          const topRail = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, Math.max(0.5, len - 0.06), 8), railMat);
+          // Smooth 16-segment round galvanized steel pipe handrail + mid-rail + spherical elbow fittings & bolted flanges
+          const topRail = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, Math.max(0.5, len - 0.06), 16), railMat);
           topRail.rotation.x = Math.PI * 0.5 - pitch;
           topRail.position.set(sx, midY + 0.94, cz);
           this.group.add(topRail);
-          const midRail = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, len + 0.06, 6), railMat);
+          const midRail = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, len + 0.04, 14), railMat);
           midRail.rotation.x = Math.PI * 0.5 - pitch;
           midRail.position.set(sx, midY + 0.50, cz);
           this.group.add(midRail);
-          // Vertical steel baluster posts anchored into the stringer
           const posts = Math.max(3, Math.round(len / 1.45));
           for (let p = 0; p <= posts; p++) {
             const pt = p / posts;
             const pz = minZ + d * pt;
             const py = yA + dy * pt;
-            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.030, 0.98, 6), railMat);
-            post.position.set(sx, py + 0.47, pz);
-            this.group.add(post);
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.030, 0.96, 14), railMat);
+            post.position.set(sx, py + 0.46, pz);
+            const elbow = new THREE.Mesh(elbowGeo, railMat);
+            elbow.position.set(sx, py + 0.94, pz);
+            const flange = new THREE.Mesh(flangeGeo, stringerMat);
+            flange.position.set(sx, py + 0.01, pz);
+            this.group.add(post, elbow, flange);
           }
         }
       }
@@ -1444,11 +1451,11 @@ export class LevelBuilder {
         this.group.add(stringer);
         const wantSideX = railing && (railSides === 'both' || (railSides === 'neg' && side < 0) || (railSides === 'pos' && side > 0));
         if (wantSideX) {
-          const topRail = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, Math.max(0.5, len - 0.06), 8), railMat);
+          const topRail = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, Math.max(0.5, len - 0.06), 16), railMat);
           topRail.rotation.z = Math.PI * 0.5 + roll;
           topRail.position.set(cx, midY + 0.94, sz);
           this.group.add(topRail);
-          const midRail = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, len + 0.06, 6), railMat);
+          const midRail = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, len + 0.04, 14), railMat);
           midRail.rotation.z = Math.PI * 0.5 + roll;
           midRail.position.set(cx, midY + 0.50, sz);
           this.group.add(midRail);
@@ -1457,9 +1464,13 @@ export class LevelBuilder {
             const pt = p / posts;
             const px = minX + w * pt;
             const py = yA + dy * pt;
-            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.030, 0.98, 6), railMat);
-            post.position.set(px, py + 0.47, sz);
-            this.group.add(post);
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.030, 0.96, 14), railMat);
+            post.position.set(px, py + 0.46, sz);
+            const elbow = new THREE.Mesh(elbowGeo, railMat);
+            elbow.position.set(px, py + 0.94, sz);
+            const flange = new THREE.Mesh(flangeGeo, stringerMat);
+            flange.position.set(px, py + 0.01, sz);
+            this.group.add(post, elbow, flange);
           }
         }
       }
@@ -2555,6 +2566,68 @@ export class LevelBuilder {
     this.colliders.push({ minX: x - 3.6, maxX: x + 3.6, minZ: z - 3.6, maxZ: z + 3.6, maxY: 18 });
   }
 
+  // v10.2: Far-side Industrial Chain-Link Perimeter Fence with Wide-Open Double-Leaf Vehicle Gate!
+  _addFarFenceWithOpenVehicleGate(minX, maxX, z, height = 4.4, gateHalfW = 9.2) {
+    // Left & right perimeter fence wings
+    if (minX < -gateHalfW - 0.5) this._addPerimeterFence(minX, z, -gateHalfW, z, height);
+    if (maxX >  gateHalfW + 0.5) this._addPerimeterFence(gateHalfW, z, maxX, z, height);
+
+    const pierMat = this.matDarkSteel || this.matSteel;
+    const pipeMat = this.matGalvSteel || this.matSteel;
+    const leafW = gateHalfW - 0.35;
+    const leafH = height - 0.35;
+
+    // Heavy structural steel gate piers + concrete-filled hazard bollards + wide-open swung gate leaves
+    for (const side of [-1, 1]) {
+      const px = side * gateHalfW;
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(0.65, height + 1.15, 0.65), pierMat);
+      pier.position.set(px, (height + 1.15) * 0.5, z);
+      this.group.add(pier);
+      this.colliders.push({ minX: px - 0.45, maxX: px + 0.45, minZ: z - 0.45, maxZ: z + 0.45, minY: 0, maxY: height + 1.1 });
+
+      // Protective yellow/black bollard beside each gate pier
+      const bollard = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 1.15, 14), this.matHazardStripe);
+      bollard.position.set(px - side * 0.68, 0.575, z + 0.55);
+      this.group.add(bollard);
+
+      // Swung-open industrial chain-link vehicle gate leaf (pivoted wide open at ~102° into the yard!)
+      const pivot = new THREE.Group();
+      pivot.position.set(px, 0, z);
+      pivot.rotation.y = side < 0 ? 1.72 : -1.72;
+      const dir = -side;
+      const meshTex = this.industrialFenceTex.clone();
+      meshTex.needsUpdate = true;
+      meshTex.repeat.set(Math.max(2, Math.round(leafW / 2.2)), 1);
+      const leafMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(leafW, leafH),
+        new THREE.MeshStandardMaterial({ map: meshTex, transparent: true, alphaTest: 0.16, side: THREE.DoubleSide, roughness: 0.36, metalness: 0.80 })
+      );
+      leafMesh.position.set(dir * (leafW * 0.5), leafH * 0.5 + 0.18, 0);
+      pivot.add(leafMesh);
+      // Round tubular steel perimeter frame & cross-brace around each gate leaf
+      const topBar = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, leafW, 12), pipeMat);
+      topBar.rotation.z = Math.PI * 0.5;
+      topBar.position.set(dir * (leafW * 0.5), leafH + 0.18, 0);
+      const botBar = topBar.clone(); botBar.position.y = 0.22;
+      const endPost = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, leafH, 12), pipeMat);
+      endPost.position.set(dir * leafW, leafH * 0.5 + 0.18, 0);
+      const diagLen = Math.hypot(leafW, leafH);
+      const diagBar = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, diagLen, 10), pipeMat);
+      diagBar.rotation.z = Math.atan2(leafH, leafW) * (dir > 0 ? 1 : -1) - Math.PI * 0.5;
+      diagBar.position.set(dir * (leafW * 0.5), leafH * 0.5 + 0.18, 0);
+      pivot.add(topBar, botBar, endPost, diagBar);
+      this.group.add(pivot);
+    }
+
+    // Overhead Steel Clearance Gantry spanning the open vehicle gate
+    const gantryW = gateHalfW * 2 + 0.8;
+    const gantry = new THREE.Mesh(new THREE.BoxGeometry(gantryW, 0.42, 0.52), pierMat);
+    gantry.position.set(0, height + 0.95, z);
+    const hazardBar = new THREE.Mesh(new THREE.BoxGeometry(gantryW - 0.8, 0.22, 0.56), this.matHazardStripe);
+    hazardBar.position.set(0, height + 0.68, z);
+    this.group.add(gantry, hazardBar);
+  }
+
   _makeMedkitTex() {
     if (this._medkitTex) return this._medkitTex;
     const c = document.createElement('canvas');
@@ -2589,56 +2662,96 @@ export class LevelBuilder {
     return tex;
   }
 
-  _addPickup(type, x, z, y = 0) {
-    const grp = new THREE.Group();
-    const metalMat = new THREE.MeshStandardMaterial({ color: 0xb8c0c8, roughness: 0.30, metalness: 0.80 });
-    const darkMat = new THREE.MeshStandardMaterial({ color: 0x222528, roughness: 0.55, metalness: 0.45 });
-
-    if (type === 'medkit') {
-      const caseMat = new THREE.MeshStandardMaterial({
-        map: this._makeMedkitTex(), roughness: 0.34, metalness: 0.14, emissive: 0x381010, emissiveIntensity: 0.22,
-      });
-      const box = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.44, 0.28), caseMat);
-      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.025, 8, 16, Math.PI), darkMat);
-      handle.position.set(0, 0.22, 0);
-      const latchL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.30), metalMat);
-      latchL.position.set(-0.20, 0.20, 0);
-      const latchR = latchL.clone(); latchR.position.x = 0.20;
-      grp.add(box, handle, latchL, latchR);
-    } else if (type === 'grenade') {
-      const grenMat = new THREE.MeshStandardMaterial({ color: 0x3b4d32, roughness: 0.45, metalness: 0.35, emissive: 0x1e2816, emissiveIntensity: 0.25 });
-      const brassMat = new THREE.MeshStandardMaterial({ color: 0xd9a844, roughness: 0.28, metalness: 0.82 });
-      for (const ox of [-0.16, 0.16]) {
-        const gUnit = new THREE.Group();
-        const body = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 12), grenMat);
-        body.scale.set(1, 1.18, 1);
-        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.10, 12), brassMat);
-        neck.position.y = 0.20;
-        const spoon = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.22, 0.045), darkMat);
-        spoon.position.set(0.11, 0.08, 0); spoon.rotation.z = -0.25;
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.01, 6, 14), metalMat);
-        ring.position.set(-0.08, 0.22, 0);
-        gUnit.add(body, neck, spoon, ring);
-        gUnit.position.set(ox, 0, ox * 0.35);
-        gUnit.rotation.z = ox > 0 ? -0.18 : 0.18;
-        grp.add(gUnit);
-      }
-    } else {
-      const ammoMat = new THREE.MeshStandardMaterial({
-        map: this._makeAmmoTex(), roughness: 0.46, metalness: 0.45, emissive: 0x222614, emissiveIntensity: 0.24,
-      });
-      const oliveMat = new THREE.MeshStandardMaterial({ color: 0x36422c, roughness: 0.50, metalness: 0.45 });
-      const can = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.42, 0.36), ammoMat);
-      const lid = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.08, 0.40), oliveMat);
-      lid.position.y = 0.22;
-      const clasp = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.14, 0.05), new THREE.MeshStandardMaterial({ color: 0xdcb04c, roughness: 0.3, metalness: 0.8 }));
-      clasp.position.set(0.36, 0.14, 0);
-      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.02, 8, 16, Math.PI), metalMat);
-      handle.position.set(0, 0.26, 0);
-      grp.add(can, lid, clasp, handle);
+  _addPickup(type, x, z, y = 0, onSupport = false) {
+    // v10.2: ZERO floating mid-air pickups! Every supply rests solidly on a shelf, workbench, or grounded wooden supply crate.
+    let supportTopY = y;
+    if (!onSupport) {
+      const crateH = 0.54;
+      const crate = new THREE.Mesh(new THREE.BoxGeometry(0.92, crateH, 0.72), this.matWoodCrate || this.matOldWood);
+      crate.position.set(x, y + crateH * 0.5, z);
+      crate.rotation.y = ((x * 13 + z * 7) % 10) * 0.04;
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.06, 0.76), this.matDarkSteel);
+      trim.position.set(x, y + crateH - 0.03, z);
+      trim.rotation.y = crate.rotation.y;
+      this.group.add(crate, trim);
+      supportTopY = y + crateH;
     }
 
-    grp.position.set(x, y + 0.46, z);
+    const grp = new THREE.Group();
+    const metalMat = new THREE.MeshStandardMaterial({ color: 0xb8c0c8, roughness: 0.30, metalness: 0.80 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x222528, roughness: 0.48, metalness: 0.62 });
+    let halfH = 0.22;
+
+    if (type === 'rifle_gl') {
+      // Grounded 3D Scoped M4A1 Carbine + Underbarrel M203 40mm Grenade Launcher resting flat on workbench/crate!
+      const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.11, 0.075), darkMat);
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.020, 0.52, 10), metalMat);
+      barrel.rotation.z = Math.PI * 0.5; barrel.position.set(0.42, 0.02, 0);
+      const m203 = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.34, 12), darkMat);
+      m203.rotation.z = Math.PI * 0.5; m203.position.set(0.32, -0.045, 0);
+      const scope = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.026, 0.22, 12), darkMat);
+      scope.rotation.z = Math.PI * 0.5; scope.position.set(0.02, 0.105, 0);
+      const stock = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.10, 0.06), darkMat);
+      stock.position.set(-0.32, -0.01, 0);
+      const mag = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.17, 0.04), darkMat);
+      mag.position.set(0.08, -0.10, 0); mag.rotation.z = 0.18;
+      const strapMat = new THREE.MeshStandardMaterial({ color: 0xffaa22, emissive: 0xff7700, emissiveIntensity: 0.45, roughness: 0.4 });
+      const tag = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.03, 0.09), strapMat);
+      tag.position.set(0.05, 0.055, 0);
+      // Rest rifle flat on its side on top of the workbench/crate
+      grp.add(receiver, barrel, m203, scope, stock, mag, tag);
+      grp.rotation.x = Math.PI * 0.5;
+      grp.rotation.z = 0.22;
+      halfH = 0.06;
+    } else if (type === 'medkit') {
+      const caseMat = new THREE.MeshStandardMaterial({
+        map: this._makeMedkitTex(), roughness: 0.34, metalness: 0.14, emissive: 0x381010, emissiveIntensity: 0.20,
+      });
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.38, 0.24), caseMat);
+      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.10, 0.022, 8, 16, Math.PI), darkMat);
+      handle.position.set(0, 0.19, 0);
+      const latchL = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.05, 0.26), metalMat);
+      latchL.position.set(-0.18, 0.17, 0);
+      const latchR = latchL.clone(); latchR.position.x = 0.18;
+      grp.add(box, handle, latchL, latchR);
+      halfH = 0.19;
+    } else if (type === 'grenade') {
+      const grenMat = new THREE.MeshStandardMaterial({ color: 0x3b4d32, roughness: 0.45, metalness: 0.35, emissive: 0x1e2816, emissiveIntensity: 0.22 });
+      const brassMat = new THREE.MeshStandardMaterial({ color: 0xd9a844, roughness: 0.28, metalness: 0.82 });
+      // Open wooden tray holding 3 frag grenades so they sit physically on the shelf/crate!
+      const tray = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.08, 0.32), this.matOldWood);
+      tray.position.y = -0.10;
+      grp.add(tray);
+      for (const ox of [-0.16, 0, 0.16]) {
+        const gUnit = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 10), grenMat);
+        body.scale.set(1, 1.18, 1);
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.044, 0.08, 10), brassMat);
+        neck.position.y = 0.15;
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.008, 6, 12), metalMat);
+        ring.position.set(-0.06, 0.16, 0);
+        gUnit.add(body, neck, ring);
+        gUnit.position.set(ox, 0.03, 0);
+        grp.add(gUnit);
+      }
+      halfH = 0.14;
+    } else {
+      const ammoMat = new THREE.MeshStandardMaterial({
+        map: this._makeAmmoTex(), roughness: 0.46, metalness: 0.45, emissive: 0x222614, emissiveIntensity: 0.20,
+      });
+      const oliveMat = new THREE.MeshStandardMaterial({ color: 0x36422c, roughness: 0.50, metalness: 0.45 });
+      const can = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.38, 0.32), ammoMat);
+      const lid = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.07, 0.36), oliveMat);
+      lid.position.y = 0.20;
+      const clasp = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.045), new THREE.MeshStandardMaterial({ color: 0xdcb04c, roughness: 0.3, metalness: 0.8 }));
+      clasp.position.set(0.32, 0.12, 0);
+      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.018, 8, 16, Math.PI), metalMat);
+      handle.position.set(0, 0.24, 0);
+      grp.add(can, lid, clasp, handle);
+      halfH = 0.19;
+    }
+
+    grp.position.set(x, supportTopY + halfH, z);
     this.group.add(grp);
     this.pickups.push({ type, mesh: grp, x, y, z, collected: false });
   }
@@ -2915,22 +3028,32 @@ export class LevelBuilder {
     const landXMin = faceDir > 0 ? (stairXMax - 0.08) : (cx - hw + 0.30);
     const landXMax = faceDir > 0 ? (cx + hw - 0.30) : (stairXMin + 0.08);
     const landW = Math.max(2.6, landXMax - landXMin);
-    this._addBoxElev(landW, 0.34, 2.65, (landXMin + landXMax) * 0.5, y2 - 0.17, cz + hd - 1.72, this.matConcreteLight, false);
+    // Diamond-plate steel upper landing platform flush at y = y2
+    this._addBoxElev(landW, 0.34, 2.65, (landXMin + landXMax) * 0.5, y2 - 0.17, cz + hd - 1.72, this.matDiamondPlate || this.matConcreteLight, false);
     this._addWalkSurface(landXMin - 0.12, landXMax + 0.12, cz + hd - 3.15, cz + hd - 0.38, y2);
-    // Horizontal safety guardrail strictly along the stairwell drop edge on the 2nd floor (leaving the entire landing entry 100% OPEN!)
+    // Smooth round tubular galvanized steel pipe safety guardrail along the 2nd-floor stairwell drop edge (leaving landing 100% OPEN!)
     const guardXMin = faceDir > 0 ? (cx - hw + 0.45) : (stairXMin + 0.15);
     const guardXMax = faceDir > 0 ? (stairXMax - 0.15) : (cx + hw - 0.45);
     const guardLen = Math.max(1.0, guardXMax - guardXMin);
     const guardCX = (guardXMin + guardXMax) * 0.5;
-    const gTop = new THREE.Mesh(new THREE.BoxGeometry(guardLen, 0.06, 0.06), this.matSteel);
+    const gRailMat = this.matGalvSteel || this.matSteel;
+    const gTop = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, guardLen, 16), gRailMat);
+    gTop.rotation.z = Math.PI * 0.5;
     gTop.position.set(guardCX, y2 + 0.94, slab2ZMax);
-    const gMid = new THREE.Mesh(new THREE.BoxGeometry(guardLen, 0.04, 0.04), this.matSteel);
+    const gMid = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, guardLen, 14), gRailMat);
+    gMid.rotation.z = Math.PI * 0.5;
     gMid.position.set(guardCX, y2 + 0.50, slab2ZMax);
+    const gElbowGeo = new THREE.SphereGeometry(0.046, 12, 10);
+    const gFlangeGeo = new THREE.CylinderGeometry(0.072, 0.078, 0.042, 12);
     this.group.add(gTop, gMid);
     for (const px of [guardXMin, guardCX, guardXMax]) {
-      const gp = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.034, 0.96, 8), this.matSteel);
+      const gp = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.030, 0.96, 14), gRailMat);
       gp.position.set(px, y2 + 0.48, slab2ZMax);
-      this.group.add(gp);
+      const ge = new THREE.Mesh(gElbowGeo, gRailMat);
+      ge.position.set(px, y2 + 0.94, slab2ZMax);
+      const gf = new THREE.Mesh(gFlangeGeo, this.matDarkSteel);
+      gf.position.set(px, y2 + 0.02, slab2ZMax);
+      this.group.add(gp, ge, gf);
     }
 
     // v9.7: Exterior climbable steel ladder right on the street-facing wall climbing up to the 2nd-floor balcony!
@@ -3040,9 +3163,13 @@ export class LevelBuilder {
       this.coverNodes.push({ x: bx, z: bz - 1.25, occupied: false });
     }
 
-    // Ground-floor & 2nd-floor tactical pickups!
-    if (lootA) this._addPickup(lootA, cx + faceDir * 1.4, cz - 0.5, 0);
-    if (lootB) this._addPickup(lootB, cx + faceDir * 2.2, cz - 1.2, y2);
+    // v10.2 Grounded interior pickups: lootA rests directly ON the steel workbench (y=0.945), bonus supply on the shelf (y=1.08), lootB on a 2nd-floor crate!
+    const wbX = cx + faceDir * 1.8, wbZ = cz - hd + 3.4;
+    if (lootA) this._addPickup(lootA, wbX + 0.38, wbZ, 0.945, true);
+    // Stock the warehouse shelf with grounded tactical supplies too!
+    const shelfItem = (label === 'MERCY CLINIC' || label === 'ASHFALL DINER') ? 'medkit' : (lootA === 'grenade' ? 'ammo' : 'grenade');
+    this._addPickup(shelfItem, cx - 1.2, cz - hd + 1.05, 1.06, true);
+    if (lootB) this._addPickup(lootB, cx + faceDir * 2.2, cz - 1.2, y2, false);
   }
 
   _buildAshStreets(def) {
@@ -3076,7 +3203,7 @@ export class LevelBuilder {
     // 14 MULTI-LEVEL ENTERABLE BUILDINGS (7 West Block, 7 East Block — 2nd Floor Balconies & Rooftop Terraces!)
     const bldgs = [
       [-21.5,  -22, 'MERCY CLINIC',      '#46f0a8', 'medkit',  'ammo',    false],
-      [ 21.5,  -22, 'IRONWORKS SUPPLY',  '#ff9b38', 'grenade', 'ammo',    false],
+      [ 21.5,  -22, 'IRONWORKS SUPPLY',  '#ff9b38', 'rifle_gl', 'grenade', false],
       [-21.5,  -74, 'ASHFALL DINER',     '#ff5c48', 'medkit',  'grenade', true],
       [ 21.5,  -74, 'TRANSIT PRECINCT',  '#52b8ff', 'ammo',    'grenade', false],
       [-21.5, -126, 'CINDER GARAGE',     '#ffaa30', 'ammo',    'medkit',  false],
@@ -3096,7 +3223,7 @@ export class LevelBuilder {
 
     // v9.0: Expand playable bounds so players can go around the BACK of buildings right to the cliff-edge fence!
     // v10.0: Allow climbing OVER perimeter fences onto the outer cliffside overlook shelf & back!
-    this.worldBounds = { minX: -68.5, maxX: 68.5, minZ: -def.length + 12, maxZ: 15.5 };
+    this.worldBounds = { minX: -68.5, maxX: 68.5, minZ: -def.length + 6, maxZ: 15.5 };
 
     // v9.2 Diversified Industrial Buildings (Brick Factories, Quonset Hangars, Timber/Iron Mills & Control Towers!)
     let s1Idx = 0;
@@ -3123,9 +3250,10 @@ export class LevelBuilder {
     this._addShippingContainer(-11.6, -172, 0.08, contTints[3], 6.2, 0);
     this._addShippingContainer( 11.2, -262,-0.10, contTints[0], 6.2, 0);
     this._addShippingContainer(-10.8, -350, 0.16, contTints[1], 6.0, 0);
-    this._addIndustrialSilo(-36.0, -122, 2.9, 12.0);
-    this._addIndustrialSilo( 36.0, -214, 3.1, 13.0);
-    this._addIndustrialSilo(-36.0, -342, 2.8, 11.5);
+    // v10.2: No water-tower-like silos in the first street district — keep industrial freight containers here; water tower stands next to the train yard!
+    this._addShippingContainer(-36.0, -122, 0.12, contTints[2], 6.2, 0);
+    this._addShippingContainer( 36.0, -214,-0.15, contTints[1], 6.2, 0);
+    this._addShippingContainer(-36.0, -342, 0.08, contTints[3], 6.2, 0);
     for (const [px, pz, r] of [[-7.2, -16, 0.3], [7.8, -42, -0.2], [-6.8, -118, 0.15], [7.4, -196, -0.35], [-7.0, -284, 0.2], [7.2, -368, -0.1]]) {
       this._addWoodenPallets(px, pz, 4, r);
     }
@@ -3142,6 +3270,8 @@ export class LevelBuilder {
     this._addPerimeterFence(-63.5,  11.5, -63.5, -def.length + 10, 4.4);
     this._addPerimeterFence( 63.5,  11.5,  63.5, -def.length + 10, 4.4);
     this._addPerimeterFence(-63.5,  11.5,  63.5,  11.5,            4.4);
+    // v10.2: Complete far-side perimeter fence with a wide-open double-leaf industrial vehicle gate across Ash Avenue!
+    this._addFarFenceWithOpenVehicleGate(-63.5, 63.5, -def.length + 10, 4.4, 9.2);
     // v10.0 Tactical Climbable Alley & Lot Chain-Link Fences (climb up & jump off to the other side to flank!)
     this._addPerimeterFence(-34.0, -48.0, -28.2, -48.0, 2.75);
     this._addPerimeterFence( 28.2, -100.0, 34.0, -100.0, 2.75);
@@ -3279,7 +3409,7 @@ export class LevelBuilder {
 
   // v9.0 NEW ACT 2: SMELTER & FOUNDRY YARDS
   _buildFoundryDistrict(def) {
-    this.worldBounds = { minX: -52.0, maxX: 52.0, minZ: -def.length + 12, maxZ: 15.5 };
+    this.worldBounds = { minX: -52.0, maxX: 52.0, minZ: -def.length + 6, maxZ: 15.5 };
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(140, def.length + 100), this.matAsphalt);
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(0, 0, -def.length / 2 + 10);
@@ -3315,6 +3445,8 @@ export class LevelBuilder {
     this._addPerimeterFence(-47.0, 11.5, -47.0, -def.length + 10, 4.4);
     this._addPerimeterFence( 47.0, 11.5,  47.0, -def.length + 10, 4.4);
     this._addPerimeterFence(-47.0, 11.5,  47.0,  11.5,            4.4);
+    this._addFarFenceWithOpenVehicleGate(-47.0, 47.0, -def.length + 10, 4.4, 9.0);
+    this._addPickup('rifle_gl', -6.8, -28, 0, false);
     this._addCliffDropEdge(-47.5, 12, -def.length + 10, -1);
     this._addCliffDropEdge( 47.5, 12, -def.length + 10,  1);
 
@@ -3389,8 +3521,8 @@ export class LevelBuilder {
     this._addCliffDropEdge(-37.8, 12, -def.length + 8, -1);
     this._addCliffDropEdge( 21.8, 12, -def.length + 8,  1);
 
-    // v9.0: ICONIC OLD RAILROAD YARD WATER TOWER (Brick foundation + Timber trestle + Wood-stave tank + Corrugated metal roof!)
-    this._buildOldWaterTower(3.2, -52);
+    // v10.2: ICONIC OLD RAILROAD WATER TOWER positioned right alongside the Ashfall Express train tracks!
+    this._buildOldWaterTower(4.2, -208);
 
     this._addIndustrialProp('prop_switch_tower.png',  -14.5, 0, -38,  5.8, 9.2, 0.25, true);
     this._addIndustrialProp('prop_coal_chute.png',     15.8, 0, -96,  6.2, 8.8, -0.2, true);
@@ -4041,12 +4173,7 @@ export class LevelBuilder {
       }
     }
 
-    for (const p of this.pickups) {
-      if (!p.collected) {
-        p.mesh.rotation.y += dt * 2.2;
-        p.mesh.position.y = (p.y || 0) + 0.48 + Math.sin(time * 3.5 + p.z) * 0.09;
-      }
-    }
+    // v10.2: Pickups sit physically grounded on shelves, workbenches & crates (no goofy mid-air floating/spinning!)
     if (this.goalBeacon) {
       this.goalBeacon.rotation.y += dt * 1.4;
       this.goalBeacon.material.opacity = 0.35 + 0.18 * Math.sin(time * 4.5);

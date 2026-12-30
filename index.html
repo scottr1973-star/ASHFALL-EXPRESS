@@ -36,6 +36,16 @@
     <img id="weaponImg" src="./assets/sprites/viewmodel_rifle.png" alt="Weapon" draggable="false" />
   </div>
 
+  <!-- v10.2 Tactical Optical Scope Overlay (Carbine / M4+M203 ADS Zoom) -->
+  <div id="scopeOverlay" class="hidden">
+    <div class="scope-ring">
+      <div class="scope-h"></div>
+      <div class="scope-v"></div>
+      <div class="scope-center-dot"></div>
+      <span class="scope-label">4× ACOG OPTIC</span>
+    </div>
+  </div>
+
   <!-- Tactical Crosshair, Auto-Aim Lock Diamond & Hitmarker -->
   <div id="crosshair">
     <span class="ch-line ch-top"></span>
@@ -96,6 +106,7 @@
       <span class="ammo-gren">• <b id="grenCountTop">6</b> GRN</span>
     </div>
     <button id="btnQuality" class="hex-icon-btn" type="button" title="Cycle Device Quality / Volcanic Activity">QUAL:PC</button>
+    <button id="btnScope" class="hex-icon-btn" type="button" title="Toggle Carbine Scope Zoom [Right-Click / Z]">SCOPE</button>
     <button id="btnAutoAim" class="hex-icon-btn on" type="button" title="Toggle Auto-Aim Lock-On [T]">AIM:ON</button>
     <button id="btnInstall" class="hex-icon-btn accent hidden" type="button" title="Install App">APP</button>
     <button id="btnSticks" class="hex-icon-btn" type="button" title="Toggle Touch Controls">PAD</button>

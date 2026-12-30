@@ -11,9 +11,10 @@ import { EnemySystem } from './engine/EnemySystem.js';
 import { VfxSystem } from './engine/VfxSystem.js';
 
 const WEAPONS = [
-  { name: '9MM TACTICAL',  img: './assets/sprites/viewmodel_pistol.png',  offsetY: 16,  sfx: 'pistol',  dmg: 30, rpm: 370, pellets: 1, spread: 0.012, magSize: 15, mag: 15, reserve: 105, auto: false, recoil: 0.045, reloadSec: 1.10, sfxDur: 0.35 },
-  { name: '12-GA SHOTGUN', img: './assets/sprites/viewmodel_shotgun.png', offsetY: 0, sfx: 'shotgun', dmg: 22, rpm: 82,  pellets: 6, spread: 0.055, magSize: 8,  mag: 8,  reserve: 48,  auto: false, recoil: 0.125, reloadSec: 1.60, sfxDur: 0.95 },
-  { name: 'M4 CARBINE',    img: './assets/sprites/viewmodel_rifle.png',   offsetY: 0,   sfx: 'rifle',   dmg: 25, rpm: 640, pellets: 1, spread: 0.016, magSize: 30, mag: 30, reserve: 210, auto: true,  recoil: 0.036, reloadSec: 1.40, sfxDur: 0.24 },
+  { name: '9MM TACTICAL',  img: './assets/sprites/viewmodel_pistol.png',   offsetY: 16, sfx: 'pistol',  dmg: 30, rpm: 370, pellets: 1, spread: 0.012, magSize: 15, mag: 15, reserve: 105, auto: false, recoil: 0.045, reloadSec: 1.10, sfxDur: 0.35, unlocked: true,  hasScope: false, hasGL: false },
+  { name: '12-GA SHOTGUN', img: './assets/sprites/viewmodel_shotgun.png',  offsetY: 0,  sfx: 'shotgun', dmg: 22, rpm: 82,  pellets: 6, spread: 0.055, magSize: 8,  mag: 8,  reserve: 48,  auto: false, recoil: 0.125, reloadSec: 1.60, sfxDur: 0.95, unlocked: true,  hasScope: false, hasGL: false },
+  { name: 'M4 CARBINE',    img: './assets/sprites/viewmodel_rifle.png',    offsetY: 0,  sfx: 'rifle',   dmg: 27, rpm: 640, pellets: 1, spread: 0.015, magSize: 30, mag: 30, reserve: 210, auto: true,  recoil: 0.034, reloadSec: 1.40, sfxDur: 0.24, unlocked: true,  hasScope: true,  hasGL: false },
+  { name: 'M4 + M203 GL',  img: './assets/sprites/viewmodel_rifle_gl.png', offsetY: 0,  sfx: 'rifle',   dmg: 30, rpm: 660, pellets: 1, spread: 0.012, magSize: 30, mag: 30, reserve: 240, auto: true,  recoil: 0.032, reloadSec: 1.35, sfxDur: 0.24, unlocked: false, hasScope: true,  hasGL: true  },
 ];
 
 // DOM Refs
@@ -27,6 +28,8 @@ const btnPlay = document.getElementById('btnPlay');
 const btnResume = document.getElementById('btnResume');
 const btnRestart = document.getElementById('btnRestart');
 const btnAutoAim = document.getElementById('btnAutoAim');
+const btnScope = document.getElementById('btnScope');
+const scopeOverlay = document.getElementById('scopeOverlay');
 const lockRing = document.getElementById('lockRing');
 const btnMute = document.getElementById('btnMute');
 const btnPause = document.getElementById('btnPause');
@@ -155,6 +158,8 @@ const state = {
   firingMouse: false,
   victory: false,
   autoAim: true,
+  scoped: false,
+  curFov: 72,
   lockedEnemy: null,
   sticksVisible: false,
   nextLightning: 5.5,
@@ -266,13 +271,38 @@ function setSubtitle(speaker, text, show) {
   commsBox.classList.remove('hidden');
 }
 
+function setScoped(on) {
+  const w = WEAPONS[state.weaponIdx];
+  const allow = !!(on && w && w.hasScope && !state.reloading && !state.paused);
+  state.scoped = allow;
+  if (scopeOverlay) scopeOverlay.classList.toggle('hidden', !allow);
+  if (btnScope) btnScope.classList.toggle('on', allow);
+  if (weaponImg) weaponImg.style.opacity = allow ? '0' : '1';
+  const ch = document.getElementById('crosshair');
+  if (ch) ch.style.opacity = allow ? '0' : '1';
+}
+if (btnScope) {
+  btnScope.addEventListener('click', () => {
+    if (!WEAPONS[state.weaponIdx].hasScope) {
+      selectWeapon(WEAPONS[3].unlocked ? 3 : 2);
+    }
+    setScoped(!state.scoped);
+  });
+}
+
 function selectWeapon(idx) {
   if (state.reloading) return;
-  const wrapped = ((idx % WEAPONS.length) + WEAPONS.length) % WEAPONS.length;
+  const step = idx >= state.weaponIdx ? 1 : -1;
+  let wrapped = ((idx % WEAPONS.length) + WEAPONS.length) % WEAPONS.length;
+  for (let tries = 0; tries < WEAPONS.length; tries++) {
+    if (WEAPONS[wrapped].unlocked) break;
+    wrapped = ((wrapped + step) % WEAPONS.length + WEAPONS.length) % WEAPONS.length;
+  }
   state.weaponIdx = wrapped;
   const w = WEAPONS[wrapped];
   weaponImg.src = w.img;
   weaponName.textContent = w.name;
+  if (!w.hasScope && state.scoped) setScoped(false);
   updateHud();
 }
 
@@ -307,14 +337,22 @@ function triggerDetonation(center, radius, maxDmg, intensity = 1.15) {
 
 function throwFragGrenade() {
   if (state.paused || !state.running || state.grenades <= 0 || state.grenadeCd > 0) return;
+  const w = WEAPONS[state.weaponIdx];
+  const isLauncher = !!(w && w.hasGL);
   state.grenades--;
-  state.grenadeCd = 0.65;
+  state.grenadeCd = isLauncher ? 0.55 : 0.65;
   camera.getWorldDirection(tmpDir);
-  const origin = camera.position.clone().addScaledVector(tmpDir, 0.65);
-  origin.y -= 0.15;
+  const origin = camera.position.clone().addScaledVector(tmpDir, 0.72);
+  origin.y -= 0.14;
+  if (isLauncher) {
+    audio.playSfx('shotgun', 0.72, 0.12, 0.35);
+    state.recoilKick = Math.min(0.24, state.recoilKick + 0.14);
+    addCameraShake(0.12);
+    vfx.spawnMuzzleFire(origin, tmpDir, tmpRight, tmpUp, true);
+  }
   vfx.throwGrenade(origin, tmpDir, (detPos) => {
-    triggerDetonation(detPos, 8.5, 195, 1.3);
-  });
+    triggerDetonation(detPos, isLauncher ? 9.5 : 8.5, isLauncher ? 225 : 195, isLauncher ? 1.45 : 1.3);
+  }, isLauncher);
   updateHud();
 }
 
@@ -485,10 +523,10 @@ function fireWeapon() {
 
   let hitAny = false, critAny = false;
   for (let p = 0; p < w.pellets; p++) {
-    const spreadScale = (state.autoAim && state.lockedEnemy) ? 0.35 : 1.0;
+    const spreadScale = state.scoped ? 0.22 : ((state.autoAim && state.lockedEnemy) ? 0.35 : 1.0);
     const sx = (Math.random() - 0.5) * w.spread * spreadScale;
     const sy = (Math.random() - 0.5) * w.spread * spreadScale;
-    if (state.autoAim && state.lockedEnemy && p < 3) {
+    if (!state.scoped && state.autoAim && state.lockedEnemy && p < 3) {
       // Exact lock-on center shot onto locked hostile!
       const tgt = new THREE.Vector3(
         state.lockedEnemy.e.root.position.x,
@@ -501,9 +539,9 @@ function fireWeapon() {
       raycaster.setFromCamera(new THREE.Vector2(sx, sy), camera);
     }
 
-    // v6.0 Solid Building & Cover Ballistics: bullets NEVER penetrate concrete walls or vehicles!
-    const wallHit = level.raycastWorldObstacle(raycaster, 76);
-    const maxHitDist = wallHit ? wallHit.distance : 76;
+    // v10.2 Extended 130m Solid Ballistics for reliable scoped & mid-range hit registration!
+    const wallHit = level.raycastWorldObstacle(raycaster, 130);
+    const maxHitDist = wallHit ? wallHit.distance : 130;
 
     const enemyRes = enemies.raycastHit(raycaster, w.dmg, vfx, maxHitDist);
     const expRes = !enemyRes ? level.raycastExplodable(raycaster, w.dmg) : null;
@@ -795,8 +833,13 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Digit1') selectWeapon(0);
   if (e.code === 'Digit2') selectWeapon(1);
   if (e.code === 'Digit3') selectWeapon(2);
-  if (e.code === 'KeyR') triggerReload();
-  if (e.code === 'KeyG') throwFragGrenade();
+  if (e.code === 'Digit4' && WEAPONS[3].unlocked) selectWeapon(3);
+  if (e.code === 'KeyZ') {
+    if (!WEAPONS[state.weaponIdx].hasScope) selectWeapon(WEAPONS[3].unlocked ? 3 : 2);
+    setScoped(!state.scoped);
+  }
+  if (e.code === 'KeyR') { setScoped(false); triggerReload(); }
+  if (e.code === 'KeyG' || e.code === 'KeyQ') throwFragGrenade();
   if (e.code === 'KeyC' || e.code === 'ControlLeft') {
     state.crouched = !state.crouched;
     tCrouch.classList.toggle('active', state.crouched);
@@ -816,10 +859,12 @@ window.addEventListener('keyup', (e) => { state.keys[e.code] = false; });
 
 window.addEventListener('mousemove', (e) => {
   if (state.paused || document.pointerLockElement !== canvas) return;
-  state.yaw -= e.movementX * 0.0022;
-  state.pitch = Math.max(-1.25, Math.min(1.25, state.pitch - e.movementY * 0.0022));
+  const sens = state.scoped ? 0.00095 : 0.0022;
+  state.yaw -= e.movementX * sens;
+  state.pitch = Math.max(-1.25, Math.min(1.25, state.pitch - e.movementY * sens));
 });
 
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('mousedown', (e) => {
   if (state.paused || state.sticksVisible) return;
   if (document.pointerLockElement !== canvas) {
@@ -827,7 +872,10 @@ canvas.addEventListener('mousedown', (e) => {
     return;
   }
   if (e.button === 0) { state.firingMouse = true; fireWeapon(); }
-  if (e.button === 2) { throwFragGrenade(); }
+  if (e.button === 2) {
+    if (WEAPONS[state.weaponIdx].hasScope) setScoped(!state.scoped);
+    else throwFragGrenade();
+  }
 });
 window.addEventListener('mouseup', () => { state.firingMouse = false; });
 
@@ -911,6 +959,12 @@ function animate(now) {
     }
 
     if (state.grenadeCd > 0) state.grenadeCd -= dt;
+    const targetFov = state.scoped ? 30 : 72;
+    if (Math.abs(state.curFov - targetFov) > 0.08) {
+      state.curFov += (targetFov - state.curFov) * Math.min(1, dt * 14);
+      camera.fov = state.curFov;
+      camera.updateProjectionMatrix();
+    }
 
     // Volcanic lightning flash in ash sky
     state.nextLightning -= dt;
@@ -1093,13 +1147,20 @@ function animate(now) {
     for (const p of level.pickups) {
       if (!p.collected && Math.hypot(camera.position.x - p.x, camera.position.z - p.z) < 1.85 && Math.abs(finalFeetY - (p.y || 0)) < 1.75) {
         p.collected = true; p.mesh.visible = false;
-        if (p.type === 'medkit') {
+        if (p.type === 'rifle_gl') {
+          WEAPONS[3].unlocked = true;
+          WEAPONS[3].mag = WEAPONS[3].magSize;
+          WEAPONS[3].reserve = Math.min(300, WEAPONS[3].reserve + 90);
+          state.grenades = Math.min(12, state.grenades + 6);
+          selectWeapon(3);
+          audio.playVO(null, 'TACTICAL ACQUISITION', '"Picked up M4A1 Carbine w/ 4× ACOG Scope & M203 40mm Grenade Launcher! [Right-Click / Z / SCOPE] Zoom • [G / Q / GRN] Launch 40mm"', setSubtitle);
+        } else if (p.type === 'medkit') {
           state.hp = Math.min(100, state.hp + 45);
           state.armor = Math.min(100, state.armor + 25);
         } else if (p.type === 'grenade') {
           state.grenades = Math.min(12, state.grenades + 3);
         } else {
-          WEAPONS[0].reserve += 30; WEAPONS[1].reserve += 16; WEAPONS[2].reserve += 60;
+          WEAPONS[0].reserve += 30; WEAPONS[1].reserve += 16; WEAPONS[2].reserve += 60; WEAPONS[3].reserve += 60;
         }
         audio.playSfx('reload', 0.52, 0.1);
         updateHud();

@@ -1,5 +1,5 @@
 // Ashfall Express — PWA Offline Service Worker (v4.0)
-const CACHE_NAME = 'ashfall-express-v10-1-fence-los-fix';
+const CACHE_NAME = 'ashfall-express-v10-2-hitreg-scope-m203-details';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -17,6 +17,9 @@ const CORE_ASSETS = [
   './assets/textures/sky_ashfall_volcano.jpg',
   './assets/textures/cloud_cumulus_real.png',
   './assets/textures/tex_industrial_fence.png',
+  './assets/textures/tex_diamond_plate_albedo.jpg',
+  './assets/textures/tex_diamond_plate_normal.jpg',
+  './assets/sprites/viewmodel_rifle_gl.png',
   './assets/textures/tex_jersey_barrier.jpg',
   './assets/textures/tex_jersey_barrier_nrm.jpg',
   './assets/textures/tex_shipping_container.jpg',

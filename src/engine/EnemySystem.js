@@ -348,10 +348,42 @@ export class EnemySystem {
     let bestDist = Infinity;
     for (const e of this.enemies) {
       if (!e.alive) continue;
+      // 1a. Exact sprite mesh intersection
       const hits = raycaster.intersectObject(e.mesh, false);
-      if (hits.length > 0 && hits[0].distance < bestDist && hits[0].distance < maxDist) {
+      if (hits.length > 0 && hits[0].distance < bestDist && hits[0].distance <= maxDist + 0.35) {
         bestDist = hits[0].distance;
         best = { enemy: e, point: hits[0].point, dist: hits[0].distance };
+      }
+      // 1b. v10.2 True 3D Vertical Cylinder/Capsule Hit Volume (eliminates edge-on plane misses when NPCs turn/strafe!)
+      const ro = raycaster.ray.origin;
+      const rd = raycaster.ray.direction;
+      const effH = e.aiState === 'CROUCH' ? e.cfg.height * 0.74 : e.cfg.height;
+      const cylR = e.cfg.isBoss ? 0.92 : (e.type === 'heavy' ? 0.74 : 0.62);
+      const ocx = ro.x - e.root.position.x;
+      const ocz = ro.z - e.root.position.z;
+      const a = rd.x * rd.x + rd.z * rd.z;
+      if (a > 1e-6) {
+        const b = 2.0 * (ocx * rd.x + ocz * rd.z);
+        const c = ocx * ocx + ocz * ocz - cylR * cylR;
+        const disc = b * b - 4.0 * a * c;
+        if (disc >= 0) {
+          const sq = Math.sqrt(disc);
+          let t = (-b - sq) / (2.0 * a);
+          if (t < 0.08) t = (-b + sq) / (2.0 * a);
+          if (t >= 0.08 && t < bestDist && t <= maxDist + 0.35) {
+            const hy = ro.y + rd.y * t;
+            const yMin = e.root.position.y - 0.08;
+            const yMax = e.root.position.y + effH + 0.14;
+            if (hy >= yMin && hy <= yMax) {
+              bestDist = t;
+              best = {
+                enemy: e,
+                point: new THREE.Vector3(ro.x + rd.x * t, hy, ro.z + rd.z * t),
+                dist: t
+              };
+            }
+          }
+        }
       }
     }
     if (!best) return null;
@@ -558,19 +590,24 @@ export class EnemySystem {
       }
 
       if (!e.alerted) {
-        // Subtle live patrol walk for grounded enemies before contact (so streets feel alive!)
+        // v10.2 Living Patrol: EVERY enemy (ground & elevated balconies/catwalks) actively patrols & scans — never frozen!
         this._setPose(e, 'stand');
-        if (!e.elevated && dist < 72) {
+        if (dist < 115) {
           if (e.patrolPause > 0) {
             e.patrolPause -= dt;
+            // Subtle glance/weight-shift sweep even during brief 0.3s turn pause
+            e.root.rotation.y += Math.sin(time * 2.2 + e.homeZ) * 0.35 * dt;
           } else {
-            const patrolSpeed = e.cfg.speed * 0.42;
+            const patrolSpeed = e.cfg.speed * (e.elevated ? 0.38 : 0.48);
+            const maxSpan = e.elevated ? 2.1 : 3.2;
             const nextX = e.root.position.x + e.patrolDir * patrolSpeed * dt;
-            if (Math.abs(nextX - e.homeX) > 2.2 || Math.abs(nextX) > halfW - 0.5) {
+            const nextZ = e.root.position.z + (e.elevated ? 0 : Math.cos(time * 0.65 + e.homeX) * patrolSpeed * 0.28 * dt);
+            if (Math.abs(nextX - e.homeX) > maxSpan || Math.abs(nextX) > halfW - 0.5) {
               e.patrolDir *= -1;
-              e.patrolPause = 1.1 + Math.random() * 1.4;
+              e.patrolPause = 0.22 + Math.random() * 0.25;
             } else {
               e.root.position.x = nextX;
+              e.root.position.z = nextZ;
             }
           }
         }
@@ -631,12 +668,27 @@ export class EnemySystem {
           }
         } else if (e.aiState === 'PEEK_FIRE') {
           this._setPose(e, 'stand');
+          // v10.2 Dynamic Combat Footwork: NPCs side-step/micro-strafe while engaging instead of standing motionless!
+          const strafeSign = ((Math.floor(time * 0.9 + Math.abs(e.homeZ)) % 2) === 0 ? 1 : -1) * (e.patrolDir || 1);
+          const strafeSpd = e.cfg.speed * 0.34;
+          const perpX = dist > 0.2 ? -dz / dist : 1;
+          const perpZ = dist > 0.2 ?  dx / dist : 0;
+          e.root.position.x = Math.max(-halfW, Math.min(halfW, e.root.position.x + perpX * strafeSign * strafeSpd * dt));
+          if (!e.elevated) e.root.position.z += perpZ * strafeSign * strafeSpd * 0.55 * dt;
+
           const muzzleY = e.root.position.y + e.cfg.height * 0.65;
           const hasLOS = level.hasLineOfSight(
             e.root.position.x, e.root.position.z,
             playerPos.x, playerPos.z,
             muzzleY, playerPos.y - 0.12
           );
+          // If LOS is blocked by a building/wall, immediately reposition to flank instead of standing idle!
+          if (!hasLOS && e.stateTimer < 0.95) {
+            e.aiState = 'FLANK';
+            e.targetX = Math.max(-halfW, Math.min(halfW, e.root.position.x + (dx >= 0 ? 3.5 : -3.5)));
+            e.targetZ = e.root.position.z + (dz >= 0 ? 3.2 : -3.2);
+            e.stateTimer = 1.6;
+          }
 
           e.shotTimer -= dt;
           if (e.burstLeft > 0 && e.shotTimer <= 0 && hasLOS) {

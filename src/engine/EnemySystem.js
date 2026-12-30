@@ -759,29 +759,43 @@ export class EnemySystem {
       e.curPosY += (e.targetPosY - e.curPosY) * ease;
       e.mesh.scale.set(e.curScaleX, e.curScaleY, 1);
 
+      // v10.6 Momentum-Damped Locomotion: smooth human acceleration/deceleration & banking inertia (zero instant direction snaps!)
+      if (e.velX === undefined) { e.velX = 0; e.velZ = 0; }
+      const rawDx = e.root.position.x - prevX;
+      const rawDz = e.root.position.z - prevZ;
+      const invDt = dt > 0.0001 ? 1 / dt : 0;
+      const targetVx = rawDx * invDt;
+      const targetVz = rawDz * invDt;
+      const accel = Math.min(1, dt * 7.8);
+      e.velX += (targetVx - e.velX) * accel;
+      e.velZ += (targetVz - e.velZ) * accel;
+      // Apply inertia-smoothed position when moving freely
+      e.root.position.x = prevX + e.velX * dt;
+      e.root.position.z = prevZ + e.velZ * dt;
+
       // Velocity-locked bipedal stride phase (zero ice-skating: legs only step when actually moving!)
       const movedDist = Math.hypot(e.root.position.x - prevX, e.root.position.z - prevZ);
       const actualSpeed = dt > 0.0001 ? movedDist / dt : 0;
       const normSpeed = Math.min(1.35, actualSpeed / Math.max(e.cfg.speed * 0.78, 1.4));
-      e.moveSpeedSmooth += (normSpeed - e.moveSpeedSmooth) * Math.min(1, dt * 11.0);
+      e.moveSpeedSmooth += (normSpeed - e.moveSpeedSmooth) * Math.min(1, dt * 9.5);
       if (movedDist > 0.0004) {
-        // Lock stride cadence directly to ground distance covered
-        const strideFreq = e.cfg.isBoss ? 2.45 : (e.type === 'heavy' ? 2.8 : 3.35);
+        const strideFreq = e.cfg.isBoss ? 2.45 : (e.type === 'heavy' ? 2.85 : 3.45);
         e.walkPhase += movedDist * strideFreq;
       }
 
       // Apply articulated 3D leg stride, knee lift, hip sway & upper-body stabilization
       this._deformGait(e, time, dist);
 
-      // Natural heel-to-toe vertical step bounce (peaks at mid-stance, dips cleanly at foot strike)
-      const strideBob = Math.abs(Math.sin(e.walkPhase)) * (0.048 * e.moveSpeedSmooth)
-        + Math.sin(time * 2.4 + e.homeX) * 0.010 * Math.max(0, 1 - e.moveSpeedSmooth);
-      const cleanLean = Math.sin(e.walkPhase) * 0.022 * e.moveSpeedSmooth;
-      const forwardPitch = (e.pose === 'sprint' ? 0.095 : 0.042) * e.moveSpeedSmooth;
-      const fireKick = e.flash.intensity > 0.5 ? (e.flash.intensity / 8.5) * 0.075 : 0;
+      // Natural heel-to-toe vertical step bounce + lateral banking lean into strafe/turn + realistic idle breathing
+      const strideBob = Math.abs(Math.sin(e.walkPhase)) * (0.054 * e.moveSpeedSmooth)
+        + Math.sin(time * 2.1 + e.homeX) * 0.014 * Math.max(0, 1 - e.moveSpeedSmooth);
+      const lateralBank = THREE.MathUtils.clamp(-e.velX * 0.014, -0.065, 0.065);
+      const cleanLean = Math.sin(e.walkPhase) * 0.026 * e.moveSpeedSmooth + lateralBank;
+      const forwardPitch = (e.pose === 'sprint' ? 0.11 : 0.048) * e.moveSpeedSmooth;
+      const fireKick = e.flash.intensity > 0.5 ? (e.flash.intensity / 8.5) * 0.085 : 0;
 
-      e.curLean += (cleanLean - e.curLean) * Math.min(1, dt * 12);
-      e.curPitch += (forwardPitch - e.curPitch) * Math.min(1, dt * 10);
+      e.curLean += (cleanLean - e.curLean) * Math.min(1, dt * 10);
+      e.curPitch += (forwardPitch - e.curPitch) * Math.min(1, dt * 9);
       e.mesh.rotation.z = e.curLean + e.staggerTilt;
       e.mesh.rotation.x = e.curPitch - fireKick;
       e.mesh.position.y = e.curPosY + strideBob;

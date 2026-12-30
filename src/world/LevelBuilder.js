@@ -1842,14 +1842,93 @@ export class LevelBuilder {
     hull.receiveShadow = true;
     grp.add(hull);
 
-    // v10.0 PRO-POLISH 3D Exterior Automotive Hardware (side mirrors, push-bumper, 3D lightbar, chrome exhaust tips & subtle lamp glows!)
+    // v10.6 AUTOMOTIVE REALISM UPGRADE: Clearcoat paint sheen + 4 true 3D treaded rubber tires & metallic alloy rims,
+    // wrap-around bumpers, door handles, windshield wipers, side mirror stalks & sculpted clearcoat lamp lenses!
+    if (spec.mat && 'clearcoat' in spec.mat) {
+      spec.mat.clearcoat = 0.90;
+      spec.mat.clearcoatRoughness = 0.14;
+      spec.mat.envMapIntensity = 1.35;
+    }
+    if (spec.matRight && 'clearcoat' in spec.matRight) {
+      spec.matRight.clearcoat = 0.90;
+      spec.matRight.clearcoatRoughness = 0.14;
+      spec.matRight.envMapIntensity = 1.35;
+    }
+    const tireR = Math.min(0.42, H * 0.225);
+    const tireW = 0.24;
+    const tireMat = new THREE.MeshStandardMaterial({ color: 0x16181b, roughness: 0.88, metalness: 0.08 });
+    const rimMat = new THREE.MeshStandardMaterial({ color: 0xc8d0d8, roughness: 0.24, metalness: 0.92 });
+    const caliperMat = new THREE.MeshStandardMaterial({ color: 0x9c241c, roughness: 0.42, metalness: 0.55 });
+    const tireGeo = new THREE.CylinderGeometry(tireR, tireR, tireW, 18);
+    tireGeo.rotateX(Math.PI * 0.5);
+    const rimGeo = new THREE.CylinderGeometry(tireR * 0.62, tireR * 0.62, tireW + 0.02, 14);
+    rimGeo.rotateX(Math.PI * 0.5);
+    const hubGeo = new THREE.CylinderGeometry(tireR * 0.22, tireR * 0.22, tireW + 0.04, 10);
+    hubGeo.rotateX(Math.PI * 0.5);
+    const wheelXs = [L * 0.305, -L * 0.305];
+    for (const wx of wheelXs) {
+      for (const sz of [-1, 1]) {
+        const wz = sz * (W * 0.455);
+        const tire = new THREE.Mesh(tireGeo, tireMat);
+        tire.position.set(wx, tireR, wz);
+        const rim = new THREE.Mesh(rimGeo, rimMat);
+        rim.position.set(wx, tireR, wz + sz * 0.015);
+        const hub = new THREE.Mesh(hubGeo, this.matDarkSteel);
+        hub.position.set(wx, tireR, wz + sz * 0.022);
+        const cal = new THREE.Mesh(new THREE.BoxGeometry(tireR * 0.28, tireR * 0.42, 0.06), caliperMat);
+        cal.position.set(wx - tireR * 0.26, tireR + 0.02, wz + sz * 0.04);
+        grp.add(tire, rim, hub, cal);
+      }
+    }
+    // 3D Wrap-around Front & Rear Lower Bumper Valances + Recessed License Plates
+    const fBumper = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.26, W * 0.94), this.matDarkSteel);
+    fBumper.position.set(L * 0.49, 0.28, 0);
+    const rBumper = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.28, W * 0.94), this.matDarkSteel);
+    rBumper.position.set(-L * 0.49, 0.30, 0);
+    const plateMat = new THREE.MeshStandardMaterial({ color: 0xe4e0d2, roughness: 0.42, metalness: 0.25 });
+    const rPlate = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.16, 0.34), plateMat);
+    rPlate.position.set(-L * 0.505, 0.46, 0);
+    grp.add(fBumper, rBumper, rPlate);
+
+    // 3D Clearcoat Headlight & Ruby Brake-Light Lens Housings
+    const hlLensMat = new THREE.MeshPhysicalMaterial({
+      color: 0xf6f8ff, emissive: burning ? 0x221608 : 0xffe8b0, emissiveIntensity: burning ? 0.15 : 0.75,
+      roughness: 0.08, clearcoat: 1.0, metalness: 0.1
+    });
+    const tlLensMat = new THREE.MeshPhysicalMaterial({
+      color: 0xcc1818, emissive: burning ? 0x200404 : 0xff2418, emissiveIntensity: burning ? 0.15 : 0.80,
+      roughness: 0.10, clearcoat: 1.0, metalness: 0.1
+    });
+    for (const sz of [-0.34, 0.34]) {
+      const hLens = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.15, 0.32), hlLensMat);
+      hLens.position.set(L * 0.495, H * 0.43, sz * W);
+      const tLens = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.34), tlLensMat);
+      tLens.position.set(-L * 0.495, H * 0.47, sz * W);
+      grp.add(hLens, tLens);
+    }
+
+    // 3D Exterior Side Mirrors (stalk + housing), Metallic Door Handles & Windshield Wipers
     const mirrorGeo = new THREE.BoxGeometry(0.14, 0.10, 0.18);
+    const stalkGeo = new THREE.BoxGeometry(0.06, 0.04, 0.10);
+    const handleGeo = new THREE.BoxGeometry(0.16, 0.032, 0.04);
     const mirrorX = spec.kind === 'pickup' ? L * 0.18 : L * 0.14;
     const mirrorY = H * 0.64;
     for (const sz of [-1, 1]) {
+      const stalk = new THREE.Mesh(stalkGeo, this.matDarkSteel);
+      stalk.position.set(mirrorX, mirrorY - 0.02, sz * (W * 0.45));
       const m = new THREE.Mesh(mirrorGeo, this.matDarkSteel);
-      m.position.set(mirrorX, mirrorY, sz * (W * 0.49));
-      grp.add(m);
+      m.position.set(mirrorX, mirrorY, sz * (W * 0.50));
+      const dh1 = new THREE.Mesh(handleGeo, rimMat);
+      dh1.position.set(L * 0.02, H * 0.54, sz * (W * 0.485));
+      const dh2 = new THREE.Mesh(handleGeo, rimMat);
+      dh2.position.set(-L * 0.18, H * 0.54, sz * (W * 0.485));
+      grp.add(stalk, m, dh1, dh2);
+    }
+    for (const wz of [-0.26, 0.24]) {
+      const wiper = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.02, 0.44), this.matDarkSteel);
+      wiper.position.set(L * 0.24, H * 0.69, wz);
+      wiper.rotation.y = 0.28;
+      grp.add(wiper);
     }
     // Dual chrome exhaust tips tucked under rear bumper
     const exGeo = new THREE.CylinderGeometry(0.048, 0.048, 0.22, 10);

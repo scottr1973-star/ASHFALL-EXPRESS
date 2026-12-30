@@ -922,7 +922,7 @@ window.addEventListener('keyup', (e) => { state.keys[e.code] = false; });
 
 window.addEventListener('mousemove', (e) => {
   if (state.paused || document.pointerLockElement !== canvas) return;
-  const sens = state.scoped ? 0.00072 : 0.00175;
+  const sens = state.scoped ? 0.00084 : 0.00198;
   state.yaw -= e.movementX * sens;
   state.pitch = Math.max(-1.25, Math.min(1.25, state.pitch - e.movementY * sens));
 });
@@ -1037,15 +1037,15 @@ function animate(now) {
       setTimeout(() => { lightningFlash.style.opacity = '0'; }, 110);
     }
 
-    // v10.3 Tightened Right Joystick Look/Aim (firmer 0.12 deadzone, smooth 1.75 curve, calm pitch & 0.40x scope damping)
-    const rawLx = Math.abs(state.stickLook.x) < 0.12 ? 0 : (state.stickLook.x - Math.sign(state.stickLook.x) * 0.12) / 0.88;
-    const rawLy = Math.abs(state.stickLook.y) < 0.12 ? 0 : (state.stickLook.y - Math.sign(state.stickLook.y) * 0.12) / 0.88;
+    // v10.6 Balanced Right Joystick Look/Aim (exact halfway sweet spot: 0.10 deadzone, 1.58 curve, 2.08 yaw / 1.42 pitch, 0.42x scoped)
+    const rawLx = Math.abs(state.stickLook.x) < 0.10 ? 0 : (state.stickLook.x - Math.sign(state.stickLook.x) * 0.10) / 0.90;
+    const rawLy = Math.abs(state.stickLook.y) < 0.10 ? 0 : (state.stickLook.y - Math.sign(state.stickLook.y) * 0.10) / 0.90;
     if (rawLx !== 0 || rawLy !== 0) {
-      const lx = Math.sign(rawLx) * Math.pow(Math.abs(rawLx), 1.75);
-      const ly = Math.sign(rawLy) * Math.pow(Math.abs(rawLy), 1.75);
-      const scopeScale = state.scoped ? 0.40 : 1.0;
-      state.yaw -= lx * 1.55 * scopeScale * dt;
-      state.pitch = Math.max(-1.05, Math.min(1.05, state.pitch - ly * 0.95 * scopeScale * dt));
+      const lx = Math.sign(rawLx) * Math.pow(Math.abs(rawLx), 1.58);
+      const ly = Math.sign(rawLy) * Math.pow(Math.abs(rawLy), 1.58);
+      const scopeScale = state.scoped ? 0.42 : 1.0;
+      state.yaw -= lx * 2.08 * scopeScale * dt;
+      state.pitch = Math.max(-1.12, Math.min(1.12, state.pitch - ly * 1.42 * scopeScale * dt));
     }
     updateAutoAim(dt);
 

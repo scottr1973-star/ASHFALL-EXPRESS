@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./assets/icons/icon-192.png" />
   <title>ASHFALL EXPRESS — A Moonskai Labs Production</title>
-  <link rel="stylesheet" href="./src/styles/hud.css?v=10.4" />
+  <link rel="stylesheet" href="./src/styles/hud.css?v=10.5" />
   <script type="importmap">
   {
     "imports": {
@@ -99,20 +99,24 @@
     </div>
   </div>
 
-  <!-- TOP-RIGHT: Ammo Pill + Hex Icon Controls (Sticks, Audio, Pause, Fullscreen) -->
+  <!-- TOP-RIGHT: Clean 2-Row Right-Aligned Cluster (Zero overlap with Top-Center on Mobile & Desktop!) -->
   <div id="topRightCluster">
-    <div class="ammo-pill">
-      <span id="ammoMag">30</span><span class="ammo-sep">/</span><span id="ammoRes">180</span>
-      <span class="ammo-gren">• <b id="grenCountTop">6</b> GRN</span>
+    <div class="tr-row">
+      <button id="btnScope" class="hex-icon-btn" type="button" title="Toggle Carbine Scope Zoom [Right-Click / Z]">SCOPE</button>
+      <button id="btnAutoAim" class="hex-icon-btn on" type="button" title="Toggle Auto-Aim Lock-On [T]">AIM:ON</button>
+      <button id="btnPause" class="hex-icon-btn" type="button" title="Pause">❚❚</button>
+      <button id="btnFullscreen" class="hex-icon-btn" type="button" title="Fullscreen">⛶</button>
     </div>
-    <button id="btnQuality" class="hex-icon-btn" type="button" title="Cycle Device Quality / Volcanic Activity">QUAL:PC</button>
-    <button id="btnScope" class="hex-icon-btn" type="button" title="Toggle Carbine Scope Zoom [Right-Click / Z]">SCOPE</button>
-    <button id="btnAutoAim" class="hex-icon-btn on" type="button" title="Toggle Auto-Aim Lock-On [T]">AIM:ON</button>
-    <button id="btnInstall" class="hex-icon-btn accent hidden" type="button" title="Install App">APP</button>
-    <button id="btnSticks" class="hex-icon-btn" type="button" title="Toggle Touch Controls">PAD</button>
-    <button id="btnMute" class="hex-icon-btn" type="button" title="Toggle Audio">SFX</button>
-    <button id="btnPause" class="hex-icon-btn" type="button" title="Pause">❚❚</button>
-    <button id="btnFullscreen" class="hex-icon-btn" type="button" title="Fullscreen">⛶</button>
+    <div class="tr-row tr-sub-row">
+      <div class="ammo-pill">
+        <span id="ammoMag">30</span><span class="ammo-sep">/</span><span id="ammoRes">180</span>
+        <span class="ammo-gren">• <b id="grenCountTop">6</b> GRN</span>
+      </div>
+      <button id="btnSticks" class="hex-icon-btn sm" type="button" title="Toggle Touch Controls">PAD</button>
+      <button id="btnMute" class="hex-icon-btn sm" type="button" title="Toggle Audio">SFX</button>
+      <button id="btnInstall" class="hex-icon-btn sm accent hidden" type="button" title="Install App">APP</button>
+      <button id="btnQuality" class="hex-icon-btn sm hidden" type="button" title="Quality">QUAL</button>
+    </div>
   </div>
 
   <!-- RADIO COMMS / SUBTITLES -->
@@ -241,7 +245,7 @@
   </div>
 </div>
 
-<script type="module" src="./src/main.js?v=10.4"></script>
+<script type="module" src="./src/main.js?v=10.5"></script>
 <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
